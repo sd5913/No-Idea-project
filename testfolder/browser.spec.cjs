@@ -7,6 +7,46 @@ const { test, expect } = require('@playwright/test');
 const demoPath = '../process/demos/integrated/index.html';
 const gameUrl = pathToFileURL(join(__dirname, demoPath)).href;
 
+test('三个世界的相邻关卡贴图没有明显的边缘色差', async ({ page }) => {
+  const packs = ['jungle', 'ice', 'volcano'].map(world => {
+    const { levels } = require(`../assets/worlds/${world}/world.json`);
+    return levels.map(({ id }) => ({
+      id,
+      image: 'data:image/webp;base64,' + readFileSync(
+        join(__dirname, '../web-game/textures', world, id + '.webp'), 'base64'),
+    }));
+  });
+  const differences = await page.evaluate(async worlds => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2;
+    canvas.height = 528;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const samples = [];
+    for (const rooms of worlds) {
+      const images = await Promise.all(rooms.map(async room => {
+        const image = new Image();
+        image.src = room.image;
+        await image.decode();
+        return image;
+      }));
+      for (let i = 1; i < images.length; i++) {
+        const a = images[i - 1], b = images[i];
+        ctx.drawImage(a, a.width - 1, 0, 1, a.height, 0, 0, 1, canvas.height);
+        ctx.drawImage(b, 0, 0, 1, b.height, 1, 0, 1, canvas.height);
+        const { data } = ctx.getImageData(0, 0, 2, canvas.height);
+        let delta = 0;
+        for (let p = 0; p < data.length; p += 8) {
+          for (let k = 0; k < 3; k++) delta += Math.abs(data[p + k] - data[p + 4 + k]);
+        }
+        samples.push({ pair: rooms[i - 1].id + '/' + rooms[i].id, mean: delta / (canvas.height * 3) });
+      }
+    }
+    return samples;
+  }, packs);
+  expect(differences).toHaveLength(27);
+  for (const { pair, mean } of differences) expect(mean, pair).toBeLessThan(3);
+});
+
 test('美术版镜头贴齐世界边界，抬高后的崖壁可以沿藤蔓翻过', async ({ browser }) => {
   execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs')]);
   const page = await browser.newPage();

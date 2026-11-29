@@ -231,10 +231,16 @@
   function drawRoom(ctx, scene) {
     const background = roomImages.get(scene.id);
     const backdropReady = available(background);
-    if (backdropReady) ctx.drawImage(background, 0, 0);
+    // Both rooms must round their shared edge to the same canvas pixel.
+    const { a: scale, e: origin } = ctx.getTransform();
+    const left = Math.round(origin);
+    const right = Math.round(origin + scene.width * scale);
+    const x = (left - origin) / scale;
+    const width = (right - left) / scale;
+    if (backdropReady) ctx.drawImage(background, x, 0, width, VIEW_H);
     else {
       ctx.fillStyle = palettes[scene.chapter].sky[0];
-      ctx.fillRect(0, 0, scene.width, VIEW_H);
+      ctx.fillRect(x, 0, width, VIEW_H);
     }
     const pack = worldId(scene);
     const room = roomData.get(scene.id);

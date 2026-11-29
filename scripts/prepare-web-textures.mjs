@@ -12,11 +12,18 @@ const browser = await chromium.launch();
 
 try {
   const page = await browser.newPage();
-  async function render(files, target, widthLimit, quality) {
-    const sources = await Promise.all(files.map(async file =>
+  const pngSources = files => Promise.all(files.map(async file =>
       'data:image/png;base64,' + (await readFile(resolve(root, file))).toString('base64')
-    ));
-    const encoded = await page.evaluate(async ({ sources, widthLimit, quality }) => {
+  ));
+
+  async function save(target, encoded) {
+    const output = resolve(root, 'web-game/textures', target);
+    await mkdir(dirname(output), { recursive: true });
+    await writeFile(output, Buffer.from(encoded, 'base64'));
+  }
+
+  await page.evaluate(() => {
+    window.composeTexture = async (sources, widthLimit) => {
       const images = await Promise.all(sources.map(async src => {
         const image = new Image();
         image.src = src;
@@ -30,23 +37,73 @@ try {
       canvas.height = Math.round(first.height * scale);
       const ctx = canvas.getContext('2d');
       for (const image of images) ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    };
+    window.encodeTexture = (canvas, quality) => {
       const webp = canvas.toDataURL('image/webp', quality);
       if (!webp.startsWith('data:image/webp;base64,')) throw new Error('This browser cannot encode WebP');
       return webp.split(',')[1];
-    }, { sources, widthLimit, quality });
-    const output = resolve(root, 'web-game/textures', target);
-    await mkdir(dirname(output), { recursive: true });
-    await writeFile(output, Buffer.from(encoded, 'base64'));
+    };
+    window.blendRoomEdges = (left, right) => {
+      // The two textures use independent scenery and tile variants. Fade their
+      // shared edge without moving either scene's ground or object coordinates.
+      const width = 24;
+      const leftContext = left.getContext('2d');
+      const rightContext = right.getContext('2d');
+      const end = leftContext.getImageData(left.width - width, 0, width, left.height);
+      const start = rightContext.getImageData(0, 0, width, right.height);
+      for (let y = 0; y < left.height; y++) {
+        for (let x = 0; x < width; x++) {
+          const tail = (y * width + width - 1 - x) * 4;
+          const head = (y * width + x) * 4;
+          const progress = 1 - x / (width - 1);
+          const mix = .5 * progress ** 2 * (3 - 2 * progress);
+          for (let channel = 0; channel < 4; channel++) {
+            const a = end.data[tail + channel];
+            const b = start.data[head + channel];
+            end.data[tail + channel] = a + (b - a) * mix;
+            start.data[head + channel] = b + (a - b) * mix;
+          }
+        }
+      }
+      leftContext.putImageData(end, left.width - width, 0);
+      rightContext.putImageData(start, 0, 0);
+    };
+  });
+
+  async function render(files, target, widthLimit, quality) {
+    const sources = await pngSources(files);
+    const encoded = await page.evaluate(async ({ sources, widthLimit, quality }) =>
+      window.encodeTexture(await window.composeTexture(sources, widthLimit), quality),
+    { sources, widthLimit, quality });
+    await save(target, encoded);
   }
 
   for (const pkg of catalog.packages) {
     const base = 'assets/' + pkg.directory + '/';
     if (pkg.world) {
       const world = await readJson(base + pkg.world);
+      let previousRoom;
       for (const room of world.levels) {
         const files = world.staticRenderOrder.filter(layer => room.layers[layer]).map(layer => base + room.layers[layer]);
-        await render(files, pkg.id + '/' + room.id + '.webp', room.width, .86);
+        const sources = await pngSources(files);
+        const encoded = await page.evaluate(async ({ sources, width }) => {
+          const current = await window.composeTexture(sources, width);
+          const previous = window.previousTexture;
+          window.previousTexture = current;
+          if (!previous) return null;
+          window.blendRoomEdges(previous, current);
+          return window.encodeTexture(previous, .86);
+        }, { sources, width: room.width });
+        if (previousRoom) await save(pkg.id + '/' + previousRoom.id + '.webp', encoded);
+        previousRoom = room;
       }
+      const last = await page.evaluate(() => {
+        const texture = window.previousTexture;
+        window.previousTexture = null;
+        return window.encodeTexture(texture, .86);
+      });
+      await save(pkg.id + '/' + previousRoom.id + '.webp', last);
     } else if (pkg.id === 'home') {
       const home = await readJson(base + pkg.manifest);
       await render([base + home.background.file], 'home.webp', 1672, .84);
