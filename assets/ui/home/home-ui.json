@@ -1,0 +1,93 @@
+{
+  "name": "Elemental Journey Home UI",
+  "language": "en",
+  "preview": {
+    "file": "index.html",
+    "home": "home-preview.png",
+    "guide": "guide-preview.png"
+  },
+  "imageScale": {
+    "interface": 2,
+    "background": 1
+  },
+  "background": {
+    "file": "assets/forest-background.png",
+    "width": 1672,
+    "height": 941,
+    "sizing": "cover",
+    "position": {
+      "desktop": "65% center",
+      "mobile": "92% center"
+    }
+  },
+  "wordmark": {
+    "file": "assets/wordmark.png",
+    "width": 1186,
+    "height": 478
+  },
+  "elementStrip": {
+    "file": "assets/element-strip.png",
+    "width": 732,
+    "height": 86,
+    "order": [
+      "fire",
+      "water",
+      "earth",
+      "grass"
+    ]
+  },
+  "buttons": {
+    "labelsBakedIn": false,
+    "iconBakedIn": true,
+    "labelAlign": "left center",
+    "labelInsetPx": 40,
+    "start": {
+      "label": "Start",
+      "states": {
+        "default": {
+          "file": "assets/start-default.png",
+          "width": 422,
+          "height": 118
+        },
+        "hover": {
+          "file": "assets/start-hover.png",
+          "width": 422,
+          "height": 118
+        },
+        "pressed": {
+          "file": "assets/start-pressed.png",
+          "width": 422,
+          "height": 118
+        }
+      },
+      "demoHref": "../../../process/demos/integrated/index.html"
+    },
+    "guide": {
+      "label": "Game Guide",
+      "states": {
+        "default": {
+          "file": "assets/guide-default.png",
+          "width": 422,
+          "height": 118
+        },
+        "hover": {
+          "file": "assets/guide-hover.png",
+          "width": 422,
+          "height": 118
+        },
+        "pressed": {
+          "file": "assets/guide-pressed.png",
+          "width": 422,
+          "height": 118
+        }
+      }
+    }
+  },
+  "guidePanel": {
+    "file": "assets/guide-panel.png",
+    "width": 128,
+    "height": 128,
+    "nineSliceInsetPx": 18
+  },
+  "guideCopy": "guide-copy.json"
+}

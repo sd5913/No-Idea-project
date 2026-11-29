@@ -28,6 +28,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      - name: Validate the art catalog
+        run: node ../assets/tools/validate.mjs
       - name: Upload browser test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -88,6 +90,12 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 15 "${PAGE_URL%/}/" -o game.html
-          grep -Fq 'id="game"' game.html
+          grep -Fq '<meta name="game-edition" content="release">' game.html
+          grep -Fq 'id="start"' game.html
+          grep -Fq 'src="engine.js"' game.html
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 15 "${PAGE_URL%/}/engine.js" -o engine.js
+          grep -Fq 'function startCast(' engine.js
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 15 "${PAGE_URL%/}/assets/characters/mage/mage-atlas.png" -o mage-atlas.png
+          test "$(od -An -tx1 -N8 mage-atlas.png | tr -d '[:space:]')" = "89504e470d0a1a0a"
           curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 15 "${PAGE_URL%/}/stats.html" -o stats.html
           grep -Fq 'id="online"' stats.html

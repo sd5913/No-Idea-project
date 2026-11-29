@@ -4,7 +4,48 @@ const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
 
-const gameUrl = pathToFileURL(join(__dirname, '../Elemental_Journey_Integrated.html')).href;
+const demoPath = '../process/demos/integrated/index.html';
+const gameUrl = pathToFileURL(join(__dirname, demoPath)).href;
+
+test('三个世界的相邻关卡贴图没有明显的边缘色差', async ({ page }) => {
+  const packs = ['jungle', 'ice', 'volcano'].map(world => {
+    const { levels } = require(`../assets/worlds/${world}/world.json`);
+    return levels.map(({ id }) => ({
+      id,
+      image: 'data:image/webp;base64,' + readFileSync(
+        join(__dirname, '../web-game/textures', world, id + '.webp'), 'base64'),
+    }));
+  });
+  const differences = await page.evaluate(async worlds => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2;
+    canvas.height = 528;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const samples = [];
+    for (const rooms of worlds) {
+      const images = await Promise.all(rooms.map(async room => {
+        const image = new Image();
+        image.src = room.image;
+        await image.decode();
+        return image;
+      }));
+      for (let i = 1; i < images.length; i++) {
+        const a = images[i - 1], b = images[i];
+        ctx.drawImage(a, a.width - 1, 0, 1, a.height, 0, 0, 1, canvas.height);
+        ctx.drawImage(b, 0, 0, 1, b.height, 1, 0, 1, canvas.height);
+        const { data } = ctx.getImageData(0, 0, 2, canvas.height);
+        let delta = 0;
+        for (let p = 0; p < data.length; p += 8) {
+          for (let k = 0; k < 3; k++) delta += Math.abs(data[p + k] - data[p + 4 + k]);
+        }
+        samples.push({ pair: rooms[i - 1].id + '/' + rooms[i].id, mean: delta / (canvas.height * 3) });
+      }
+    }
+    return samples;
+  }, packs);
+  expect(differences).toHaveLength(27);
+  for (const { pair, mean } of differences) expect(mean, pair).toBeLessThan(3);
+});
 
 test('美术版镜头贴齐世界边界，抬高后的崖壁可以沿藤蔓翻过', async ({ browser }) => {
   execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs')]);
@@ -65,14 +106,21 @@ test('美术版离线启动，加载三世界关卡并保留机关反应', async
   const page = await browser.newPage();
   try {
     const errors = [];
+    const requested = new Set();
+    page.on('request', request => requested.add(new URL(request.url()).pathname));
     page.on('pageerror', error => errors.push(error.message));
     page.on('requestfailed', request => errors.push(request.url()));
     await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
+    await expect(page.locator('meta[name="game-edition"]')).toHaveAttribute('content', 'release');
+    expect([...requested].some(path => path.includes('/textures/jungle/') || path.includes('/textures/effects/'))).toBe(false);
     await page.getByRole('button', { name: 'Game Guide', exact: true }).click();
     await expect(page.getByText('The Story')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await expect(page.locator('#scene-title')).toHaveText('Bramble Path');
+    await expect.poll(() => [...requested].some(path => path.endsWith('/textures/jungle/j02.webp'))).toBe(true);
+    expect([...requested].some(path => path.endsWith('/textures/jungle/j03.webp'))).toBe(false);
+    expect([...requested].some(path => path.endsWith('/sprites/dry-bramble.png'))).toBe(true);
     await page.keyboard.press('4');
     await page.keyboard.press('1');
     await page.keyboard.press('q');
@@ -281,7 +329,7 @@ test('玩家主动参与后上报，两个会话出现在看板上，退出同�
   async function openGame(client) {
     await client.route(origin + '/**', async route => {
       const dashboard = new URL(route.request().url()).pathname === '/stats.html';
-      const file = dashboard ? '../analytics/stats.html' : '../Elemental_Journey_Integrated.html';
+      const file = dashboard ? '../analytics/stats.html' : demoPath;
       const html = readFileSync(join(__dirname, file), 'utf8')
         .replace('<meta name="playtest-api" content="">', `<meta name="playtest-api" content="${api}">`);
       await route.fulfill({ contentType: 'text/html', body: html });

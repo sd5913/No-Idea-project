@@ -4,13 +4,11 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const { createContext, Script, runInContext } = require('node:vm');
 
-const html = readFileSync(join(__dirname, '../Elemental_Journey_Integrated.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
-assert.ok(script, '整合版应包含内嵌游戏脚本');
+const script = readFileSync(join(__dirname, '../web-game/engine.js'), 'utf8');
 const canvasSetup = script.indexOf("const canvas = document.querySelector('#game');");
 assert.ok(canvasSetup > 0, '整合版应在模拟逻辑后初始化画布');
 const simulation = new Script(script.slice(0, canvasSetup), {
-  filename: 'Elemental_Journey_Integrated.html (simulation)',
+  filename: 'web-game/engine.js (simulation)',
 });
 
 function newGame() {

@@ -21,24 +21,29 @@
     const entries = data[id].manifest.sprites;
     return [id, new Map(Array.isArray(entries) ? entries.map(entry => [entry.id, entry]) : Object.entries(entries))];
   }));
-  const loadImage = src => {
+  const loadImage = (src, priority) => {
     const img = new Image();
+    img.fetchPriority = priority;
     img.src = src;
     return img;
   };
   const available = img => img?.complete && img.naturalWidth > 0;
-  const mage = loadImage(imageUrl('mage', data.mage.manifest.image));
-  for (const texture of worldSprites.get('effects').values()) {
-    const path = imageUrl('effects', texture.file);
-    textures.set(path, loadImage(path));
+  const webTexture = file => 'textures/' + file;
+  let mage;
+
+  function prepareSprite(pack, id, priority = 'auto') {
+    const texture = worldSprites.get(pack)?.get(id);
+    if (!texture) return;
+    const path = texture.webTexture ? webTexture(texture.webTexture) : imageUrl(pack, texture.path ?? texture.file);
+    if (!textures.has(path)) textures.set(path, loadImage(path, priority));
+    const image = textures.get(path);
+    if (priority === 'high') image.fetchPriority = 'high';
+    return image;
   }
 
   function drawSprite(ctx, pack, id, box) {
-    const texture = worldSprites.get(pack)?.get(id);
-    if (!texture || !box) return false;
-    const path = imageUrl(pack, texture.path ?? texture.file);
-    if (!textures.has(path)) textures.set(path, loadImage(path));
-    const img = textures.get(path);
+    if (!box) return false;
+    const img = prepareSprite(pack, id);
     if (!available(img)) return false;
     ctx.drawImage(img, box.x, box.y, box.width, box.height);
     return true;
@@ -62,16 +67,20 @@
   }
 
   function drawClimbingVine(ctx, x, base, top) {
-    if (base <= top) return;
+    if (base <= top) return true;
+    if (!available(prepareSprite('effects', 'climbing-vine'))) return false;
     ctx.save();
     ctx.beginPath();
     ctx.rect(x - 32, top, 64, base - top);
     ctx.clip();
     for (let y = base - 105; y > top - 105; y -= 97) drawEffect(ctx, 'climbing-vine', x - 19, y, 38, 105);
     ctx.restore();
+    return true;
   }
 
   function drawBridge(ctx, item, left, right) {
+    if (left >= right) return true;
+    if (!available(prepareSprite('effects', 'vine-bridge'))) return false;
     for (let t = left; t < right; t += 36) {
       const end = Math.min(t + 36, right);
       ctx.save();
@@ -81,13 +90,14 @@
       drawEffect(ctx, 'vine-bridge', 0, -3, Math.hypot(end - t, dy) + .5, 20);
       ctx.restore();
     }
+    return true;
   }
 
   function drawTorch(ctx, x, base, size) {
     const sway = reducedMotion ? 0 : Math.sin(renderTime * 15 + x) * 2;
     const pulse = 1 + sway * .025;
     glow(x, base - size * .52, size * 1.4, '#ffa96068');
-    drawEffect(ctx, 'flame', x - size * .31 + sway, base - size * pulse, size * .62, size * pulse);
+    return drawEffect(ctx, 'flame', x - size * .31 + sway, base - size * pulse, size * .62, size * pulse);
   }
 
   function drawDarkGate(ctx, scene) {
@@ -98,6 +108,7 @@
   }
 
   function drawRigging(ctx, scene) {
+    if (!available(prepareSprite('effects', 'rope')) || !available(prepareSprite('effects', 'crossbeam'))) return false;
     const { left, right, final } = scene.ropes;
     const pose = ropePose(scene);
     const length = right - left;
@@ -132,6 +143,7 @@
 
   function drawWeather(ctx, scene) {
     if (scene.id === 'i03' && scene.state.deflected < 2 && scene.time >= scene.state.calmUntil) {
+      if (!available(prepareSprite('effects', 'blizzard'))) return false;
       const power = windPower(scene);
       for (let i = 0; i < 17; i++) {
         const x = wrap(i * 157 - (reducedMotion ? 0 : renderTime * (63 + power * 250)), scene.width + 125) - 125;
@@ -140,6 +152,7 @@
       }
     }
     if (scene.id === 'i14' && scene.state.rollStart !== undefined) {
+      if (!available(prepareSprite('effects', 'avalanche'))) return false;
       const { rollStart, stopped, stoppedAt } = scene.state;
       const front = stopped ? 492 : scene.width - 32 - (scene.time - rollStart) * 464;
       if (stopped) drawEffect(ctx, 'snow-debris', 489, 384, 100, 42);
@@ -151,29 +164,84 @@
     return true;
   }
 
-  function prepareRoom(scene) {
-    if (!scene || roomImages.has(scene.id)) return;
+  function prepareRoom(scene, priority) {
+    const room = roomData.get(scene.id);
+    if (!roomImages.has(scene.id)) roomImages.set(scene.id, loadImage(webTexture(room.texture), priority));
+    const image = roomImages.get(scene.id);
+    if (priority === 'high') image.fetchPriority = 'high';
+    return image;
+  }
+
+  function prepareRoomSprites(scene, priority) {
     const pack = worldId(scene);
     const room = roomData.get(scene.id);
-    const images = data[pack].world.staticRenderOrder
-      .filter(layer => room.layers[layer])
-      .map(layer => loadImage(imageUrl(pack, room.layers[layer])));
-    roomImages.set(scene.id, images);
+    const ids = new Set();
+    for (const entry of [...(room.placements ?? []), ...room.platforms, ...room.objects]) {
+      ids.add(entry.asset);
+      ids.add(entry.hardenedAsset);
+      ids.add(entry.openState?.asset);
+      ids.add(entry.sealedAsset);
+    }
+    if (scene.id === 'j10') ids.add('moss-arch');
+    if (pack === 'volcano') ids.add('cooled-lava');
+    if (scene.id === 'v06') ids.add('open-fissure');
+    for (const id of ids) prepareSprite(pack, id, priority);
+    if (scene.ropes) {
+      prepareSprite('effects', 'rope', priority);
+      prepareSprite('effects', 'crossbeam', priority);
+    }
+    if (scene.darkGate) prepareSprite('effects', 'cavern-gate', priority);
+    if (scene.id === 'i03') prepareSprite('effects', 'blizzard', priority);
+    if (scene.id === 'i14') {
+      prepareSprite('effects', 'avalanche', priority);
+      prepareSprite('effects', 'snow-debris', priority);
+    }
+  }
+
+  function loadScene(scene) {
+    const current = prepareRoom(scene, 'high');
+    prepareRoomSprites(scene, 'high');
+    mage ??= loadImage(imageUrl('mage', data.mage.manifest.image), 'high');
+    const next = levels[scene.index + 1];
+    const previous = levels[scene.index - 1];
+    for (const id of roomImages.keys()) {
+      if (![scene.id, previous?.id, next?.id].includes(id)) roomImages.delete(id);
+    }
+    const preload = () => {
+      if (scene !== stage()) return;
+      if (next) {
+        prepareRoom(next, 'low');
+        prepareRoomSprites(next, 'low');
+      }
+      if (previous?.world === scene.world) {
+        prepareRoom(previous, 'low');
+        prepareRoomSprites(previous, 'low');
+      }
+      for (const id of ['spell-flash', 'flame', 'steam', 'seedling', 'climbing-vine', 'vine-bridge', 'earth-wall', 'stone-wall']) {
+        prepareSprite('effects', id, 'low');
+      }
+    };
+    if (current.complete) preload();
+    else {
+      current.addEventListener('load', preload, { once: true });
+      current.addEventListener('error', preload, { once: true });
+    }
   }
 
   function drawRoom(ctx, scene) {
-    prepareRoom(scene);
-    const images = roomImages.get(scene.id);
-    if (!images.every(available)) {
-      const background = images[0];
-      if (available(background)) ctx.drawImage(background, 0, 0);
-      else {
-        ctx.fillStyle = palettes[scene.chapter].sky[0];
-        ctx.fillRect(0, 0, scene.width, VIEW_H);
-      }
-      return null;
+    const background = roomImages.get(scene.id);
+    const backdropReady = available(background);
+    // Both rooms must round their shared edge to the same canvas pixel.
+    const { a: scale, e: origin } = ctx.getTransform();
+    const left = Math.round(origin);
+    const right = Math.round(origin + scene.width * scale);
+    const x = (left - origin) / scale;
+    const width = (right - left) / scale;
+    if (backdropReady) ctx.drawImage(background, x, 0, width, VIEW_H);
+    else {
+      ctx.fillStyle = palettes[scene.chapter].sky[0];
+      ctx.fillRect(x, 0, width, VIEW_H);
     }
-    for (const img of images) ctx.drawImage(img, 0, 0);
     const pack = worldId(scene);
     const room = roomData.get(scene.id);
     const place = (id, box) => drawSprite(ctx, pack, id, box);
@@ -184,6 +252,7 @@
     const arch = scene.id === 'j10' && place('moss-arch', { x: 792, y: 144, width: 118, height: 123 });
 
     return {
+      backdropReady,
       posts: postsReady,
       arch,
       drawRigging: () => drawRigging(ctx, scene),
@@ -192,9 +261,9 @@
       drawFire(fire) {
         ctx.save();
         ctx.globalAlpha *= Math.min(1, (fire.until - scene.time) / .8);
-        drawTorch(ctx, fire.x, fire.y, 27);
+        const drawn = drawTorch(ctx, fire.x, fire.y, 27);
         ctx.restore();
-        return true;
+        return drawn;
       },
       drawSteam(column) {
         const drift = reducedMotion ? 0 : Math.sin(renderTime * 8 + column.x) * 4;
@@ -214,12 +283,12 @@
         const bridge = scene.bridge;
         if (bridge && !scene.state.surfaces.has(bridge.id)) {
           const length = bridge.w * ease(reaction(scene, bridge.target, bridge.el));
-          drawBridge(ctx, { x: bridge.x, y: FLOOR, w: bridge.w, arc: bridge.arc }, bridge.x, bridge.x + length);
+          if (!drawBridge(ctx, { x: bridge.x, y: FLOOR, w: bridge.w, arc: bridge.arc }, bridge.x, bridge.x + length)) return false;
         }
         const vine = scene.vine;
         if (vine && !scene.state.grown) {
           const growth = reaction(scene, vine.target, 'grass');
-          drawClimbingVine(ctx, vine.x, vine.base, vine.base - (vine.base - vine.top) * growth);
+          return drawClimbingVine(ctx, vine.x, vine.base, vine.base - (vine.base - vine.top) * growth);
         }
         return true;
       },
@@ -229,15 +298,16 @@
         ctx.save();
         ctx.globalAlpha *= clamp((plant.until - scene.time) / .65, 0, 1) * (1 - burn * .65);
         if (burn) ctx.filter = 'saturate(' + (1 - burn) + ') brightness(' + (1 - burn * .65) + ')';
-        if (plant.kind === 'vine') drawClimbingVine(ctx, plant.x, plant.y, vineTip(scene, plant));
+        let drawn;
+        if (plant.kind === 'vine') drawn = drawClimbingVine(ctx, plant.x, plant.y, vineTip(scene, plant));
         else if (plant.kind === 'bridge') {
           const portion = plant.w * progress;
           const start = plant.fromRight ? plant.x1 + plant.w - portion : plant.x1;
-          drawBridge(ctx, { x: plant.x1, y: plant.y, w: plant.w, arc: plant.arc }, start, start + portion);
-        } else drawEffect(ctx, 'seedling', plant.x - 16, plant.y - 29 * progress, 32, 29 * progress);
+          drawn = drawBridge(ctx, { x: plant.x1, y: plant.y, w: plant.w, arc: plant.arc }, start, start + portion);
+        } else drawn = drawEffect(ctx, 'seedling', plant.x - 16, plant.y - 29 * progress, 32, 29 * progress);
         ctx.restore();
         if (burn) drawTorch(ctx, plant.x, plant.y, 24 * (1 - burn * .6));
-        return true;
+        return drawn;
       },
       drawResidue(item) {
         const opacity = Math.min(1, (item.until - scene.time) / .65);
@@ -296,7 +366,7 @@
           case 'post':
             return true;
           case 'torch':
-            if (state[f.id]) drawTorch(ctx, f.x, position.bounds.y + 12, 35);
+            if (state[f.id] && !drawTorch(ctx, f.x, position.bounds.y + 12, 35)) return false;
             break;
           case 'well':
             if (state.heated) glow(f.x, f.y, 35, '#ffab5d88');
@@ -332,8 +402,7 @@
             Math.min(1, (item.until - scene.time) / .6));
         }
         if (item.kind === 'vineBridge') {
-          if (!scene.state.plants.has(item.id)) drawBridge(ctx, item, item.x, item.x + item.w);
-          return true;
+          return scene.state.plants.has(item.id) || drawBridge(ctx, item, item.x, item.x + item.w);
         }
         if (item.kind === 'looseEarth' && !platform) return drawEffect(ctx, 'earth-wall', item.x, item.y, item.w, item.h);
         if (item.kind === 'hardenedStone' && !platform?.hardenedAsset) return drawEffect(ctx, 'stone-wall', item.x, item.y, item.w, item.h);
@@ -402,16 +471,13 @@
     const background = data.game.manifest.backgrounds[id];
     get('view').dataset.room = room.id;
     get('view').style.setProperty('--accent', background.accent);
-    pngProperty(get('view'), '--hud-background', 'game', background.file);
+    get('view').style.setProperty('--hud-background', 'url("' + webTexture(background.webTexture) + '")');
     get('world-icon').src = imageUrl('game', data.game.manifest.icons[id].file);
     get('scene-region').textContent = worldsById.get(id).name;
     get('scene-title').textContent = room.name;
     get('scene-number').textContent = pad(room.number);
     get('hint-open').hidden = !room.designCue;
-    const nearby = levels.slice(Math.max(0, scene.index - 2), scene.index + 4);
-    const nearbyIds = new Set(nearby.map(s => s.id));
-    for (const old of roomImages.keys()) if (!nearbyIds.has(old)) roomImages.delete(old);
-    nearby.forEach(prepareRoom);
+    if (get('home').hidden) loadScene(scene);
   }
 
   function showMap(id) {
@@ -470,7 +536,7 @@
     const home = data.home.manifest;
     const game = data.game.manifest;
     const homeView = get('home');
-    pngProperty(homeView, '--home-art', 'home', home.background.file);
+    homeView.style.setProperty('--home-art', 'url("' + webTexture(home.background.webTexture) + '")');
     get('wordmark').src = imageUrl('home', home.wordmark.file);
     get('element-strip').src = imageUrl('home', home.elementStrip.file);
     attachStates(get('start'), 'home', home.buttons.start.states);
@@ -481,7 +547,10 @@
     get('map-back').addEventListener('click', () => showMap());
     attachIcon(get('map-open'), 'map');
     attachIcon(get('retry'), 'retry');
-    get('win-gem').src = imageUrl('volcano', worldSprites.get('volcano').get('ember-treasure').path);
+    get('win').addEventListener('toggle', event => {
+      if (event.newState !== 'open') return;
+      get('win-gem').src = imageUrl('volcano', worldSprites.get('volcano').get('ember-treasure').path);
+    });
     renderGuide();
 
     const fullscreen = get('fullscreen');
@@ -508,6 +577,7 @@
     get('start').addEventListener('click', () => {
       homeView.hidden = true;
       get('play').hidden = false;
+      loadScene(stage());
       paused = false;
       resizeCanvas();
       focusGame();

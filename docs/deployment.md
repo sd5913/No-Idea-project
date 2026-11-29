@@ -8,7 +8,7 @@
 
 本地打包使用 `node scripts/build-pages.mjs`，产物位于 `_site/`。发布回滚通过新的 PR 恢复上一稳定版本的相关改动，再从 `main` 运行工作流。
 
-网页版界面和渲染代码位于 `web-game/`，玩法运行自 `Elemental_Journey_Integrated.html`。构建从 `assets/assets/catalog.json` 解析资源路径，将关卡与 UI 数据写入页面并复制运行所需的纹理。离线分发时保留整个 `_site/` 的目录结构。
+正式版由 `web-game/play.html`、`game.css`、`game.js` 和 `engine.js` 构建，资源路径来自 `assets/catalog.json`。发布验证检查正式版标记、Start 按钮、游戏引擎和统计看板。离线分发时保留整个 `_site/` 的目录结构。原型和归档保存在 [process/](../process/README.md)。
 
 ## 启用试玩统计
 

@@ -4,12 +4,12 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| [Elemental_Journey_Integrated.html](Elemental_Journey_Integrated.html) | 当前三世界整合版。包含页面、样式、游戏逻辑和 Canvas 2D 绘制，可直接用浏览器打开 |
-| [testfolder/](testfolder/) | 整合版的 Node.js 逻辑测试、Playwright 浏览器测试和运行说明 |
-| [Elemental-Journey-Web/dist/](Elemental-Journey-Web/dist/) | 早期单关原型，有独立的 HTML、CSS 和 JavaScript |
-| [jungle.js](jungle.js) 与 [JUNGLE_LEVEL_DESIGN.md](JUNGLE_LEVEL_DESIGN.md) | 早期丛林原型脚本和设计记录。设计文档引用的 `Jungle_Demo.html` 当前未收录 |
+| [web-game/](web-game/README.md) | 正式版的关卡、玩法、渲染和界面 |
+| [assets/](assets/README.md) | 素材、关卡几何和资源校验 |
+| [testfolder/](testfolder/README.md) | Node.js 逻辑测试和 Playwright 浏览器测试 |
+| [process/](process/README.md) | 旧版 Demo 和设计资料 |
 
-三世界玩法的改动从整合版入口验证。提交中应说明受影响的版本和关卡。
+三世界玩法的改动从构建后的正式版入口验证。提交中应说明受影响的关卡。
 
 ## 修改游戏
 
@@ -20,7 +20,7 @@
 
 ## 测试与验收
 
-整合版直接用浏览器打开。自动化测试需要 Node.js 22.13 或更高版本。在 `testfolder` 中首次运行以下命令，后续可直接运行 `npm test`。
+在仓库根目录运行 `node scripts/build-pages.mjs`，再用浏览器打开 `_site/index.html`。自动化测试需要 Node.js 22.13 或更高版本。在 `testfolder` 中首次运行以下命令，后续可直接运行 `npm test`。
 
 ```sh
 npm ci
@@ -48,4 +48,4 @@ npm test
 
 ## 发布检查
 
-发布工作流从 `main` 构建整合版并发布到 GitHub Pages。发布包在 `_site/`，入口是打包后的 `index.html`。具体设置、试玩统计和回滚方法见 [发布指南](docs/deployment.md)。
+发布工作流从 `main` 构建正式版并发布到 GitHub Pages。发布包在 `_site/`，入口是打包后的 `index.html`。具体设置、试玩统计和回滚方法见 [发布指南](docs/deployment.md)。
