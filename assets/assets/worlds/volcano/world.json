@@ -749,7 +749,7 @@
         "initial-objects": "maps/v06/initial-objects.png",
         "map": "maps/v06/map.png"
       },
-      "background": "magma-vault"
+      "background": "magma-gallery"
     },
     {
       "id": "v07",
@@ -885,7 +885,7 @@
         "initial-objects": "maps/v07/initial-objects.png",
         "map": "maps/v07/map.png"
       },
-      "background": "magma-vault"
+      "background": "magma-gallery"
     },
     {
       "id": "v08",
@@ -1036,7 +1036,7 @@
         "lava",
         470
       ],
-      "background": "magma-vault"
+      "background": "magma-gallery"
     },
     {
       "id": "v09",
@@ -1207,7 +1207,7 @@
         "nearY": 433,
         "final": true
       },
-      "background": "caldera"
+      "background": "temple-basin"
     }
   ]
 }

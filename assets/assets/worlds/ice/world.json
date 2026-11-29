@@ -841,7 +841,7 @@
         425,
         26
       ],
-      "background": "alpine-ridge"
+      "background": "frozen-terraces"
     },
     {
       "id": "i14",
@@ -914,7 +914,7 @@
         "initial-objects": "maps/i14/initial-objects.png",
         "map": "maps/i14/map.png"
       },
-      "background": "alpine-ridge",
+      "background": "frozen-terraces",
       "avalanche": {
         "warningX": 250,
         "triggerX": 380,
@@ -1014,7 +1014,7 @@
         "map": "maps/i15/map.png"
       },
       "transition": "volcano",
-      "background": "alpine-ridge"
+      "background": "frozen-terraces"
     }
   ]
 }

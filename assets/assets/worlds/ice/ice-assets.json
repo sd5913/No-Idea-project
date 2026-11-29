@@ -7,42 +7,54 @@
     {
       "id": "alpine-ridge",
       "path": "backgrounds/alpine-ridge.png",
-      "width": 2103,
-      "height": 366
+      "width": 2172,
+      "height": 724
     },
     {
       "id": "glacial-cavern",
       "path": "backgrounds/glacial-cavern.png",
-      "width": 2103,
-      "height": 366
+      "width": 2172,
+      "height": 724
+    },
+    {
+      "id": "frozen-terraces",
+      "path": "backgrounds/frozen-terraces.png",
+      "width": 2172,
+      "height": 724
+    },
+    {
+      "id": "ice-panorama",
+      "path": "backgrounds/ice-panorama.png",
+      "width": 8951,
+      "height": 528
     }
   ],
   "tiles": [
     {
       "id": "glacier-face",
       "path": "tiles/glacier-face.png",
-      "width": 128,
-      "height": 96
+      "width": 256,
+      "height": 192
     },
     {
       "id": "snow-cap",
       "path": "tiles/snow-cap.png",
-      "width": 128,
-      "height": 20
+      "width": 256,
+      "height": 32
     },
     {
       "id": "crevasse-floor",
       "path": "tiles/crevasse-floor.png",
-      "width": 128,
-      "height": 52
+      "width": 256,
+      "height": 104
     }
   ],
   "sprites": [
     {
       "id": "snowdrift",
       "path": "sprites/snowdrift.png",
-      "width": 314,
-      "height": 107,
+      "width": 360,
+      "height": 116,
       "pivot": {
         "x": 0.5,
         "y": 1
@@ -63,8 +75,8 @@
     {
       "id": "ice-gate",
       "path": "sprites/ice-gate.png",
-      "width": 264,
-      "height": 210,
+      "width": 318,
+      "height": 354,
       "pivot": {
         "x": 0.5,
         "y": 1
@@ -74,8 +86,8 @@
     {
       "id": "hanging-icicles",
       "path": "sprites/hanging-icicles.png",
-      "width": 238,
-      "height": 203,
+      "width": 392,
+      "height": 336,
       "pivot": {
         "x": 0.5,
         "y": 1
@@ -85,8 +97,8 @@
     {
       "id": "unlit-torch",
       "path": "sprites/unlit-torch.png",
-      "width": 100,
-      "height": 196,
+      "width": 206,
+      "height": 303,
       "pivot": {
         "x": 0.5,
         "y": 1
@@ -119,7 +131,7 @@
       "id": "snow-shelf",
       "path": "sprites/snow-shelf.png",
       "width": 356,
-      "height": 122,
+      "height": 123,
       "pivot": {
         "x": 0.5,
         "y": 1
@@ -162,8 +174,8 @@
     {
       "id": "open-cave-entry",
       "path": "sprites/open-cave-entry.png",
-      "width": 189,
-      "height": 290,
+      "width": 344,
+      "height": 418,
       "pivot": {
         "x": 0.5,
         "y": 1
@@ -268,6 +280,28 @@
         "y": 1
       },
       "pivotUnits": "normalized"
+    },
+    {
+      "id": "stone-portal",
+      "path": "sprites/stone-portal.png",
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized",
+      "width": 449,
+      "height": 383
+    },
+    {
+      "id": "frost-crystals",
+      "path": "sprites/frost-crystals.png",
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized",
+      "width": 302,
+      "height": 278
     }
   ]
 }
