@@ -27,6 +27,7 @@ if (api) {
 }
 
 const resources = new Set();
+const webTextures = new Set();
 const data = Object.fromEntries(await Promise.all(catalog.packages.map(async pkg => {
   const dir = pkg.directory + '/';
   const manifest = await readJson(dir + pkg.manifest);
@@ -39,15 +40,31 @@ const data = Object.fromEntries(await Promise.all(catalog.packages.map(async pkg
     asset.world = await readJson(dir + pkg.world);
     findPngs(manifest.sprites);
     for (const room of asset.world.levels) {
-      for (const layer of asset.world.staticRenderOrder) {
-        if (room.layers[layer]) resources.add(dir + room.layers[layer]);
-      }
+      room.texture = pkg.id + '/' + room.id + '.webp';
+      webTextures.add(room.texture);
     }
   } else if (pkg.id === 'mage') {
     resources.add(dir + manifest.image);
+  } else if (pkg.id === 'effects') {
+    for (const [id, sprite] of Object.entries(manifest.sprites)) {
+      sprite.webTexture = 'effects/' + id + '.webp';
+      webTextures.add(sprite.webTexture);
+    }
   } else {
     const {preview, ...runtime} = manifest;
-    findPngs(runtime);
+    if (pkg.id === 'home') {
+      const { background, ...required } = runtime;
+      background.webTexture = 'home.webp';
+      webTextures.add(background.webTexture);
+      findPngs(required);
+    } else if (pkg.id === 'game') {
+      const { backgrounds, ...required } = runtime;
+      for (const [id, backdrop] of Object.entries(backgrounds)) {
+        backdrop.webTexture = 'hud/' + id + '.webp';
+        webTextures.add(backdrop.webTexture);
+      }
+      findPngs(required);
+    } else findPngs(runtime);
   }
   if (pkg.copy) asset.copy = await readJson(dir + pkg.copy);
   return [pkg.id, asset];
@@ -60,6 +77,7 @@ const shell = '<!doctype html>\n<html lang="en">\n<head>\n' +
   '<meta name="game-edition" content="release">\n' +
   '<meta name="playtest-api" content="' + origin + '">\n' +
   '<meta name="description" content="A side-scrolling elemental puzzle game across Jungle, Ice, and Volcano.">\n' +
+  '<link rel="preload" as="image" href="textures/home.webp" fetchpriority="high">\n' +
   '<title>Elemental Journey</title>\n<link rel="stylesheet" href="game.css">\n</head>\n<body>\n' +
   markup + '\n<script id="game-data" type="application/json">' +
   JSON.stringify(data).replaceAll('<', '\\u003c') +
@@ -80,5 +98,10 @@ await Promise.all([
     await mkdir(new URL('.', dest), { recursive: true });
     await copyFile(new URL(file, sourceAssets), dest);
   }),
+  ...Array.from(webTextures, async file => {
+    const dest = new URL('textures/' + file, output);
+    await mkdir(new URL('.', dest), { recursive: true });
+    await copyFile(new URL('web-game/textures/' + file, root), dest);
+  }),
 ]);
-console.log('Built Elemental Journey in _site/ with ' + resources.size + ' runtime textures.');
+console.log('Built Elemental Journey in _site/ with ' + (resources.size + webTextures.size) + ' runtime textures.');

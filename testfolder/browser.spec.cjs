@@ -66,15 +66,21 @@ test('美术版离线启动，加载三世界关卡并保留机关反应', async
   const page = await browser.newPage();
   try {
     const errors = [];
+    const requested = new Set();
+    page.on('request', request => requested.add(new URL(request.url()).pathname));
     page.on('pageerror', error => errors.push(error.message));
     page.on('requestfailed', request => errors.push(request.url()));
     await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
     await expect(page.locator('meta[name="game-edition"]')).toHaveAttribute('content', 'release');
+    expect([...requested].some(path => path.includes('/textures/jungle/') || path.includes('/textures/effects/'))).toBe(false);
     await page.getByRole('button', { name: 'Game Guide', exact: true }).click();
     await expect(page.getByText('The Story')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await expect(page.locator('#scene-title')).toHaveText('Bramble Path');
+    await expect.poll(() => [...requested].some(path => path.endsWith('/textures/jungle/j02.webp'))).toBe(true);
+    expect([...requested].some(path => path.endsWith('/textures/jungle/j03.webp'))).toBe(false);
+    expect([...requested].some(path => path.endsWith('/sprites/dry-bramble.png'))).toBe(true);
     await page.keyboard.press('4');
     await page.keyboard.press('1');
     await page.keyboard.press('q');

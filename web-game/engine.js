@@ -2346,7 +2346,7 @@ function levelArt(s) {
   ctx.save();
   ctx.translate(s.start, 0);
   const art = webEdition?.drawRoom(ctx, s);
-  if (!art) {
+  if (!art?.backdropReady) {
     setPieces(s);
     pit(s, palette);
     terrain(s, palette);
