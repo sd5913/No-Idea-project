@@ -1,365 +1,6 @@
-<!doctype html>
-<html lang="zh-Hans">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#142027">
-<meta name="playtest-api" content="">
-<title>Elemental Journey · 元素旅途</title>
-<style>
-:root {
-  color-scheme: dark;
-  --bg: #111b21;
-  --panel: #1a282f;
-  --line: #31444b;
-  --text: #f1f7f6;
-  --muted: #a5bbc0;
-  --jungle: #a5e9ab;
-  --ice: #8edbe2;
-  --lava: #ffae81;
-  --focus: #c4f5f2;
-  font-family: Inter, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
-  font-size: 14px;
-}
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body {
-  margin: 0;
-  min-height: 100svh;
-  background: radial-gradient(ellipse at 22% -18%, #29434a 0, transparent 51%), var(--bg);
-  color: var(--text);
-}
-button { color: inherit; font: inherit; cursor: pointer; }
-button, canvas { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, canvas:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-button:disabled { cursor: default; }
-.layout { width: min(1232px, calc(100% - 48px)); margin: auto; padding: 15px 0 18px; }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 13px; min-height: 50px; }
-.identity { display: flex; align-items: center; gap: 13px; min-width: 0; }
-.logo {
-  position: relative; flex: none; width: 39px; height: 39px; border-radius: 12px;
-  border: 1px solid #62818a; background: linear-gradient(145deg, #395b61, #1b363d);
-}
-.logo i { position: absolute; top: 10px; left: 10px; width: 17px; height: 17px; transform: rotate(45deg); border: 1.5px solid #b2eff0; border-radius: 3px; }
-.logo i::after { content: ''; position: absolute; inset: 4px; border-radius: 1px; background: #ffae81; }
-.identity h1 { font-size: clamp(17px, 2.4vw, 23px); letter-spacing: -.041em; line-height: 1.12; margin: 0; font-weight: 750; }
-.identity p { margin: 3px 0 0; font-size: 11px; color: var(--muted); letter-spacing: .15em; }
-.top-actions { display: flex; gap: 8px; flex: none; }
-.button {
-  background: #263940; border: 1px solid #41575e; padding: 9px 13px;
-  border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  color: var(--text); font-size: 12px; line-height: 1.1; white-space: nowrap;
-  min-height: 36px; font-weight: 650; transition: background .15s, border-color .15s;
-}
-.button:hover { background: #354d55; border-color: #698d94; }
-.button.primary { background: #b7edf0; border-color: #b7edf0; color: #132c33; }
-.button.primary:hover { background: #d6f7f7; }
-.button.ghost { background: transparent; }
-.button.ghost:hover { background: #2b3d45; }
-kbd {
-  display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px;
-  border: 1px solid #4e6670; border-radius: 4px; background: #203139;
-  color: #d7e7e9; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; line-height: 1;
-}
-.primary kbd { background: #d4f7f7; border-color: #90bdc2; color: #21434b; }
-.stage {
-  position: relative; isolation: isolate; overflow: hidden; border-radius: 18px;
-  background: #b9e2e9; border: 1px solid #6a8f9a;
-  box-shadow: 0 19px 55px #050b1066; aspect-ratio: 1120 / 528;
-}
-.stage[data-theme="jungle"] { border-color: #709983; background: #a5cdb4; }
-.stage[data-theme="cave"] { border-color: #426580; background: #142f43; }
-.stage[data-theme="volcano"] { border-color: #86594f; background: #37212b; }
-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; cursor: crosshair; }
-.scene-hud {
-  position: absolute; z-index: 1; top: 18px; left: 19px; display: flex;
-  align-items: flex-start; gap: 12px; max-width: calc(100% - 38px); padding: 13px 16px 14px 13px;
-  border-radius: 13px; color: #173846; background: #f4fdf7eb;
-  border: 1px solid #ffffffac; box-shadow: 0 8px 22px #1a4d551b; pointer-events: none;
-}
-[data-theme="cave"] .scene-hud { color: #e6fafa; background: #142f42e8; border-color: #56859999; }
-[data-theme="volcano"] .scene-hud { color: #fff0dc; background: #2e2129ed; border-color: #b77c615e; }
-.stage-number {
-  display: grid; place-items: center; flex: none; width: 43px; height: 43px; border-radius: 10px;
-  margin-top: 3px; background: #2b7384; color: #f4ffff;
-  font: 650 16px/1 "IBM Plex Mono", ui-monospace, monospace;
-  box-shadow: inset 0 0 0 3px #e4ffff25;
-}
-[data-theme="jungle"] .stage-number { background: #316b54; }
-[data-theme="cave"] .stage-number { background: #315c70; }
-[data-theme="volcano"] .stage-number { background: #9a5039; }
-.scene-hud small { display: block; font-size: 10px; line-height: 1.25; letter-spacing: .085em; opacity: .84; margin-bottom: 4px; }
-.scene-hud h2 { margin: 0 0 5px; font-size: clamp(18px, 2.4vw, 27px); letter-spacing: -.045em; line-height: 1.1; font-weight: 760; }
-.scene-meta { position: absolute; top: 19px; right: 19px; display: grid; justify-items: end; gap: 7px; pointer-events: none; }
-.timing {
-  border: 1px solid #f1ffffc9; border-radius: 8px; padding: 8px 11px; background: #ecfaf5e8; color: #24525d;
-  font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap;
-}
-[data-theme="cave"] .timing { background: #16394bec; color: #d0f3f5; border-color: #528094; }
-[data-theme="volcano"] .timing { background: #35252bed; color: #ffdac4; border-color: #a36b55; }
-.timing { min-width: 124px; text-align: right; font-variant-numeric: tabular-nums; }
-.timing-bar { display: block; width: 100%; height: 3px; background: #82929265; border-radius: 10px; overflow: hidden; margin-top: 6px; }
-.timing-bar i { display: block; height: 100%; width: var(--timer, 0%); border-radius: inherit; background: currentColor; }
-.toast {
-  position: absolute; z-index: 2; bottom: 13px; left: 50%; transform: translateX(-50%);
-  min-width: max-content; max-width: 96%; padding: 8px 13px; border-radius: 7px;
-  background: #122c35ee; border: 1px solid #80b1b999; color: #f1ffff;
-  font-size: 12px; line-height: 1.28; pointer-events: none;
-}
-.toast[data-tone="success"] { background: #193831ef; border-color: #83d8a880; }
-.toast[data-tone="danger"] { background: #502a27f2; border-color: #ff9c7e91; }
-.console {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  gap: 10px 18px; margin-top: 11px; padding: 11px 12px; min-height: 68px; border-radius: 13px;
-  border: 1px solid var(--line); background: #1b2a31;
-}
-.loadout { display: flex; align-items: center; gap: 10px; }
-.loadout-title { display: grid; gap: 3px; min-width: 57px; line-height: 1.15; }
-.loadout-title strong { font-size: 12px; }
-.loadout-title span { font-size: 10px; color: var(--muted); white-space: nowrap; }
-.elements { display: flex; gap: 5px; }
-.element {
-  position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 7px 6px 8px;
-  border: 1px solid #354952; border-radius: 8px; min-width: 66px; min-height: 39px;
-  background: #1b2a32; color: #c8dce0; font-size: 13px; font-weight: 650;
-}
-.element.equipped { border-color: #65767a; background: #273840; }
-.element.active { background: color-mix(in srgb, var(--el) 16%, #1e2e35); border-color: var(--el); color: #fff; }
-.element:hover { border-color: var(--el); }
-.element .icon { flex: none; width: 13px; height: 13px; background: var(--el); border-radius: 3px; transform: rotate(45deg) scale(.82); }
-.element[data-element="fire"] .icon { border-radius: 2px 65% 58% 58%; }
-.element[data-element="water"] .icon { border-radius: 65% 55% 55% 4px; transform: rotate(-45deg) scale(.85); }
-.element[data-element="grass"] .icon { border-radius: 2px 8px 2px 8px; transform: rotate(-27deg) scale(.88); }
-.element kbd { margin-left: auto; min-width: 15px; padding: 0 3px; height: 16px; font-size: 9px; }
-.commands { display: flex; align-items: center; gap: 12px; }
-.controls-summary { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 11px; white-space: nowrap; }
-.controls-summary span { display: inline-flex; align-items: center; gap: 4px; }
-.console .button { min-height: 31px; padding: 6px 8px; }
-.route {
-  display: grid; grid-template-columns: 10fr 11fr 9fr; gap: 18px; align-items: center;
-  margin-top: 11px; padding: 0 1px;
-}
-.route-world { min-width: 0; display: flex; align-items: center; gap: 9px; }
-.route-label { font-size: 11px; font-weight: 690; color: var(--ice); white-space: nowrap; }
-.route-world.jungle .route-label, .map-world.jungle h3, .map-world.jungle .map-num { color: var(--jungle); }
-.jungle .route-point::before { background: #476b5b; }
-.jungle .route-point.done::before { background: #78bb91; }
-.jungle .route-point.current::before, .jungle .route-point:hover::before { background: var(--jungle); }
-.route-world.fire .route-label { color: var(--lava); }
-.route-points { display: flex; flex: 1; gap: 4px; min-width: 0; }
-.route-point {
-  flex: 1; min-width: 8px; border: 0; padding: 4px 0; height: 18px;
-  background: transparent; color: #7eb9c8;
-}
-.route-point::before { content: ''; display: block; border-radius: 10px; height: 4px; width: 100%; background: #476571; transition: height .13s, background .13s; }
-.fire .route-point::before { background: #6d4a44; }
-.route-point.done::before { background: #83c8ce; }
-.fire .route-point.done::before { background: #e39873; }
-.route-point.current::before, .route-point:hover::before { height: 8px; background: #bdf5f2; }
-.fire .route-point.current::before, .fire .route-point:hover::before { background: #ffb28a; }
-.touch-controls { display: none; gap: 7px; justify-content: space-between; margin-top: 9px; }
-.touch-controls > div { display: flex; gap: 6px; }
-.touch-controls .button { touch-action: none; min-width: 43px; user-select: none; }
-#playtest-settings { margin-top: 12px; color: var(--muted); }
-#playtest-settings p { margin: 4px 0; }
-#playtest-settings a { color: var(--ice); }
-dialog {
-  width: min(760px, calc(100vw - 32px)); max-height: min(82vh, 750px); padding: 0;
-  background: #1a2931; color: var(--text); border: 1px solid #52717b; border-radius: 17px;
-  box-shadow: 0 20px 90px #080b11a8; overflow: auto;
-}
-dialog::backdrop { background: #09121cd9; backdrop-filter: blur(6px); }
-.dialog-body { padding: clamp(16px, 4vw, 27px); }
-.dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
-.dialog-header h2 { font-size: 24px; letter-spacing: -.035em; margin: 0 0 3px; }
-.dialog-header p { margin: 0; color: var(--muted); font-size: 13px; }
-.dialog-close { padding-inline: 9px; min-width: 34px; }
-.map-world + .map-world { margin-top: 18px; }
-.map-world h3 { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ice); margin: 0 0 7px; }
-.map-world.fire h3 { color: var(--lava); }
-.map-world h3 small { color: var(--muted); font-size: 10px; font-weight: 500; }
-.map-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.map-card {
-  display: flex; align-items: center; text-align: left; gap: 6px; padding: 7px 7px; min-height: 42px;
-  border: 1px solid #405661; border-radius: 7px; background: #23353d; color: var(--text); font-size: 12px; line-height: 1.18;
-}
-.map-card:hover, .map-card.current { border-color: #9de5e7; background: #304b55; }
-.map-world.fire .map-card { background: #352c30; border-color: #654f50; }
-.map-world.fire .map-card:hover, .map-world.fire .map-card.current { border-color: #ffc4a1; background: #51393a; }
-.map-num { color: #b7e2e7; font: 11px "IBM Plex Mono", ui-monospace, monospace; }
-.map-world.fire .map-num { color: #ffd0b7; }
-.map-check { margin-left: auto; color: #99e3ad; }
-.guide { width: min(548px, calc(100vw - 32px)); }
-.guide p { font-size: 14px; color: #e4f1f1; line-height: 1.65; }
-.guide dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 14px; margin: 16px 0 0; font-size: 13px; color: #d9e7e8; }
-.guide dt { display: flex; align-items: center; gap: 3px; }
-.guide dd { margin: 0; line-height: 1.4; }
-.hint-copy { background: #253b43; border: 1px solid #4a6872; border-radius: 9px; padding: 11px 13px; }
-.win { width: min(472px, calc(100vw - 32px)); text-align: center; }
-.win h2 { margin: 13px 0 5px; font-size: 28px; }
-.win p { margin: 0 0 18px; color: #bcd1d2; }
-.win-actions { display: flex; justify-content: center; gap: 8px; }
-.jewel { display: inline-block; width: 53px; height: 53px; margin: 12px; transform: rotate(45deg); border-radius: 12px; background: linear-gradient(128deg, #fff0c3, #fe9774 43%, #e65846 45%, #f88b5c); box-shadow: 0 0 35px #fa8d5b72; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-@media (min-width: 850px) and (max-height: 870px) {
-  .layout { width: min(1232px, calc(100% - 40px), max(795px, calc((100svh - 177px) * 1120 / 528))); }
-}
-@media (max-width: 950px) {
-  .controls-summary { display: none; }
-}
-@media (pointer: coarse), (max-width: 670px) {
-  .touch-controls { display: flex; }
-}
-@media (max-width: 620px) {
-  .layout { width: calc(100% - 20px); padding-top: 9px; }
-  .topbar { margin-bottom: 8px; gap: 8px; }
-  .identity { gap: 7px; }
-  .logo { width: 31px; height: 31px; border-radius: 8px; }
-  .logo i { width: 14px; height: 14px; left: 8px; top: 8px; }
-  .top-actions { gap: 4px; }
-  .top-actions kbd, .commands kbd { display: none; }
-  .top-actions .button { padding-inline: 7px; min-height: 31px; font-size: 11px; }
-  .stage { border-radius: 11px; }
-  .scene-hud { top: 6px; left: 6px; gap: 6px; border-radius: 7px; padding: 6px; max-width: 70%; }
-  .stage-number { width: 23px; height: 23px; font-size: 10px; margin-top: 0; }
-  .scene-hud small { font-size: 8px; margin-bottom: 2px; }
-  .scene-hud h2 { font-size: 16px; margin-bottom: 2px; }
-  .scene-meta { top: 6px; right: 6px; gap: 4px; }
-  .timing { font-size: 9px; min-width: 76px; padding: 5px 6px; }
-  .toast { font-size: 10px; min-width: 0; width: max-content; bottom: 5px; padding: 5px 7px; }
-  .console { margin-top: 8px; padding: 7px; min-height: 0; gap: 8px; }
-  .loadout { gap: 6px; }
-  .loadout-title { min-width: 0; }
-  .loadout-title span { display: none; }
-  .elements { gap: 4px; }
-  .element { gap: 3px; min-width: 45px; min-height: 34px; padding: 4px; }
-  .element kbd { display: none; }
-  .commands { gap: 5px; }
-  .console .button { font-size: 11px; padding-inline: 6px; }
-  .route { grid-template-columns: 1fr; gap: 4px; margin-top: 8px; }
-  .map-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0s !important; }
-}
-</style>
-</head>
-<body>
-<main class="layout">
-  <header class="topbar">
-    <div class="identity">
-      <div class="logo" aria-hidden="true"><i></i></div>
-      <div><h1>Elemental Journey</h1><p>元素旅途</p></div>
-    </div>
-    <div class="top-actions">
-      <button id="map-open" class="button primary" type="button">关卡地图 <kbd>M</kbd></button>
-      <button id="guide-open" class="button ghost" type="button">操作指南</button>
-    </div>
-  </header>
-
-  <section class="stage" id="view" data-theme="jungle" aria-label="横版游戏画面">
-    <canvas id="game" tabindex="0" aria-label="按 A、D 移动，空格跳跃，长按 E 施法。">此浏览器需要支持 Canvas 才能试玩。</canvas>
-    <div class="scene-hud">
-      <span id="scene-number" class="stage-number">01</span>
-      <div>
-        <small id="scene-region">丛林世界</small>
-        <h2 id="scene-title">荆棘小径</h2>
-      </div>
-    </div>
-    <div class="scene-meta">
-      <span class="timing" id="timing" hidden><span id="timing-text"></span><span class="timing-bar" aria-hidden="true"><i></i></span></span>
-    </div>
-    <div class="toast" id="toast" role="status" hidden></div>
-  </section>
-
-  <section class="console" aria-label="元素装备和按键">
-    <div class="loadout">
-      <div class="loadout-title"><strong>元素</strong><span id="equipped-count">装备 0 / 2</span></div>
-      <div class="elements" id="elements" aria-label="选择施法元素"></div>
-    </div>
-    <div class="commands">
-      <div class="controls-summary" aria-hidden="true">
-        <span><kbd>A</kbd><kbd>D</kbd>移动</span>
-        <span><kbd>Space</kbd>跳跃</span>
-        <span><kbd>E</kbd>长按施法</span>
-      </div>
-      <button id="hint-open" class="button ghost" type="button" hidden>提示 <kbd>H</kbd></button>
-      <button id="retry" class="button ghost" type="button">重试 <kbd>R</kbd></button>
-    </div>
-  </section>
-  <div class="touch-controls" aria-label="触屏操作">
-    <div>
-      <button class="button" type="button" data-hold="a" aria-label="向左">◀</button>
-      <button class="button" type="button" data-hold="d" aria-label="向右">▶</button>
-    </div>
-    <div>
-      <button class="button" type="button" data-hold="w">跳跃 / 攀爬</button>
-      <button id="touch-cast" class="button primary" type="button">按住施法</button>
-    </div>
-  </div>
-  <nav id="route" class="route" aria-label="路线进度和快速选关"></nav>
-  <details id="playtest-settings" hidden>
-    <summary>试玩统计</summary>
-    <p>勾选后会分享本页随机会话编号、在线心跳及关卡事件。此选择仅在当前页面生效。</p>
-    <label><input id="playtest-consent" type="checkbox"> 参与本次试玩统计</label>
-    <a href="stats.html">查看汇总</a>
-  </details>
-</main>
-
-<dialog id="map" aria-labelledby="map-title">
-  <div class="dialog-body">
-    <div class="dialog-header">
-      <div><h2 id="map-title">关卡地图</h2><p>选择任意一关直接试玩。</p></div>
-      <form method="dialog"><button class="button ghost dialog-close" type="submit" aria-label="关闭关卡地图">✕</button></form>
-    </div>
-    <div id="map-levels"></div>
-  </div>
-</dialog>
-<dialog id="guide" class="guide" aria-labelledby="guide-title">
-  <div class="dialog-body">
-    <div class="dialog-header">
-      <h2 id="guide-title">操作指南</h2>
-      <form method="dialog"><button class="button ghost dialog-close" type="submit" aria-label="关闭操作指南">✕</button></form>
-    </div>
-    <dl>
-      <dt><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></dt><dd>左右移动</dd>
-      <dt><kbd>Space</kbd></dt><dd>跳跃</dd>
-      <dt><kbd>W</kbd> / <kbd>↑</kbd></dt><dd>跳跃，靠近藤蔓时按住攀爬</dd>
-      <dt><kbd>1</kbd>–<kbd>4</kbd> / <kbd>Q</kbd></dt><dd>选元素，或在已装备的两种元素之间切换</dd>
-      <dt><kbd>E</kbd></dt><dd>长按，朝角色面对的方向施法。也可以在画面中按住想施法的位置</dd>
-      <dt><kbd>M</kbd><kbd>H</kbd><kbd>R</kbd></dt><dd>关卡地图、查看可用提示、重试本关</dd>
-    </dl>
-    <p>给草浇水会长出可行走的藤桥。松土踩上就会塌，用火烧成石头后可以站在上面。火也能点燃草木，草遇到崖壁会长成可攀爬的藤蔓。</p>
-  </div>
-</dialog>
-<dialog id="hint" class="guide" aria-labelledby="hint-title">
-  <div class="dialog-body">
-    <div class="dialog-header">
-      <div><h2 id="hint-title">本关提示</h2><p id="hint-subtitle"></p></div>
-      <form method="dialog"><button class="button ghost dialog-close" type="submit" aria-label="关闭本关提示">✕</button></form>
-    </div>
-    <p class="hint-copy" id="hint-copy"></p>
-    <form method="dialog"><button class="button primary" type="submit">继续试玩</button></form>
-  </div>
-</dialog>
-<dialog id="win" class="win" aria-labelledby="win-title">
-  <div class="dialog-body">
-    <div class="jewel" aria-hidden="true"></div>
-    <h2 id="win-title">获得火山宝物</h2>
-    <p id="win-count"></p>
-    <div class="win-actions">
-      <button id="win-replay" type="button" class="button primary">从丛林重玩</button>
-      <button id="win-map" type="button" class="button ghost">查看关卡地图</button>
-    </div>
-  </div>
-</dialog>
-
-<script>
 'use strict';
-const VIEW_W = 1120;
+const webEdition = globalThis.ElementalJourneyWeb;
+let VIEW_W = 1120;
 const VIEW_H = 528;
 const FLOOR = 425;
 
@@ -618,7 +259,10 @@ const iceLevels = [
         s.state.melted = true;
         s.state.meltTime = s.time;
         say('雪堆融化了。');
-      }, { duration: 1.52, autoRange: 116, range: 140, persistent: true, available: s => !s.state.melted })
+      }, {
+        duration: 1.52, autoRange: 116, range: 140, radius: 15, persistent: true,
+        castBounds: s => s.blocks(s)[0], available: s => !s.state.melted
+      })
     ],
     blocks(s) {
       if (s.state.melted) return [];
@@ -962,6 +606,7 @@ for (const [index, s] of levels.entries()) {
   s.end = levelOffset += s.width;
   s.exit = s.width - 69;
   s.ground ??= [[0, FLOOR, s.width]];
+  webEdition?.applyGeometry(s);
   resetLevel(s);
 }
 const darkLevel = levels.find(s => s.darkGate);
@@ -990,7 +635,7 @@ const jetHeight = s => {
 function remaining(s, until, length, label) {
   if (!until || until <= s.time) return null;
   const left = until - s.time;
-  return { text: `${label} ${Math.ceil(left)}s`, fraction: Math.min(1, left / length) };
+  return { text: `${webEdition ? webEdition.message(label) : label} ${Math.ceil(left)}s`, fraction: Math.min(1, left / length) };
 }
 
 const STEP = 1 / 120;
@@ -1037,7 +682,7 @@ const ease = t => t * t * (3 - 2 * t);
 const across = (x, item, pad = HALF - 3) => x + pad > item.x && x - pad < item.x + item.w;
 
 function say(text, tone = 'success', duration = 3.35) {
-  notice = { text, tone, until: gameTime + duration };
+  notice = { text: webEdition ? webEdition.message(text) : text, tone, until: gameTime + duration };
 }
 
 function arm(el) {
@@ -1053,7 +698,9 @@ function swapElement() {
 }
 
 function setCurrent(index) {
+  const previousWorld = stage().world;
   levelIndex = index;
+  if (webEdition && stage().world !== previousWorld) camera = cameraPosition(334);
   stage().started = true;
   stageVersion++;
   gateFeedback = -10;
@@ -1070,7 +717,7 @@ function placePlayer(index) {
     grounded: true, climbing: false, jumpBuffer: 0, coyote: 0, support: '', walk: 0, liftLock: 0
   });
   checkpointDelay = 0;
-  camera = clamp(player.x - 296, 0, levels.at(-1).end - VIEW_W);
+  camera = cameraPosition(296);
   finished = false;
   travel = null;
   effects.length = 0;
@@ -1104,8 +751,24 @@ function finishJourney() {
   stageVersion++;
 }
 
+function closestCastPoint(s, f, x, y) {
+  const bounds = f.castBounds?.(s);
+  if (!bounds) return f;
+  return {
+    x: clamp(x, bounds.x, bounds.x + bounds.w),
+    y: clamp(y, bounds.y, bounds.y + bounds.h)
+  };
+}
+
 function castDistance(s, f) {
-  return Math.hypot(f.x + s.start - player.x, f.y - (player.y - 22));
+  const x = player.x - s.start, y = player.y - 22;
+  const point = closestCastPoint(s, f, x, y);
+  return Math.hypot(point.x - x, point.y - y);
+}
+
+function castAim(s, f) {
+  const bounds = f.castBounds?.(s);
+  return bounds ? { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 } : f;
 }
 
 function addGroundFire(s, x, y) {
@@ -1281,7 +944,8 @@ function autoTarget(s) {
   let best = Infinity;
   for (const f of worldTargets(s)) {
     if (!f.accepts.includes(activeElement)) continue;
-    const dx = f.x + s.start - player.x;
+    const local = player.x - s.start;
+    const dx = closestCastPoint(s, f, local, player.y - 22).x - local;
     if (dx * player.facing < -50) continue;
     const distance = castDistance(s, f);
     if (distance <= (f.autoRange || 156) && distance < best) {
@@ -1297,8 +961,9 @@ function targetAt(s, x, y) {
   let best = Infinity;
   for (const f of worldTargets(s)) {
     if (!f.accepts.includes(activeElement)) continue;
-    const distance = Math.hypot(f.x + s.start - x, f.y - y);
-    const radius = f.radius || (f.kind === 'gate' || f.kind === 'drift' || f.kind === 'icicles' ? 94 : 53);
+    const point = closestCastPoint(s, f, x - s.start, y);
+    const distance = Math.hypot(point.x + s.start - x, point.y - y);
+    const radius = f.radius || (f.kind === 'gate' || f.kind === 'icicles' ? 94 : 53);
     if (distance < radius && distance < best && castDistance(s, f) <= (f.range || RANGE)) {
       found = f;
       best = distance;
@@ -1369,7 +1034,8 @@ function updateCast(s, dt) {
   if (f.persistent) s.state.work.set(`${f.id}:${el}`, channel.t);
   if (channel.t < 1) return;
   channel = null;
-  effects.push({ time: gameTime, x: s.start + f.x, y: f.y, el });
+  const aim = castAim(s, f);
+  effects.push({ time: gameTime, x: s.start + aim.x, y: aim.y, el });
   f.cast(s, f, el);
 }
 
@@ -1506,6 +1172,7 @@ function advance(dt) {
   const right = keys.has('d') || keys.has('arrowright');
   const left = keys.has('a') || keys.has('arrowleft');
   const up = keys.has('w') || keys.has('arrowup');
+  const down = webEdition && (keys.has('s') || keys.has('arrowdown'));
   const axis = halted ? 0 : Number(right) - Number(left);
   if (axis) player.facing = axis;
   const power = windPower(s);
@@ -1549,7 +1216,7 @@ function advance(dt) {
   player.liftLock = Math.max(0, player.liftLock - dt);
   const vine = [...s.state.plants.values()].find(item => item.kind === 'vine' &&
     item.burnAt === undefined && Math.abs(x - item.x) < 30 && player.y >= vineTip(s, item) - 14 && player.y <= item.y + 14);
-  const climbing = vine && (up || player.climbing);
+  const climbing = vine && (up || down || player.climbing);
   const column = !player.liftLock && [...s.state.lifts.values()].find(item => Math.abs(x - item.x) < item.width / 2 &&
     player.y <= item.y + 14 && player.y >= item.top - 7);
   const liftTop = column && player.y <= column.top + 11;
@@ -1563,6 +1230,7 @@ function advance(dt) {
     player.climbing = true;
     player.vy = 0;
     if (up) player.y = Math.max(vineTip(s, vine), player.y - 192 * dt);
+    else if (down) player.y = Math.min(vine.y, player.y + 192 * dt);
   } else {
     player.climbing = false;
     if (jumping) {
@@ -1636,8 +1304,15 @@ function advance(dt) {
   }
 }
 
+function cameraPosition(anchor) {
+  const min = webEdition ? webEdition.worldStart(stage()) : 0;
+  const end = webEdition ? webEdition.worldEnd(stage()) : levels.at(-1).end;
+  return clamp(player.x - anchor * VIEW_W / 1120, min, end - VIEW_W);
+}
+
 function followCamera(dt) {
-  const target = clamp(player.x - 334, 0, levels.at(-1).end - VIEW_W);
+  const target = cameraPosition(334);
+  if (webEdition) camera = clamp(camera, webEdition.worldStart(stage()), webEdition.worldEnd(stage()) - VIEW_W);
   camera += (target - camera) * (1 - Math.exp(-7.2 * dt));
   if (Math.abs(target - camera) < 0.08) camera = target;
 }
@@ -2670,23 +2345,29 @@ function levelArt(s) {
   const palette = palettes[s.chapter];
   ctx.save();
   ctx.translate(s.start, 0);
-  setPieces(s);
-  pit(s, palette);
-  terrain(s, palette);
-  if (s.pools) junglePoolArt(s);
-  if (s.vineBank) jungleBankArt(s);
-  groundDecor(s);
-  if (s.id === 'v04') lavaWallArt();
-  if (s.ropes) ropeArt(s);
-  for (const f of s.features) if (f.kind === 'jet') jetArt(s, f);
-  for (const x of s.posts || []) postArt(x);
-  for (const f of s.features) featureArt(s, f);
-  for (const item of s.state.surfaces.values()) platformArt(item, s);
-  growingBridge(s);
-  drawVine(s);
-  for (const item of s.state.residue.values()) residueArt(s, item);
-  for (const plant of s.state.plants.values()) plantArt(s, plant);
+  const art = webEdition?.drawRoom(ctx, s);
+  if (!art) {
+    setPieces(s);
+    pit(s, palette);
+    terrain(s, palette);
+    if (s.pools) junglePoolArt(s);
+    if (s.vineBank) jungleBankArt(s);
+    groundDecor(s);
+    if (s.id === 'v04') lavaWallArt();
+  }
+  if (s.ropes && !art?.drawRigging()) ropeArt(s);
+  for (const f of s.features) if (f.kind === 'jet' && !art?.drawJet(f)) jetArt(s, f);
+  if (!art?.posts) for (const x of s.posts || []) postArt(x);
+  for (const f of s.features) if (!art?.drawFeature(f)) featureArt(s, f);
+  for (const item of s.state.surfaces.values()) if (!art?.drawPlatform(item)) platformArt(item, s);
+  if (!art?.drawGrowingVines()) {
+    growingBridge(s);
+    drawVine(s);
+  }
+  for (const item of s.state.residue.values()) if (!art?.drawResidue(item)) residueArt(s, item);
+  for (const plant of s.state.plants.values()) if (!art?.drawPlant(plant)) plantArt(s, plant);
   for (const fire of s.state.fires.values()) {
+    if (art?.drawFire(fire)) continue;
     const fading = Math.min(1, (fire.until - s.time) / .8);
     ctx.save();
     ctx.globalAlpha = fading;
@@ -2694,10 +2375,10 @@ function levelArt(s) {
     flame(fire.x, fire.y - 6, 25, fire.x);
     ctx.restore();
   }
-  for (const column of s.state.lifts.values()) streamArt(column, s);
-  weatherArt(s);
-  darkGateArt(s);
-  if (s.id === 'j10') jungleGateArt(s);
+  for (const column of s.state.lifts.values()) if (!art?.drawSteam(column)) streamArt(column, s);
+  if (!art?.drawWeather()) weatherArt(s);
+  if (!art?.drawDarkGate()) darkGateArt(s);
+  if (s.id === 'j10' && !art?.arch) jungleGateArt(s);
   ctx.restore();
 }
 
@@ -2706,8 +2387,9 @@ function wandPose() {
   const lastCast = effects.at(-1);
   const returning = !channel && lastCast && !lastCast.pickup && !checkpointDelay && gameTime - lastCast.time < .2;
   const casting = channel || returning;
-  const x = channel ? channel.s.start + channel.target.x : lastCast?.x;
-  const y = channel ? channel.target.y : lastCast?.y;
+  const point = channel && castAim(channel.s, channel.target);
+  const x = point ? channel.s.start + point.x : lastCast?.x;
+  const y = point ? point.y : lastCast?.y;
   const facing = casting && Math.abs(x - p.x) > 12 ? Math.sign(x - p.x) : p.facing;
   const aim = casting ? clamp(Math.atan2(y - (p.y - 23), Math.max(16, Math.abs(x - p.x))), -1.43, 1.15) : .49;
   const age = channel ? gameTime - channel.startedAt : 0;
@@ -2777,10 +2459,13 @@ function channelArt(wand) {
   if (!channel) return;
   const { s, target, t, el } = channel;
   const { color, pale } = elements[el];
-  const x = s.start + target.x, y = target.y;
+  const aim = castAim(s, target);
+  const x = s.start + aim.x, y = aim.y;
   const fromX = player.x + wand.facing * wand.tip[0];
   const fromY = player.y + wand.bob + wand.tip[1];
-  glow(fromX, fromY, 12 + t * 9, `${color}98`);
+  if (!webEdition?.spellFlash(ctx, fromX, fromY, 20 + t * 16, .82, color)) {
+    glow(fromX, fromY, 12 + t * 9, `${color}98`);
+  }
   if (wand.swing < .7) return;
   const beam = [[fromX, fromY], [x, y]];
   const dx = x - fromX, dy = y - fromY;
@@ -2791,7 +2476,10 @@ function channelArt(wand) {
   line(beam, color, 2.2);
   for (let i = 0; i < 5; i++) {
     const p = wrap((reducedMotion ? .1 : renderTime * 2.25) + i / 5, 1);
-    oval(fromX + dx * p, fromY + dy * p, 2.5 + hash(i) * 3, 1.4, pale, angle);
+    const px = fromX + dx * p, py = fromY + dy * p;
+    if (!webEdition?.spellFlash(ctx, px, py, 7 + hash(i) * 7, .85, color)) {
+      oval(px, py, 2.5 + hash(i) * 3, 1.4, pale, angle);
+    }
   }
   glow(x, y, 18 + t * 14, `${color}70`);
   ctx.restore();
@@ -2801,6 +2489,10 @@ function spellArt(fx) {
   const age = gameTime - fx.time;
   const { color, pale } = elements[fx.el];
   const burst = clamp(age / .65, 0, 1);
+  if (webEdition?.spellFlash(ctx, fx.x, fx.y, 35 + burst * 74, 1 - burst, color)) {
+    glow(fx.x, fx.y, 38 + burst * 27, `${color}60`);
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = 1 - burst;
   glow(fx.x, fx.y, 28 + burst * 21, `${color}80`);
@@ -2822,7 +2514,7 @@ function travelArt() {
       ctx.save();
       ctx.globalAlpha = .32;
       ctx.translate(stage().start - camera, 0);
-      darkGateArt(stage());
+      if (!webEdition?.drawDarkGate(ctx, stage())) darkGateArt(stage());
       ctx.restore();
     }
   }
@@ -2854,6 +2546,11 @@ function travelArt() {
 }
 
 function resizeCanvas() {
+  if (webEdition) {
+    VIEW_W = window.innerWidth <= 640 ? 620 : 1120;
+    canvas.style.aspectRatio = `${VIEW_W} / ${VIEW_H}`;
+    camera = cameraPosition(334);
+  }
   dpr = Math.min(2, Math.max(1, devicePixelRatio || 1));
   canvas.width = Math.round(VIEW_W * dpr);
   canvas.height = Math.round(VIEW_H * dpr);
@@ -2863,13 +2560,19 @@ function paint() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  background();
+  if (webEdition) {
+    ctx.fillStyle = '#131e22';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  } else background();
   ctx.save();
   ctx.translate(-camera, 0);
-  for (const s of levels) if (s.end > camera - 30 && s.start < camera + VIEW_W + 30) levelArt(s);
+  for (const s of levels) {
+    if (webEdition && s.world !== stage().world) continue;
+    if (s.end > camera - 30 && s.start < camera + VIEW_W + 30) levelArt(s);
+  }
   for (const fx of effects) spellArt(fx);
   const wand = wandPose();
-  explorer(wand);
+  if (!webEdition?.drawMage(ctx, player, wand, !!channel, !!checkpointDelay, renderTime)) explorer(wand);
   channelArt(wand);
   ctx.restore();
   travelArt();
@@ -2905,7 +2608,7 @@ const regionNames = {
 };
 const pad = number => String(number).padStart(2, '0');
 const keyElements = Object.fromEntries(Object.entries(elements).map(([id, el]) => [el.key, id]));
-const moveKeys = ['a', 'd', 'arrowleft', 'arrowright', 'w', 'arrowup', ' '];
+const moveKeys = ['a', 'd', 'arrowleft', 'arrowright', 'w', 'arrowup', ' ', ...(webEdition ? ['s', 'arrowdown'] : [])];
 
 let seenStage = -1;
 let seenControls = -1;
@@ -2961,6 +2664,10 @@ for (const dialog of dialogs) {
 }
 
 function openMap() {
+  if (webEdition) {
+    webEdition.openMap();
+    return;
+  }
   const grid = byId('map-levels');
   grid.replaceChildren();
   for (const [group, list, title] of worlds) {
@@ -2995,6 +2702,10 @@ function openMap() {
 
 function openHint() {
   const s = stage();
+  if (webEdition) {
+    webEdition.openHint(s);
+    return;
+  }
   if (!s.hint) return;
   byId('hint-subtitle').textContent = `${pad(s.number)} · ${s.title}`;
   byId('hint-copy').textContent = s.hint;
@@ -3002,6 +2713,10 @@ function openHint() {
 }
 
 function buildControls() {
+  if (webEdition) {
+    webEdition.buildControls(elementButtons);
+    return;
+  }
   for (const [id, el] of Object.entries(elements)) {
     const b = node('button', 'element');
     b.type = 'button';
@@ -3034,11 +2749,14 @@ function updateHud() {
   const s = stage();
   if (seenStage !== stageVersion) {
     seenStage = stageVersion;
-    sceneView.dataset.theme = s.chapter;
-    sceneNumber.textContent = pad(s.number);
-    sceneRegion.textContent = regionNames[s.chapter];
-    sceneTitle.textContent = s.title;
-    byId('hint-open').hidden = !s.hint;
+    if (webEdition) webEdition.updateRoom(s);
+    else {
+      sceneView.dataset.theme = s.chapter;
+      sceneNumber.textContent = pad(s.number);
+      sceneRegion.textContent = regionNames[s.chapter];
+      sceneTitle.textContent = s.title;
+      byId('hint-open').hidden = !s.hint;
+    }
     for (const [index, point] of routePoints.entries()) {
       point.classList.toggle('done', cleared.has(index));
       point.classList.toggle('current', index === levelIndex);
@@ -3048,14 +2766,14 @@ function updateHud() {
   }
   if (seenControls !== controlsVersion) {
     seenControls = controlsVersion;
-    equippedCount.textContent = `装备 ${equipped.length} / 2`;
+    if (equippedCount) equippedCount.textContent = `装备 ${equipped.length} / 2`;
     for (const [id, b] of elementButtons) {
       const selected = id === activeElement;
       b.classList.toggle('active', selected);
       b.classList.toggle('equipped', equipped.includes(id));
       b.setAttribute('aria-pressed', String(selected));
       const equippedLabel = equipped.includes(id) ? '已装备' : '可装备';
-      b.setAttribute('aria-label', `${elements[id].name}，${selected ? '当前施法元素' : equippedLabel}，按 ${elements[id].key} 选择`);
+      b.setAttribute('aria-label', webEdition ? webEdition.elementLabel(id) : `${elements[id].name}，${selected ? '当前施法元素' : equippedLabel}，按 ${elements[id].key} 选择`);
     }
   }
   const timer = s.status?.(s);
@@ -3070,7 +2788,9 @@ function updateHud() {
   if (visibleNotice) toast.dataset.tone = notice.tone;
   if (finished && !winPresented) {
     winPresented = true;
-    byId('win-count').textContent = `已获得 ${treasures.size} / ${worlds.length} 件宝物，已通过 ${cleared.size} / ${levels.length} 关。`;
+    byId('win-count').textContent = webEdition
+      ? `${treasures.size} of ${worlds.length} treasures found · ${cleared.size} of ${levels.length} rooms cleared`
+      : `已获得 ${treasures.size} / ${worlds.length} 件宝物，已通过 ${cleared.size} / ${levels.length} 关。`;
     openDialog(winDialog);
   }
 }
@@ -3108,7 +2828,7 @@ window.addEventListener('keydown', event => {
     return;
   }
   switch (key) {
-    case 'q': swapElement(); break;
+    case 'q': if (!webEdition) swapElement(); break;
     case 'e': event.preventDefault(); startCast(); break;
     case 'r': retryLevel(); break;
     case 'm': openMap(); break;
@@ -3185,12 +2905,13 @@ function frame(now) {
     updateHud();
     nextHud = now + 42;
   }
-  paint();
+  if (!webEdition?.atHome()) paint();
   requestAnimationFrame(frame);
 }
 
 buildControls();
 resizeCanvas();
+webEdition?.init();
 updateHud();
 window.addEventListener('resize', resizeCanvas);
 requestAnimationFrame(frame);
@@ -3260,7 +2981,3 @@ function setupPlaytest() {
 }
 
 setupPlaytest();
-
-</script>
-</body>
-</html>

@@ -16,7 +16,7 @@ Importing rooms
   platforms, and initialCollision on brambles until they burn. The
   scenery and water layers are visual. Spawn and exit data, vine banks,
   pools, and cliff targets are also recorded in world.json.
-- The Jungle layout follows Elemental_Journey_Integrated.html. Reuse
+- The Jungle layout follows the archived three-world Demo. Reuse
   the Demo's reactions and state changes when integrating the art.
 
 Package layout

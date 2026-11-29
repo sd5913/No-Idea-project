@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>林间回响 · 丛林原型</title>
+  <style>
+    body { margin: 0 auto; max-width: 960px; padding: 1rem; background: #14221b; color: #eef0e6; font: 16px system-ui; }
+    canvas { width: 100%; height: auto; display: block; }
+    button, progress { margin: .25rem; }
+    button { padding: .5rem; touch-action: none; }
+    button[aria-pressed="true"] { outline: 2px solid currentColor; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">林间回响</h1>
+    <p><span id="count"></span> <progress id="progress" max="10" value="0" aria-label="完成关卡数"></progress></p>
+    <p id="goal"></p>
+    <canvas id="game" width="960" height="528" tabindex="0" aria-label="丛林试玩"></canvas>
+    <div id="elements" aria-label="施法元素"></div>
+    <p id="status" role="status"></p>
+    <p>A / D 移动 · 空格跳跃 · E 施法 · 1–4 选元素 · H 提示 · R 重试</p>
+    <button type="button" data-hold="left">向左</button>
+    <button type="button" data-hold="right">向右</button>
+    <button type="button" id="jump">跳跃</button>
+    <button type="button" id="cast">施法</button>
+    <button type="button" id="hint">提示</button>
+    <button type="button" id="retry">重试</button>
+    <button type="button" id="restart">重头开始</button>
+  </main>
+  <dialog id="win" aria-labelledby="win-title">
+    <h2 id="win-title">古树山门已打开</h2>
+    <button type="button" id="again">再玩一次</button>
+    <form method="dialog"><button type="submit">关闭</button></form>
+  </dialog>
+  <script src="jungle.js"></script>
+</body>
+</html>

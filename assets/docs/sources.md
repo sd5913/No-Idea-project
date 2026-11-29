@@ -1,6 +1,6 @@
 # 素材来源与目录迁移
 
-地图几何、机关位置及状态参考[三世界整合版 Demo](../../Elemental_Journey_Integrated.html)。丛林另有[关卡设计文档](../../JUNGLE_LEVEL_DESIGN.md)。界面包与地图沿用同一份[英文关卡表](../ui/game/levels.json)。
+地图几何、机关位置及状态参考[三世界整合版 Demo](../../process/demos/integrated/index.html)。丛林另有[原型关卡设计](../../process/demos/jungle/JUNGLE_LEVEL_DESIGN.md)。界面包与地图沿用同一份[英文关卡表](../ui/game/levels.json)。
 
 以下文件名来自原有资产清单。四张参考原图均未随当前工程交付；加载成品使用各包清单中的 PNG。原图作者和许可在现有项目资料中没有记录。项目的其他来源记录见[致谢文档](../../docs/credits.md)。
 
@@ -22,7 +22,7 @@
 
 ## 旧项目迁移
 
-下表路径均相对 `assets/`。外部工程若已引用旧包，按表替换目录前缀即可定位对应的 PNG、清单及预览页。
+当前清单位于仓库根目录的 `assets/catalog.json`。若引用过双层目录，将路径前缀 `assets/assets/` 更新为 `assets/`。下表记录早期包名与当前包目录，均相对 `assets/`。
 
 | 原目录 | 现目录 |
 | --- | --- |

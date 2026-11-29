@@ -1,8 +1,8 @@
 {
   "name": "Jungle",
   "id": "jungle",
-  "sourceDemo": "../../../Elemental_Journey_Integrated.html",
-  "designReference": "../../../JUNGLE_LEVEL_DESIGN.md",
+  "sourceDemo": "../../../process/demos/integrated/index.html",
+  "designReference": "../../../process/demos/jungle/JUNGLE_LEVEL_DESIGN.md",
   "sourceRecord": "../../docs/sources.md#jungle",
   "coordinates": {
     "origin": "top-left",

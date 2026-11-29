@@ -4,7 +4,8 @@ const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
 
-const gameUrl = pathToFileURL(join(__dirname, '../Elemental_Journey_Integrated.html')).href;
+const demoPath = '../process/demos/integrated/index.html';
+const gameUrl = pathToFileURL(join(__dirname, demoPath)).href;
 
 test('美术版镜头贴齐世界边界，抬高后的崖壁可以沿藤蔓翻过', async ({ browser }) => {
   execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs')]);
@@ -68,6 +69,7 @@ test('美术版离线启动，加载三世界关卡并保留机关反应', async
     page.on('pageerror', error => errors.push(error.message));
     page.on('requestfailed', request => errors.push(request.url()));
     await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
+    await expect(page.locator('meta[name="game-edition"]')).toHaveAttribute('content', 'release');
     await page.getByRole('button', { name: 'Game Guide', exact: true }).click();
     await expect(page.getByText('The Story')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -281,7 +283,7 @@ test('玩家主动参与后上报，两个会话出现在看板上，退出同�
   async function openGame(client) {
     await client.route(origin + '/**', async route => {
       const dashboard = new URL(route.request().url()).pathname === '/stats.html';
-      const file = dashboard ? '../analytics/stats.html' : '../Elemental_Journey_Integrated.html';
+      const file = dashboard ? '../analytics/stats.html' : demoPath;
       const html = readFileSync(join(__dirname, file), 'utf8')
         .replace('<meta name="playtest-api" content="">', `<meta name="playtest-api" content="${api}">`);
       await route.fulfill({ contentType: 'text/html', body: html });

@@ -1,13 +1,13 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
-const sourceAssets = new URL('assets/assets/', root);
+const sourceAssets = new URL('assets/', root);
 const output = new URL('_site/', root);
 const read = path => readFile(new URL(path, root), 'utf8');
 const readJson = async path => JSON.parse(await readFile(new URL(path, sourceAssets), 'utf8'));
 
-const [demo, markup, catalog, css, frontend] = await Promise.all([
-  read('Elemental_Journey_Integrated.html'),
+const [engine, markup, catalog, css, frontend] = await Promise.all([
+  read('web-game/engine.js'),
   read('web-game/play.html'),
   readJson('catalog.json'),
   read('web-game/game.css'),
@@ -55,16 +55,15 @@ const data = Object.fromEntries(await Promise.all(catalog.packages.map(async pkg
 const gamePackage = catalog.packages.find(pkg => pkg.id === 'game');
 data.levels = await readJson(gamePackage.directory + '/' + gamePackage.levels);
 
-const simulation = demo.match(/<script>([\s\S]*?)<\/script>/)?.[1];
-if (!simulation) throw new Error('Could not find the Demo game script.');
 const shell = '<!doctype html>\n<html lang="en">\n<head>\n' +
   '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+  '<meta name="game-edition" content="release">\n' +
   '<meta name="playtest-api" content="' + origin + '">\n' +
   '<meta name="description" content="A side-scrolling elemental puzzle game across Jungle, Ice, and Volcano.">\n' +
   '<title>Elemental Journey</title>\n<link rel="stylesheet" href="game.css">\n</head>\n<body>\n' +
   markup + '\n<script id="game-data" type="application/json">' +
   JSON.stringify(data).replaceAll('<', '\\u003c') +
-  '</script>\n<script src="game.js"></script>\n<script>\n' + simulation + '\n</script>\n</body>\n</html>\n';
+  '</script>\n<script src="game.js"></script>\n<script src="engine.js"></script>\n</body>\n</html>\n';
 
 const marker = '<meta name="playtest-api" content="">';
 const stats = await read('analytics/stats.html');
@@ -74,6 +73,7 @@ await Promise.all([
   writeFile(new URL('index.html', output), shell),
   writeFile(new URL('game.css', output), css),
   writeFile(new URL('game.js', output), frontend),
+  writeFile(new URL('engine.js', output), engine),
   writeFile(new URL('stats.html', output), stats.replace(marker, '<meta name="playtest-api" content="' + origin + '">')),
   ...Array.from(resources, async file => {
     const dest = new URL('assets/' + file, output);

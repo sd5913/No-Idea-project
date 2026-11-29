@@ -4,7 +4,7 @@
 
 丛林位于冰雪与火山之前。玩家受村庄委托前往圣地，在森林中沿古老的水道前进，学会用魔法修复路径，最终打开冰雪山道的山门。关卡没有敌人、生命值、倒计时或战斗。
 
-试玩入口为 [Jungle_Demo.html](Jungle_Demo.html)，与 [jungle.js](jungle.js) 放在同一目录即可在桌面浏览器中打开。
+可在桌面浏览器中打开 [丛林原型](../jungle/index.html)，原型脚本为 [jungle.js](../jungle/jungle.js)。
 
 ## 地图与操作
 
