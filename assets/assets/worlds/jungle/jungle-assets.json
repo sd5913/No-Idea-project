@@ -1,0 +1,191 @@
+{
+  "name": "Elemental Journey Jungle Art Pack",
+  "version": 1,
+  "world": "world.json",
+  "overview": "jungle-overview.png",
+  "continuousMap": "jungle-map.png",
+  "preview": "index.html",
+  "integrationNotes": "INTEGRATION.txt",
+  "layerUse": {
+    "runtimeArtOrder": [
+      "background",
+      "terrain",
+      "water",
+      "scenery"
+    ],
+    "previewOnly": [
+      "initial-objects",
+      "map"
+    ]
+  },
+  "textureFormat": "PNG",
+  "sampling": "nearest",
+  "backgrounds": {
+    "forest": {
+      "file": "backgrounds/forest-panorama.png",
+      "width": 2172,
+      "height": 724
+    },
+    "grotto": {
+      "file": "backgrounds/grotto-panorama.png",
+      "width": 2172,
+      "height": 724
+    }
+  },
+  "sprites": {
+    "dry-bramble": {
+      "file": "sprites/dry-bramble.png",
+      "width": 260,
+      "height": 105,
+      "pivot": {
+        "x": 130,
+        "y": 105
+      }
+    },
+    "loose-earth": {
+      "file": "sprites/loose-earth.png",
+      "width": 220,
+      "height": 65,
+      "pivot": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "moss-stone": {
+      "file": "sprites/moss-stone.png",
+      "width": 220,
+      "height": 59,
+      "pivot": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "driftwood": {
+      "file": "sprites/driftwood.png",
+      "width": 240,
+      "height": 49,
+      "pivot": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "hot-rock": {
+      "file": "sprites/hot-rock.png",
+      "width": 144,
+      "height": 63,
+      "pivot": {
+        "x": 72,
+        "y": 63
+      }
+    },
+    "vine-sprout": {
+      "file": "sprites/vine-sprout.png",
+      "width": 90,
+      "height": 104,
+      "pivot": {
+        "x": 45,
+        "y": 104
+      }
+    },
+    "vine-bridge": {
+      "file": "sprites/vine-bridge.png",
+      "width": 340,
+      "height": 69,
+      "pivot": {
+        "x": 170,
+        "y": 0
+      }
+    },
+    "moss-arch": {
+      "file": "sprites/moss-arch.png",
+      "width": 220,
+      "height": 163,
+      "pivot": {
+        "x": 110,
+        "y": 163
+      }
+    },
+    "jungle-treasure": {
+      "file": "sprites/jungle-treasure.png",
+      "width": 108,
+      "height": 105,
+      "pivot": {
+        "x": 54,
+        "y": 53
+      }
+    },
+    "fern": {
+      "file": "sprites/fern.png",
+      "width": 34,
+      "height": 29,
+      "pivot": {
+        "x": 17,
+        "y": 29
+      }
+    },
+    "meadow-grass": {
+      "file": "sprites/meadow-grass.png",
+      "width": 25,
+      "height": 19,
+      "pivot": {
+        "x": 13,
+        "y": 19
+      }
+    },
+    "steam": {
+      "file": "sprites/steam.png",
+      "width": 72,
+      "height": 156,
+      "pivot": {
+        "x": 36,
+        "y": 156
+      }
+    },
+    "tall-bramble": {
+      "file": "sprites/tall-bramble.png",
+      "width": 52,
+      "height": 132,
+      "pivot": {
+        "x": 26,
+        "y": 132
+      }
+    }
+  },
+  "tiles": {
+    "rock-fill-1": {
+      "file": "tiles/rock-fill-1.png",
+      "width": 96,
+      "height": 96
+    },
+    "rock-fill-2": {
+      "file": "tiles/rock-fill-2.png",
+      "width": 96,
+      "height": 96
+    },
+    "rock-fill-3": {
+      "file": "tiles/rock-fill-3.png",
+      "width": 96,
+      "height": 96
+    },
+    "moss-edge-1": {
+      "file": "tiles/moss-edge-1.png",
+      "width": 96,
+      "height": 29
+    },
+    "moss-edge-2": {
+      "file": "tiles/moss-edge-2.png",
+      "width": 96,
+      "height": 29
+    },
+    "moss-edge-3": {
+      "file": "tiles/moss-edge-3.png",
+      "width": 96,
+      "height": 29
+    },
+    "water-ripples": {
+      "file": "tiles/water-ripples.png",
+      "width": 120,
+      "height": 62
+    }
+  }
+}

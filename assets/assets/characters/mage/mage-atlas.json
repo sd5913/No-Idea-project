@@ -1,0 +1,272 @@
+{
+  "name": "Elemental Journey Mage",
+  "image": "mage-atlas.png",
+  "sourceRecord": "../../docs/sources.md#mage",
+  "size": {
+    "w": 512,
+    "h": 384
+  },
+  "cellSize": {
+    "w": 128,
+    "h": 128
+  },
+  "sampling": "nearest",
+  "origin": "top-left",
+  "pivotUnits": "pixels within frame",
+  "palette": [
+    "#48465d",
+    "#5c5c79",
+    "#815d4f",
+    "#a97e64",
+    "#e2c7b1"
+  ],
+  "frames": {
+    "idle-side-right": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 35,
+        "y": 24,
+        "w": 60,
+        "h": 88
+      },
+      "kind": "pose",
+      "facing": "right",
+      "file": "sprites/idle-side-right.png"
+    },
+    "walk-right": {
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 31,
+        "y": 23,
+        "w": 70,
+        "h": 89
+      },
+      "kind": "pose",
+      "facing": "right",
+      "file": "sprites/walk-right.png"
+    },
+    "cast-right": {
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 31,
+        "y": 15,
+        "w": 89,
+        "h": 97
+      },
+      "kind": "pose",
+      "facing": "right",
+      "includesEffect": true,
+      "file": "sprites/cast-right.png"
+    },
+    "run-right": {
+      "frame": {
+        "x": 384,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 25,
+        "y": 28,
+        "w": 89,
+        "h": 84
+      },
+      "kind": "pose",
+      "facing": "right",
+      "file": "sprites/run-right.png"
+    },
+    "idle-front": {
+      "frame": {
+        "x": 0,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 31,
+        "y": 24,
+        "w": 58,
+        "h": 88
+      },
+      "kind": "pose",
+      "facing": "front",
+      "file": "sprites/idle-front.png"
+    },
+    "idle-back": {
+      "frame": {
+        "x": 128,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 35,
+        "y": 24,
+        "w": 55,
+        "h": 88
+      },
+      "kind": "pose",
+      "facing": "back",
+      "file": "sprites/idle-back.png"
+    },
+    "wand": {
+      "frame": {
+        "x": 256,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 64
+      },
+      "bounds": {
+        "x": 41,
+        "y": 19,
+        "w": 45,
+        "h": 90
+      },
+      "kind": "prop",
+      "file": "sprites/wand.png"
+    },
+    "spellbook": {
+      "frame": {
+        "x": 384,
+        "y": 128,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 64
+      },
+      "bounds": {
+        "x": 19,
+        "y": 20,
+        "w": 90,
+        "h": 89
+      },
+      "kind": "prop",
+      "file": "sprites/spellbook.png"
+    },
+    "portrait-alert": {
+      "frame": {
+        "x": 0,
+        "y": 256,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 27,
+        "y": 16,
+        "w": 74,
+        "h": 96
+      },
+      "kind": "portrait",
+      "file": "sprites/portrait-alert.png"
+    },
+    "portrait-surprised": {
+      "frame": {
+        "x": 128,
+        "y": 256,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 26,
+        "y": 17,
+        "w": 74,
+        "h": 95
+      },
+      "kind": "portrait",
+      "file": "sprites/portrait-surprised.png"
+    },
+    "portrait-smile": {
+      "frame": {
+        "x": 256,
+        "y": 256,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 26,
+        "y": 24,
+        "w": 74,
+        "h": 88
+      },
+      "kind": "portrait",
+      "file": "sprites/portrait-smile.png"
+    },
+    "portrait-curious": {
+      "frame": {
+        "x": 384,
+        "y": 256,
+        "w": 128,
+        "h": 128
+      },
+      "pivot": {
+        "x": 64,
+        "y": 112
+      },
+      "bounds": {
+        "x": 30,
+        "y": 14,
+        "w": 72,
+        "h": 98
+      },
+      "kind": "portrait",
+      "file": "sprites/portrait-curious.png"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+ELEMENTAL JOURNEY / SNOW MOUNTAIN MAP ASSETS
+
+Open index.html locally to inspect room art and toggle collision. The overview labels every room. The continuous map joins rooms at their Demo offsets.
+
+Import ice-assets.json for PNG dimensions, sprite IDs and pivots. Load world.json for room order, ground, platforms, interaction targets and draw placements. All dimensions are pixels. Local coordinates start at the upper left. Add offsetX to convert local x to this world. demoOffsetX uses the full three-world Demo origin.
+
+For a static map, use maps/<id>/map.png. For gameplay, draw layers in staticRenderOrder, then iterate room.placements in order and draw each sprite into its bounds. This exactly reconstructs initial-objects.png. When using the flattened initial-objects layer, skip the individual placements. The backgrounds are continuous within each panorama section.
+
+Only collision.ground, platform bounds and object.initialCollision describe initial solid geometry. A dark exit gate restricts movement through a game rule. Chasms and lava are visual/hazard regions. A target point, an image rectangle and a collision rectangle serve different purposes. The collision overlay displays initial solids, spawn and the Demo exit marker.
+
+Objects retain Demo IDs and element types. Map interactions to Elemental_Journey_Integrated.html using the room and object IDs. State variants are texture references. Activated lifts and temporary surfaces include geometry where exposed by the Demo. Swap or remove art as the state changes. The pack contains art and placement data. Timers, input, physics and animation run in the game.
+
+Art provenance is recorded in ../../docs/sources.md#ice. The layout follows ../../../Elemental_Journey_Integrated.html. English titles are in ../../ui/game/levels.json.

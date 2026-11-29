@@ -5,3 +5,4 @@
 /analytics/wrangler.toml
 /analytics/.dev.vars*
 /analytics/.env*
+test/

@@ -1,0 +1,292 @@
+{
+  "name": "Elemental Journey Game UI",
+  "language": "en",
+  "preview": {
+    "file": "index.html",
+    "hud": "hud-preview.png",
+    "worldMap": "world-map-preview.png",
+    "levelMap": "level-map-preview.png"
+  },
+  "imageScale": {
+    "backgrounds": 1,
+    "interface": 2
+  },
+  "pixelsOrigin": "top-left",
+  "theme": {
+    "ink": "#f3e8ce",
+    "gold": "#ccba88",
+    "muted": "#a7ad98",
+    "line": "#c9b5814d",
+    "haze": "#c9b5811a"
+  },
+  "levelData": "levels.json",
+  "hud": {
+    "worldAndLevelNameFontSizeCssPx": 13,
+    "levelHeader": "top-left",
+    "tools": "top-right",
+    "elements": "bottom-center",
+    "keyboardGuide": "bottom-left"
+  },
+  "backgrounds": {
+    "jungle": {
+      "file": "assets/backgrounds/jungle.png",
+      "width": 1672,
+      "height": 941,
+      "accent": "#bad18b"
+    },
+    "volcano": {
+      "file": "assets/backgrounds/volcano.png",
+      "width": 1672,
+      "height": 941,
+      "accent": "#efaa7d"
+    },
+    "ice": {
+      "file": "assets/backgrounds/ice.png",
+      "width": 1672,
+      "height": 941,
+      "accent": "#a8d0e8"
+    }
+  },
+  "icons": {
+    "jungle": {
+      "file": "assets/icons/jungle.png",
+      "width": 64,
+      "height": 64
+    },
+    "volcano": {
+      "file": "assets/icons/volcano.png",
+      "width": 64,
+      "height": 64
+    },
+    "ice": {
+      "file": "assets/icons/ice.png",
+      "width": 64,
+      "height": 64
+    },
+    "map": {
+      "file": "assets/icons/map.png",
+      "width": 64,
+      "height": 64
+    },
+    "retry": {
+      "file": "assets/icons/retry.png",
+      "width": 64,
+      "height": 64
+    },
+    "fullscreen": {
+      "file": "assets/icons/fullscreen.png",
+      "width": 64,
+      "height": 64
+    },
+    "exitFullscreen": {
+      "file": "assets/icons/exit-fullscreen.png",
+      "width": 64,
+      "height": 64
+    }
+  },
+  "elements": {
+    "order": [
+      "fire",
+      "water",
+      "earth",
+      "grass"
+    ],
+    "initialSelection": "fire",
+    "labelsBakedIn": false,
+    "slots": {
+      "fire": {
+        "key": "1",
+        "label": "Fire",
+        "accent": "#efa46e",
+        "labelCenter": {
+          "x": 104,
+          "y": 195
+        },
+        "gemCenter": {
+          "x": 104,
+          "y": 92
+        },
+        "states": {
+          "default": {
+            "file": "assets/elements/fire-default.png",
+            "width": 208,
+            "height": 272
+          },
+          "hover": {
+            "file": "assets/elements/fire-hover.png",
+            "width": 208,
+            "height": 272
+          },
+          "selected": {
+            "file": "assets/elements/fire-selected.png",
+            "width": 208,
+            "height": 272
+          }
+        }
+      },
+      "water": {
+        "key": "2",
+        "label": "Water",
+        "accent": "#84c5e8",
+        "labelCenter": {
+          "x": 104,
+          "y": 195
+        },
+        "gemCenter": {
+          "x": 104,
+          "y": 92
+        },
+        "states": {
+          "default": {
+            "file": "assets/elements/water-default.png",
+            "width": 208,
+            "height": 272
+          },
+          "hover": {
+            "file": "assets/elements/water-hover.png",
+            "width": 208,
+            "height": 272
+          },
+          "selected": {
+            "file": "assets/elements/water-selected.png",
+            "width": 208,
+            "height": 272
+          }
+        }
+      },
+      "earth": {
+        "key": "3",
+        "label": "Earth",
+        "accent": "#d7ad83",
+        "labelCenter": {
+          "x": 104,
+          "y": 195
+        },
+        "gemCenter": {
+          "x": 104,
+          "y": 92
+        },
+        "states": {
+          "default": {
+            "file": "assets/elements/earth-default.png",
+            "width": 208,
+            "height": 272
+          },
+          "hover": {
+            "file": "assets/elements/earth-hover.png",
+            "width": 208,
+            "height": 272
+          },
+          "selected": {
+            "file": "assets/elements/earth-selected.png",
+            "width": 208,
+            "height": 272
+          }
+        }
+      },
+      "grass": {
+        "key": "4",
+        "label": "Grass",
+        "accent": "#b2d184",
+        "labelCenter": {
+          "x": 104,
+          "y": 195
+        },
+        "gemCenter": {
+          "x": 104,
+          "y": 92
+        },
+        "states": {
+          "default": {
+            "file": "assets/elements/grass-default.png",
+            "width": 208,
+            "height": 272
+          },
+          "hover": {
+            "file": "assets/elements/grass-hover.png",
+            "width": 208,
+            "height": 272
+          },
+          "selected": {
+            "file": "assets/elements/grass-selected.png",
+            "width": 208,
+            "height": 272
+          }
+        }
+      }
+    }
+  },
+  "levelMap": {
+    "order": [
+      "worlds",
+      "levels"
+    ],
+    "title": "World Map",
+    "backLabel": "All worlds",
+    "panel": {
+      "file": "assets/map-panel.png",
+      "width": 128,
+      "height": 128,
+      "nineSliceInsetPx": 12
+    },
+    "rows": {
+      "default": {
+        "file": "assets/map-row-default.png",
+        "width": 256,
+        "height": 82
+      },
+      "selected": {
+        "file": "assets/map-row-selected.png",
+        "width": 256,
+        "height": 82
+      }
+    }
+  },
+  "keycap": {
+    "file": "assets/keycap.png",
+    "width": 44,
+    "height": 42,
+    "nineSliceInsetPx": 8
+  },
+  "labels": {
+    "actions": {
+      "map": "Map",
+      "retry": "Retry",
+      "fullscreen": "Fullscreen",
+      "exitFullscreen": "Exit fullscreen"
+    },
+    "keyboardGuide": [
+      {
+        "keys": [
+          "W",
+          "A",
+          "S",
+          "D"
+        ],
+        "label": "Move"
+      },
+      {
+        "keys": [
+          "Space"
+        ],
+        "label": "Jump"
+      },
+      {
+        "keys": [
+          "E"
+        ],
+        "label": "Hold to cast"
+      }
+    ],
+    "hudShortcuts": {
+      "map": "M",
+      "retry": "R",
+      "elements": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    }
+  }
+}

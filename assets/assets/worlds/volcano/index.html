@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122019">
+  <title>Elemental Journey · Volcano Maps</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #f3e8cf;
+      --gold: #d8c290;
+      --moss: #b9d195;
+      --muted: #b5c0aa;
+      --line: #adbb8c42;
+      --page-gutter: clamp(16px, 5vw, 72px);
+      color: var(--paper);
+      background: #122019;
+      font-family: system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; background: radial-gradient(ellipse at 64% 12%, #263828, transparent 62%); }
+    .masthead, main { padding-inline: var(--page-gutter); }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 24px;
+      padding-block: 26px 19px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { margin: 0 0 4px; color: var(--moss); font-size: 12px; font-weight: 650; }
+    h1, h2 { margin: 0; font-family: Georgia, serif; }
+    h1 { font-size: clamp(35px, 5vw, 56px); }
+    h2 { font-size: clamp(23px, 3vw, 36px); }
+    p { margin: 0; }
+    .source-links, .layers, .room-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+    .source-links { padding-bottom: 4px; }
+    a { color: var(--gold); text-underline-offset: .27em; }
+    a:hover { color: var(--paper); }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+    main {
+      display: grid;
+      gap: clamp(16px, 4vw, 44px);
+      grid-template-columns: minmax(200px, 242px) minmax(0, 1fr);
+      max-width: 1560px;
+      margin: 0 auto;
+      padding-block: 24px 40px;
+    }
+    .rooms { border-right: 1px solid var(--line); padding-right: 17px; }
+    .rooms h2 { font: 600 14px system-ui, sans-serif; color: var(--muted); margin-bottom: 9px; }
+    .room-button {
+      display: flex;
+      align-items: baseline;
+      gap: 11px;
+      width: 100%;
+      min-height: 42px;
+      padding: 8px;
+      border: 0;
+      border-bottom: 1px solid #b6b89120;
+      background: transparent;
+      color: var(--paper);
+      font: 14px system-ui, sans-serif;
+      cursor: pointer;
+      text-align: start;
+    }
+    .room-button span:first-child { color: var(--moss); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .room-button:hover, .room-button[aria-current="true"] { background: #bfd29520; }
+    .room-description { margin: 8px 0 17px; color: var(--muted); line-height: 1.5; }
+    .layers {
+      min-width: 0;
+      margin: 0 0 12px;
+      padding: 8px 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .layers legend { padding: 0 8px 0 0; color: var(--muted); }
+    .layers label { display: inline-flex; align-items: center; gap: 4px; }
+    input[type="checkbox"] { accent-color: var(--moss); }
+    .layers label:has(input:disabled) { opacity: .55; }
+    figure { position: relative; margin: 0; border: 1px solid var(--line); }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: repeating-conic-gradient(#1e2c24 0% 25%, #18231d 0% 50%) 0 0 / 20px 20px;
+    }
+    .room-meta { justify-content: space-between; align-items: center; margin-top: 13px; font-size: 13px; color: var(--muted); }
+    #load-status { min-height: 1em; margin-top: 8px; color: var(--gold); }
+    @media (max-width: 730px) {
+      .masthead { flex-wrap: wrap; gap: 10px; }
+      main { grid-template-columns: minmax(0, 1fr); }
+      .rooms { border-right: 0; padding: 0; }
+      #room-list { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 6px; scrollbar-color: #788a68 #17241c; }
+      .room-button { width: max-content; flex: none; min-height: 40px; white-space: nowrap; }
+    }
+  :root { --moss: #ffb47f; --line: #654354; } body { background: #271b25; } </style>
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <p class="brand">Elemental Journey</p>
+      <h1>Volcano Maps</h1>
+    </div>
+    <nav class="source-links" aria-label="Asset files">
+      <a href="volcano-overview.png">Room overview</a>
+      <a href="volcano-map.png">Continuous map</a>
+      <a href="world.json">World data</a>
+    </nav>
+  </header>
+  <main>
+    <aside class="rooms">
+      <h2 id="rooms-title">Rooms</h2>
+      <nav id="room-list" aria-labelledby="rooms-title"></nav>
+    </aside>
+    <section aria-labelledby="room-name">
+      <h2 id="room-name"></h2>
+      <p class="room-description" id="room-description"></p>
+      <fieldset class="layers" id="layers">
+        <legend>Layers</legend>
+        <label><input type="checkbox" value="background" checked> Background</label>
+        <label><input type="checkbox" value="terrain" checked> Terrain</label>
+        <label><input type="checkbox" value="water" checked> Lava</label>
+        <label><input type="checkbox" value="scenery" checked> Scenery</label>
+        <label><input type="checkbox" value="initial-objects" checked> Initial objects</label>
+        <label><input type="checkbox" value="collision"> Collision</label>
+      </fieldset>
+      <figure>
+        <canvas id="map" role="img" aria-label="Selected Volcano room map"></canvas>
+      </figure>
+      <div class="room-meta">
+        <span id="map-size"></span>
+        <a id="map-png">Room PNG</a>
+      </div>
+      <p id="load-status" role="status"></p>
+    </section>
+  </main>
+  <script type="application/json" id="world-data">{"id":"volcano","name":"Volcano","coordinateSystem":"room-local pixels, top-left origin, positive y down","baselineY":425,"height":528,"width":8193,"renderOrder":["background","water","terrain","scenery","initial-objects"],"staticRenderOrder":["background","water","terrain","scenery"],"levels":[{"id":"v01","number":1,"name":"Lava Stepping Stones","chapter":"volcano","offsetX":0,"demoOffsetX":17516,"width":840,"height":528,"designCue":"Cool the lava with water to make a temporary stepping stone.","spawn":{"x":83,"y":425},"exit":{"x":840,"markerX":771,"next":"v02","requiresTreasure":false},"collision":{"ground":[{"x":0,"y":425,"width":269,"height":163},{"x":547,"y":425,"width":293,"height":163}]},"platforms":[],"objects":[{"kind":"lavaPoint","id":"first-lava","x":402,"y":449,"accepts":["water"],"autoRange":202,"radius":90,"activatedPlatform":{"id":"first-stone","x":348,"y":441,"w":118,"h":16,"kind":"magmaStone","until":9,"life":9,"bob":441,"asset":"cooled-lava"}}],"placements":[],"layers":{"background":"maps/v01/background.png","water":"maps/v01/water.png","terrain":"maps/v01/terrain.png","scenery":"maps/v01/scenery.png","initial-objects":"maps/v01/initial-objects.png","map":"maps/v01/map.png"},"pit":[269,547,"lava",452],"background":"caldera"},{"id":"v02","number":2,"name":"Updraft Fissure","chapter":"volcano","offsetX":840,"demoOffsetX":18356,"width":846,"height":528,"designCue":"Use water on the fissure and ride the updraft to the ledge.","spawn":{"x":83,"y":425},"exit":{"x":846,"markerX":777,"next":"v03","requiresTreasure":false},"collision":{"ground":[{"x":0,"y":425,"width":439,"height":163},{"x":439,"y":255,"width":232,"height":333},{"x":671,"y":425,"width":175,"height":163}]},"platforms":[],"objects":[{"kind":"vent","id":"first-vent","x":391,"y":420,"accepts":["water"],"asset":"open-fissure","activatedLift":{"id":"first-vent","x":391,"y":425,"top":218,"width":96,"until":9},"activeEffect":{"asset":"v02-first-vent-steam","bounds":{"x":341,"y":187,"width":106,"height":252}}}],"placements":[{"asset":"open-fissure","bounds":{"x":359,"y":412,"width":64,"height":14},"owner":"first-vent"}],"layers":{"background":"maps/v02/background.png","terrain":"maps/v02/terrain.png","scenery":"maps/v02/scenery.png","initial-objects":"maps/v02/initial-objects.png","map":"maps/v02/map.png"},"background":"caldera"},{"id":"v03","number":3,"name":"The Two-Rope Sequence","chapter":"volcano","offsetX":1686,"demoOffsetX":19202,"width":875,"height":528,"designCue":"Burn the near rope first, then the far rope to lower the bridge.","spawn":{"x":83,"y":425},"exit":{"x":875,"markerX":806,"next":"v04","requiresTreasure":false},"collision":{"ground":[{"x":0,"y":425,"width":285,"height":163},{"x":612,"y":425,"width":263,"height":163}]},"platforms":[{"id":"rope-bridge","kind":"plank","bounds":{"x":277,"y":287,"width":343,"height":14},"ramp":0,"asset":"rope-deck"}],"objects":[{"kind":"rope","id":"near-rope","x":282,"y":282,"accepts":["fire"],"duration":0.65,"autoRange":198},{"kind":"rope","id":"far-rope","x":611,"y":273,"accepts":["fire"],"duration":0.65,"autoRange":405,"range":426}],"placements":[{"asset":"v03-rigging","bounds":{"x":261,"y":140,"width":377,"height":150},"owner":"ropes"},{"asset":"rope-deck","bounds":{"x":277,"y":287,"width":343,"height":24},"owner":"rope-bridge"}],"layers":{"background":"maps/v03/background.png","water":"maps/v03/water.png","terrain":"maps/v03/terrain.png","scenery":"maps/v03/scenery.png","initial-objects":"maps/v03/initial-objects.png","map":"maps/v03/map.png"},"pit":[285,612,"lava",483],"ropes":{"left":277,"right":620,"y":287},"background":"magma-vault"},{"id":"v04","number":4,"name":"Cold Spring Fissure","chapter":"volcano","offsetX":2561,"demoOffsetX":20077,"width":910,"height":528,"designCue":"Cool the lava stream at successively higher points. The stones slide downhill.","spawn":{"x":83,"y":425},"exit":{"x":910,"markerX":841,"next":"v05","requiresTreasure":false},"collision":{"ground":[{"x":0,"y":425,"width":290,"height":163},{"x":602,"y":205,"width":131,"height":383},{"x":733,"y":425,"width":177,"height":163}]},"platforms":[],"objects":[{"kind":"flowPoint","id":"flow-1","x":445,"y":378,"accepts":["water"],"autoRange":212,"range":292,"radius":78,"activatedPlatform":{"id":"flow-1","x":337,"y":367,"w":114,"h":16,"kind":"magmaStone","until":6.8,"life":6.8,"flow":{"dx":-12,"dy":18},"asset":"cooled-lava"}},{"kind":"flowPoint","id":"flow-2","x":509,"y":318,"accepts":["water"],"autoRange":212,"range":292,"radius":78,"activatedPlatform":{"id":"flow-2","x":401,"y":307,"w":114,"h":16,"kind":"magmaStone","until":6.8,"life":6.8,"flow":{"dx":-12,"dy":18},"asset":"cooled-lava"}},{"kind":"flowPoint","id":"flow-3","x":568,"y":252,"accepts":["water"],"autoRange":212,"range":292,"radius":78,"activatedPlatform":{"id":"flow-3","x":460,"y":241,"w":114,"h":16,"kind":"magmaStone","until":6.8,"life":6.8,"flow":{"dx":-12,"dy":18},"asset":"cooled-lava"}}],"placements":[],"layers":{"background":"maps/v04/background.png","water":"maps/v04/water.png","terrain":"maps/v04/terrain.png","scenery":"maps/v04/scenery.png","initial-objects":"maps/v04/initial-objects.png","map":"maps/v04/map.png"},"pit":[290,602,"lava",495],"background":"magma-vault"},{"id":"v05","number":5,"name":"Steam-Lift Platform","chapter":"volcano","offsetX":3471,"demoOffsetX":20987,"width":893,"height":528,"designCue":"Activate the steam vent and land on the suspended platform.","spawn":{"x":83,"y":425},"exit":{"x":893,"markerX":824,"next":"v06","requiresTreasure":false},"collision":{"ground":[{"x":0,"y":425,"width":404,"height":163},{"x":614,"y":252,"width":128,"height":336},{"x":742,"y":425,"width":151,"height":163}]},"platforms":[{"id":"suspended-ledge","kind":"suspended","bounds":{"x":364,"y":255,"width":123,"height":16},"ramp":0,"asset":"hanging-basalt"}],"objects":[{"kind":"vent","id":"platform-vent","x":338,"y":420,"accepts":["water"],"asset":"open-fissure","activatedLift":{"id":"platform-vent","x":338,"y":425,"top":222,"width":79,"until":10},"activeEffect":{"asset":"v05-platform-vent-steam","bounds":{"x":297,"y":190,"width":88,"height":249}}}],"placements":[{"asset":"hanging-basalt","bounds":{"x":364,"y":255,"width":123,"height":47},"owner":"suspended-ledge"},{"asset":"open-fissure","bounds":{"x":306,"y":412,"width":64,"height":14},"owner":"platform-vent"}],"layers":{"background":"maps/v05/background.png","water":"maps/v05/water.png","terrain":"maps/v05/terrain.png","scenery":"maps/v05/scenery.png","initial-objects":"maps/v05/initial-objects.png","map":"maps/v05/map.png"},"pit":[404,614,"lava",478],"background":"magma-vault"},{"id":"v06","number":6,"name":"Sealing the Lava Vent","chapter":"volcano","offsetX":4364,"demoOffsetX":21880,"width":992,"height":528,"designCue":"Seal two vents on the left with earth. Cool the rightmost jet and ride the rising stone.","spawn":{"x":83,"y":425},"exit":{"x":992,"markerX":923,"next":"v07","requiresTreasure":false},"collision":{"ground":[{"x":0,"y":425,"width":690,"height":163},{"x":690,"y":262,"width":137,"height":326},{"x":827,"y":425,"width":165,"height":163}]},"platforms":[],"objects":[{"kind":"jet","id":"jet-0","x":244,"y":418,"accepts":["earth","water"],"autoRange":114,"range":226,"asset":"lava-jet","sealedAsset":"sealed-vent","sealedBounds":{"x":217,"y":408,"width":54,"height":17}},{"kind":"jet","id":"jet-1","x":355,"y":418,"accepts":["earth","water"],"autoRange":114,"range":226,"asset":"lava-jet","sealedAsset":"sealed-vent","sealedBounds":{"x":328,"y":408,"width":54,"height":17}},{"kind":"jet","id":"jet-2","x":466,"y":418,"accepts":["earth","water"],"autoRange":114,"range":226,"asset":"lava-jet","sealedAsset":"sealed-vent","sealedBounds":{"x":439,"y":408,"width":54,"height":17}},{"kind":"jet","id":"jet-3","x":607,"y":418,"accepts":["earth","water"],"autoRange":114,"range":226,"asset":"lava-jet","sealedAsset":"sealed-vent","sealedBounds":{"x":580,"y":408,"width":54,"height":17}}],"placements":[{"asset":"lava-jet","bounds":{"x":225,"y":405,"width":38,"height":19},"owner":"jet-0"},{"asset":"lava-jet","bounds":{"x":336,"y":405,"width":38,"height":19},"owner":"jet-1"},{"asset":"lava-jet","bounds":{"x":447,"y":405,"width":38,"height":19},"owner":"jet-2"},{"asset":"lava-jet","bounds":{"x":588,"y":405,"width":38,"height":19},"owner":"jet-3"}],"layers":{"background":"maps/v06/background.png","terrain":"maps/v06/terrain.png","scenery":"maps/v06/scenery.png","initial-objects":"maps/v06/initial-objects.png","map":"maps/v06/map.png"},"background":"magma-vault"},{"id":"v07","number":7,"name":"Twin Steam Steps","chapter":"volcano","offsetX":5356,"demoOffsetX":22872,"width":916,"height":528,"designCue":"Use the lower vent to reach the middle terrace, then activate the upper vent.","spawn":{"x":83,"y":425},"exit":{"x":916,"markerX":847,"next":"v08","requiresTreasure":false},"collision":{"ground":[{"x":0,"y":425,"width":352,"height":163},{"x":352,"y":295,"width":232,"height":293},{"x":584,"y":154,"width":162,"height":434},{"x":746,"y":425,"width":170,"height":163}]},"platforms":[],"objects":[{"kind":"vent","id":"low-vent","x":305,"y":420,"accepts":["water"],"asset":"open-fissure","activatedLift":{"id":"low-vent","x":305,"y":425,"top":258,"width":96,"until":10},"activeEffect":{"asset":"v07-low-vent-steam","bounds":{"x":255,"y":225,"width":106,"height":214}}},{"kind":"vent","id":"upper-vent","x":537,"y":290,"accepts":["water"],"asset":"open-fissure","activatedLift":{"id":"upper-vent","x":537,"y":295,"top":116,"width":96,"until":10},"activeEffect":{"asset":"v07-upper-vent-steam","bounds":{"x":487,"y":83,"width":106,"height":226}}}],"placements":[{"asset":"open-fissure","bounds":{"x":273,"y":412,"width":64,"height":14},"owner":"low-vent"},{"asset":"open-fissure","bounds":{"x":505,"y":282,"width":64,"height":14},"owner":"upper-vent"}],"layers":{"background":"maps/v07/background.png","terrain":"maps/v07/terrain.png","scenery":"maps/v07/scenery.png","initial-objects":"maps/v07/initial-objects.png","map":"maps/v07/map.png"},"background":"magma-vault"},{"id":"v08","number":8,"name":"Twin Vent Hall","chapter":"volcano","offsetX":6272,"demoOffsetX":23788,"width":846,"height":528,"designCue":"Cross the lava hall by jumping from one steam column to the next.","spawn":{"x":83,"y":425},"exit":{"x":846,"markerX":777,"next":"v09","requiresTreasure":false},"collision":{"ground":[{"x":0,"y":425,"width":223,"height":163},{"x":258,"y":439,"width":87,"height":149},{"x":421,"y":439,"width":93,"height":149},{"x":577,"y":236,"width":116,"height":352},{"x":693,"y":425,"width":153,"height":163}]},"platforms":[],"objects":[{"kind":"vent","id":"hall-first","x":303,"y":434,"accepts":["water"],"autoRange":168,"asset":"open-fissure","activatedLift":{"id":"hall-first","x":303,"y":439,"top":223,"width":96,"until":12},"activeEffect":{"asset":"v08-hall-first-steam","bounds":{"x":253,"y":192,"width":106,"height":261}}},{"kind":"vent","id":"hall-last","x":468,"y":434,"accepts":["water"],"autoRange":308,"asset":"open-fissure","activatedLift":{"id":"hall-last","x":468,"y":439,"top":190,"width":102,"until":12},"activeEffect":{"asset":"v08-hall-last-steam","bounds":{"x":415,"y":160,"width":112,"height":293}}}],"placements":[{"asset":"open-fissure","bounds":{"x":271,"y":426,"width":64,"height":14},"owner":"hall-first"},{"asset":"open-fissure","bounds":{"x":436,"y":426,"width":64,"height":14},"owner":"hall-last"}],"layers":{"background":"maps/v08/background.png","water":"maps/v08/water.png","terrain":"maps/v08/terrain.png","scenery":"maps/v08/scenery.png","initial-objects":"maps/v08/initial-objects.png","map":"maps/v08/map.png"},"pit":[223,577,"lava",470],"background":"magma-vault"},{"id":"v09","number":9,"name":"Lava Rope Bridge","chapter":"volcano","offsetX":7118,"demoOffsetX":24634,"width":1075,"height":528,"designCue":"Cool the lava, reach the hanging bridge, and cross to claim the volcanic treasure.","spawn":{"x":83,"y":425},"exit":{"x":1075,"markerX":1006,"next":null,"requiresTreasure":false,"completionTrigger":"collect treasure"},"collision":{"ground":[{"x":0,"y":425,"width":264,"height":163},{"x":647,"y":425,"width":428,"height":163}]},"platforms":[{"id":"gem-pedestal","kind":"pedestal","bounds":{"x":875,"y":373,"width":86,"height":60},"ramp":0,"asset":"cooled-lava"},{"id":"rope-bridge","kind":"plank","bounds":{"x":417,"y":349,"width":239,"height":14},"ramp":0,"asset":"rope-deck"}],"objects":[{"kind":"lavaPoint","id":"last-lava","x":369,"y":449,"accepts":["water"],"autoRange":180,"activatedPlatform":{"id":"last-stone","x":313,"y":435,"w":117,"h":16,"kind":"magmaStone","until":11,"life":11,"bob":435,"asset":"cooled-lava"}},{"kind":"rope","id":"last-rope","x":485,"y":264,"accepts":["fire"],"duration":0.43,"autoRange":230},{"kind":"gem","id":"treasure","x":918,"y":324,"accepts":[],"asset":"ember-treasure"}],"placements":[{"asset":"v09-rigging","bounds":{"x":401,"y":140,"width":273,"height":212},"owner":"ropes"},{"asset":"cooled-lava","bounds":{"x":875,"y":373,"width":86,"height":49},"owner":"gem-pedestal"},{"asset":"rope-deck","bounds":{"x":417,"y":349,"width":239,"height":24},"owner":"rope-bridge"},{"asset":"ember-treasure","bounds":{"x":894,"y":300,"width":48,"height":48},"owner":"treasure"}],"layers":{"background":"maps/v09/background.png","water":"maps/v09/water.png","terrain":"maps/v09/terrain.png","scenery":"maps/v09/scenery.png","initial-objects":"maps/v09/initial-objects.png","map":"maps/v09/map.png"},"pit":[264,647,"lava",452],"ropes":{"left":417,"right":656,"y":349,"nearY":433,"final":true},"background":"caldera"}]}</script>
+  <script>
+    const world = JSON.parse(document.getElementById('world-data').textContent);
+    const roomList = document.getElementById('room-list');
+    const layerOptions = [...document.querySelectorAll('#layers input')];
+    const collision = layerOptions.find(input => input.value === 'collision');
+    const canvas = document.getElementById('map');
+    const context = canvas.getContext('2d');
+    const status = document.getElementById('load-status');
+    const buffers = new Map();
+    let current = world.levels[0];
+    let request = 0;
+
+    function loadImage(path) {
+      if (!buffers.has(path)) {
+        const image = new Image();
+        image.src = path;
+        const ready = image.decode().then(() => image).catch(error => {
+          buffers.delete(path);
+          throw error;
+        });
+        buffers.set(path, ready);
+      }
+      return buffers.get(path);
+    }
+
+    function renderCollision(room) {
+      function box(rect, stroke, fill) {
+        context.strokeStyle = stroke;
+        context.fillStyle = fill;
+        context.fillRect(rect.x, rect.y, rect.width, rect.height);
+        context.strokeRect(rect.x + .5, rect.y + .5, rect.width - 1, rect.height - 1);
+      }
+      for (const ground of room.collision.ground) box(ground, '#b6f8a0', '#95e89745');
+      for (const platform of room.platforms) box(platform.bounds, '#cdeaff', '#76cdff50');
+      for (const object of room.objects) {
+        if (object.initialCollision) box(object.initialCollision, '#ffd59d', '#f5954d64');
+      }
+      context.font = 'bold 12px system-ui';
+      context.fillStyle = '#fff4d3';
+      context.fillRect(room.spawn.x - 3, room.spawn.y - 3, 6, 6);
+      context.fillText('Spawn', room.spawn.x - 15, room.spawn.y - 11);
+      context.fillText('Exit →', room.exit.markerX - 10, world.baselineY - 11);
+    }
+
+    async function draw() {
+      const id = ++request;
+      const room = current;
+      const enabled = new Set(layerOptions.filter(item => item.checked && !item.disabled).map(item => item.value));
+      const paths = world.renderOrder.filter(layer => enabled.has(layer)).map(layer => room.layers[layer]);
+      try {
+        const layers = await Promise.all(paths.map(loadImage));
+        if (id !== request) return;
+        canvas.width = room.width;
+        canvas.height = room.height;
+        context.imageSmoothingEnabled = false;
+        for (const layer of layers) context.drawImage(layer, 0, 0);
+        if (collision.checked) renderCollision(room);
+        canvas.dataset.room = room.id;
+        status.textContent = '';
+      } catch {
+        if (id === request) status.textContent = 'A map layer could not be loaded.';
+      }
+    }
+
+    function selectRoom(room) {
+      current = room;
+      const number = String(room.number).padStart(2, '0');
+      document.getElementById('room-name').textContent = number + ' · ' + room.name;
+      document.getElementById('room-description').textContent = room.designCue;
+      document.getElementById('map-size').textContent = room.width + ' × ' + room.height + ' px · world x ' + room.offsetX;
+      document.getElementById('map-png').href = room.layers.map;
+      canvas.setAttribute('aria-label', room.name + ' map');
+      for (const option of layerOptions) option.disabled = option !== collision && !room.layers[option.value];
+      for (const button of roomList.children) {
+        if (button.dataset.room === room.id) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+      }
+      draw();
+    }
+
+    for (const room of world.levels) {
+      const button = document.createElement('button');
+      const number = document.createElement('span');
+      button.type = 'button';
+      button.className = 'room-button';
+      button.dataset.room = room.id;
+      number.textContent = String(room.number).padStart(2, '0');
+      button.append(number, room.name);
+      button.addEventListener('click', () => selectRoom(room));
+      roomList.append(button);
+    }
+    document.getElementById('layers').addEventListener('change', draw);
+    selectRoom(current);
+  </script>
+</body>
+</html>

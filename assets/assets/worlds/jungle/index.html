@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122019">
+  <title>Elemental Journey · Jungle Maps</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #f3e8cf;
+      --gold: #d8c290;
+      --moss: #b9d195;
+      --muted: #b5c0aa;
+      --line: #adbb8c42;
+      --page-gutter: clamp(16px, 5vw, 72px);
+      color: var(--paper);
+      background: #122019;
+      font-family: system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; background: radial-gradient(ellipse at 64% 12%, #263828, transparent 62%); }
+    .masthead, main { padding-inline: var(--page-gutter); }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 24px;
+      padding-block: 26px 19px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { margin: 0 0 4px; color: var(--moss); font-size: 12px; font-weight: 650; }
+    h1, h2 { margin: 0; font-family: Georgia, serif; }
+    h1 { font-size: clamp(35px, 5vw, 56px); }
+    h2 { font-size: clamp(23px, 3vw, 36px); }
+    p { margin: 0; }
+    .source-links, .layers, .room-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+    .source-links { padding-bottom: 4px; }
+    a { color: var(--gold); text-underline-offset: .27em; }
+    a:hover { color: var(--paper); }
+    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+    main {
+      display: grid;
+      gap: clamp(16px, 4vw, 44px);
+      grid-template-columns: minmax(200px, 242px) minmax(0, 1fr);
+      max-width: 1560px;
+      margin: 0 auto;
+      padding-block: 24px 40px;
+    }
+    .rooms { border-right: 1px solid var(--line); padding-right: 17px; }
+    .rooms h2 { font: 600 14px system-ui, sans-serif; color: var(--muted); margin-bottom: 9px; }
+    .room-button {
+      display: flex;
+      align-items: baseline;
+      gap: 11px;
+      width: 100%;
+      min-height: 42px;
+      padding: 8px;
+      border: 0;
+      border-bottom: 1px solid #b6b89120;
+      background: transparent;
+      color: var(--paper);
+      font: 14px system-ui, sans-serif;
+      cursor: pointer;
+      text-align: start;
+    }
+    .room-button span:first-child { color: var(--moss); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .room-button:hover, .room-button[aria-current="true"] { background: #bfd29520; }
+    .room-description { margin: 8px 0 17px; color: var(--muted); line-height: 1.5; }
+    .layers {
+      min-width: 0;
+      margin: 0 0 12px;
+      padding: 8px 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .layers legend { padding: 0 8px 0 0; color: var(--muted); }
+    .layers label { display: inline-flex; align-items: center; gap: 4px; }
+    input[type="checkbox"] { accent-color: var(--moss); }
+    .layers label:has(input:disabled) { opacity: .55; }
+    figure { position: relative; margin: 0; border: 1px solid var(--line); }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: repeating-conic-gradient(#1e2c24 0% 25%, #18231d 0% 50%) 0 0 / 20px 20px;
+    }
+    .room-meta { justify-content: space-between; align-items: center; margin-top: 13px; font-size: 13px; color: var(--muted); }
+    #load-status { min-height: 1em; margin-top: 8px; color: var(--gold); }
+    @media (max-width: 730px) {
+      .masthead { flex-wrap: wrap; gap: 10px; }
+      main { grid-template-columns: minmax(0, 1fr); }
+      .rooms { border-right: 0; padding: 0; }
+      #room-list { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 6px; scrollbar-color: #788a68 #17241c; }
+      .room-button { width: max-content; flex: none; min-height: 40px; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <p class="brand">Elemental Journey</p>
+      <h1>Jungle Maps</h1>
+    </div>
+    <nav class="source-links" aria-label="Asset files">
+      <a href="jungle-overview.png">Room overview</a>
+      <a href="jungle-map.png">Continuous map</a>
+      <a href="world.json">World data</a>
+    </nav>
+  </header>
+  <main>
+    <aside class="rooms">
+      <h2 id="rooms-title">Rooms</h2>
+      <nav id="room-list" aria-labelledby="rooms-title"></nav>
+    </aside>
+    <section aria-labelledby="room-name">
+      <h2 id="room-name"></h2>
+      <p class="room-description" id="room-description"></p>
+      <fieldset class="layers" id="layers">
+        <legend>Layers</legend>
+        <label><input type="checkbox" value="background" checked> Background</label>
+        <label><input type="checkbox" value="terrain" checked> Terrain</label>
+        <label><input type="checkbox" value="water" checked> Water</label>
+        <label><input type="checkbox" value="scenery" checked> Scenery</label>
+        <label><input type="checkbox" value="initial-objects" checked> Initial objects</label>
+        <label><input type="checkbox" value="collision"> Collision</label>
+      </fieldset>
+      <figure>
+        <canvas id="map" role="img" aria-label="Selected Jungle room map"></canvas>
+      </figure>
+      <div class="room-meta">
+        <span id="map-size"></span>
+        <a id="map-png">Room PNG</a>
+      </div>
+      <p id="load-status" role="status"></p>
+    </section>
+  </main>
+  <script type="application/json" id="world-data">{"renderOrder":["background","terrain","water","scenery","initial-objects"],"baselineY":425,"levels":[{"id":"j01","number":1,"name":"Bramble Path","designCue":"Dry brambles on the forest path.","width":690,"height":528,"offsetX":0,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":690,"markerX":621,"next":"j02"},"collision":{"ground":[{"x":0,"y":425,"width":690,"height":163,"wall":true}],"dropResetY":556},"platforms":[],"objects":[{"initialCollision":{"x":228,"y":378,"width":284,"height":47}}],"layers":{"background":"maps/j01/background.png","terrain":"maps/j01/terrain.png","scenery":"maps/j01/scenery.png","initial-objects":"maps/j01/initial-objects.png","map":"maps/j01/map.png"}},{"id":"j02","number":2,"name":"Seedbed After the Rain","designCue":"A flooded creek and two pieces of loose earth.","width":815,"height":528,"offsetX":690,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":815,"markerX":746,"next":"j03"},"collision":{"ground":[{"x":0,"y":425,"width":246,"height":163,"wall":true},{"x":603,"y":425,"width":212,"height":163,"wall":true}],"dropResetY":556},"platforms":[{"bounds":{"x":332,"y":390,"width":63,"height":16}},{"bounds":{"x":460,"y":374,"width":66,"height":16}}],"objects":[],"layers":{"background":"maps/j02/background.png","terrain":"maps/j02/terrain.png","scenery":"maps/j02/scenery.png","initial-objects":"maps/j02/initial-objects.png","map":"maps/j02/map.png","water":"maps/j02/water.png"}},{"id":"j03","number":3,"name":"Broken-Root Slope","designCue":"Raised ground and climbable wall targets.","width":860,"height":528,"offsetX":1505,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":860,"markerX":791,"next":"j04"},"collision":{"ground":[{"x":0,"y":425,"width":345,"height":163,"wall":true},{"x":345,"y":263,"width":288,"height":325,"wall":true},{"x":633,"y":425,"width":227,"height":163,"wall":true}],"dropResetY":556},"platforms":[],"objects":[],"layers":{"background":"maps/j03/background.png","terrain":"maps/j03/terrain.png","scenery":"maps/j03/scenery.png","initial-objects":"maps/j03/initial-objects.png","map":"maps/j03/map.png"}},{"id":"j04","number":4,"name":"Ancient Tree Hot Spring","designCue":"A shallow pool and a hot rock for a steam lift.","width":860,"height":528,"offsetX":2365,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":860,"markerX":791,"next":"j05"},"collision":{"ground":[{"x":0,"y":425,"width":345,"height":163,"wall":true},{"x":345,"y":247,"width":285,"height":341,"wall":true},{"x":630,"y":425,"width":230,"height":163,"wall":true}],"dropResetY":556},"platforms":[],"objects":[],"layers":{"background":"maps/j04/background.png","terrain":"maps/j04/terrain.png","scenery":"maps/j04/scenery.png","initial-objects":"maps/j04/initial-objects.png","map":"maps/j04/map.png","water":"maps/j04/water.png"}},{"id":"j05","number":5,"name":"Cliffside Trellis","designCue":"Rooted banks mark where a vine bridge can span the gap.","width":815,"height":528,"offsetX":3225,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":815,"markerX":746,"next":"j06"},"collision":{"ground":[{"x":0,"y":425,"width":253,"height":163,"wall":true},{"x":572,"y":425,"width":243,"height":163,"wall":true}],"dropResetY":556},"platforms":[],"objects":[],"layers":{"background":"maps/j05/background.png","terrain":"maps/j05/terrain.png","scenery":"maps/j05/scenery.png","initial-objects":"maps/j05/initial-objects.png","map":"maps/j05/map.png","water":"maps/j05/water.png"}},{"id":"j06","number":6,"name":"Stonemason's Ruins","designCue":"Two loose-earth ledges among weathered ruins.","width":870,"height":528,"offsetX":4040,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":870,"markerX":801,"next":"j07"},"collision":{"ground":[{"x":0,"y":425,"width":254,"height":163,"wall":true},{"x":615,"y":425,"width":255,"height":163,"wall":true}],"dropResetY":556},"platforms":[{"bounds":{"x":337,"y":355,"width":64,"height":16}},{"bounds":{"x":487,"y":388,"width":62,"height":16}}],"objects":[],"layers":{"background":"maps/j06/background.png","terrain":"maps/j06/terrain.png","scenery":"maps/j06/scenery.png","initial-objects":"maps/j06/initial-objects.png","map":"maps/j06/map.png","water":"maps/j06/water.png"}},{"id":"j07","number":7,"name":"Creek Beyond the Vines","designCue":"Dry brambles hide the approach to the vine banks.","width":890,"height":528,"offsetX":4910,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":890,"markerX":821,"next":"j08"},"collision":{"ground":[{"x":0,"y":425,"width":310,"height":163,"wall":true},{"x":549,"y":425,"width":341,"height":163,"wall":true}],"dropResetY":556},"platforms":[{"bounds":{"x":410,"y":396,"width":57,"height":16}}],"objects":[{"initialCollision":{"x":201,"y":293,"width":52,"height":132}},{"initialCollision":{"x":628,"y":342,"width":52,"height":83}}],"layers":{"background":"maps/j07/background.png","terrain":"maps/j07/terrain.png","scenery":"maps/j07/scenery.png","initial-objects":"maps/j07/initial-objects.png","map":"maps/j07/map.png","water":"maps/j07/water.png"}},{"id":"j08","number":8,"name":"Flooded Grotto","designCue":"A shallow pool below an elevated grotto.","width":860,"height":528,"offsetX":5800,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":860,"markerX":791,"next":"j09"},"collision":{"ground":[{"x":0,"y":425,"width":342,"height":163,"wall":true},{"x":342,"y":237,"width":291,"height":351,"wall":true},{"x":633,"y":425,"width":227,"height":163,"wall":true}],"dropResetY":556},"platforms":[],"objects":[],"layers":{"background":"maps/j08/background.png","terrain":"maps/j08/terrain.png","scenery":"maps/j08/scenery.png","initial-objects":"maps/j08/initial-objects.png","map":"maps/j08/map.png","water":"maps/j08/water.png"}},{"id":"j09","number":9,"name":"High Branch Crossing","designCue":"A drifting platform crosses the creek between vine banks.","width":900,"height":528,"offsetX":6660,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":900,"markerX":831,"next":"j10"},"collision":{"ground":[{"x":0,"y":425,"width":255,"height":163,"wall":true},{"x":615,"y":425,"width":285,"height":163,"wall":true}],"dropResetY":556},"platforms":[{"bounds":{"x":263,"y":405,"width":81,"height":16}}],"objects":[],"layers":{"background":"maps/j09/background.png","terrain":"maps/j09/terrain.png","scenery":"maps/j09/scenery.png","initial-objects":"maps/j09/initial-objects.png","map":"maps/j09/map.png","water":"maps/j09/water.png"}},{"id":"j10","number":10,"name":"Ancient Tree Gate","designCue":"An elevated crossing leads to the ancient gate and Jungle treasure.","width":1005,"height":528,"offsetX":7560,"spawn":{"x":83,"y":425,"facing":1},"exit":{"boundaryX":1005,"markerX":936,"next":"i01","worldTransition":"snow","requiresTreasure":"treasure"},"collision":{"ground":[{"x":0,"y":425,"width":319,"height":163,"wall":true},{"x":319,"y":267,"width":185,"height":321,"wall":true},{"x":801,"y":267,"width":99,"height":321,"wall":true},{"x":900,"y":425,"width":105,"height":163,"wall":true}],"dropResetY":556},"platforms":[{"bounds":{"x":619,"y":287,"width":61,"height":16}}],"objects":[],"layers":{"background":"maps/j10/background.png","terrain":"maps/j10/terrain.png","scenery":"maps/j10/scenery.png","initial-objects":"maps/j10/initial-objects.png","map":"maps/j10/map.png","water":"maps/j10/water.png"}}]}</script>
+  <script>
+    const world = JSON.parse(document.getElementById('world-data').textContent);
+    const roomList = document.getElementById('room-list');
+    const layerOptions = [...document.querySelectorAll('#layers input')];
+    const collision = layerOptions.find(input => input.value === 'collision');
+    const canvas = document.getElementById('map');
+    const context = canvas.getContext('2d');
+    const status = document.getElementById('load-status');
+    const buffers = new Map();
+    let current = world.levels[0];
+    let request = 0;
+
+    function loadImage(path) {
+      if (!buffers.has(path)) {
+        const image = new Image();
+        image.src = path;
+        const ready = image.decode().then(() => image).catch(error => {
+          buffers.delete(path);
+          throw error;
+        });
+        buffers.set(path, ready);
+      }
+      return buffers.get(path);
+    }
+
+    function renderCollision(room) {
+      function box(rect, stroke, fill) {
+        context.strokeStyle = stroke;
+        context.fillStyle = fill;
+        context.fillRect(rect.x, rect.y, rect.width, rect.height);
+        context.strokeRect(rect.x + .5, rect.y + .5, rect.width - 1, rect.height - 1);
+      }
+      for (const ground of room.collision.ground) box(ground, '#b6f8a0', '#95e89745');
+      for (const platform of room.platforms) box(platform.bounds, '#cdeaff', '#76cdff50');
+      for (const object of room.objects) {
+        if (object.initialCollision) box(object.initialCollision, '#ffd59d', '#f5954d64');
+      }
+      context.font = 'bold 12px system-ui';
+      context.fillStyle = '#fff4d3';
+      context.fillRect(room.spawn.x - 3, room.spawn.y - 3, 6, 6);
+      context.fillText('Spawn', room.spawn.x - 15, room.spawn.y - 11);
+      context.fillText('Exit →', room.exit.markerX - 10, world.baselineY - 11);
+    }
+
+    async function draw() {
+      const id = ++request;
+      const room = current;
+      const enabled = new Set(layerOptions.filter(item => item.checked && !item.disabled).map(item => item.value));
+      const paths = world.renderOrder.filter(layer => enabled.has(layer)).map(layer => room.layers[layer]);
+      try {
+        const layers = await Promise.all(paths.map(loadImage));
+        if (id !== request) return;
+        canvas.width = room.width;
+        canvas.height = room.height;
+        context.imageSmoothingEnabled = false;
+        for (const layer of layers) context.drawImage(layer, 0, 0);
+        if (collision.checked) renderCollision(room);
+        canvas.dataset.room = room.id;
+        status.textContent = '';
+      } catch {
+        if (id === request) status.textContent = 'A map layer could not be loaded.';
+      }
+    }
+
+    function selectRoom(room) {
+      current = room;
+      const number = String(room.number).padStart(2, '0');
+      document.getElementById('room-name').textContent = number + ' · ' + room.name;
+      document.getElementById('room-description').textContent = room.designCue;
+      document.getElementById('map-size').textContent = room.width + ' × ' + room.height + ' px · world x ' + room.offsetX;
+      document.getElementById('map-png').href = room.layers.map;
+      canvas.setAttribute('aria-label', room.name + ' map');
+      for (const option of layerOptions) option.disabled = option !== collision && !room.layers[option.value];
+      for (const button of roomList.children) {
+        if (button.dataset.room === room.id) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+      }
+      draw();
+    }
+
+    for (const room of world.levels) {
+      const button = document.createElement('button');
+      const number = document.createElement('span');
+      button.type = 'button';
+      button.className = 'room-button';
+      button.dataset.room = room.id;
+      number.textContent = String(room.number).padStart(2, '0');
+      button.append(number, room.name);
+      button.addEventListener('click', () => selectRoom(room));
+      roomList.append(button);
+    }
+    document.getElementById('layers').addEventListener('change', draw);
+    selectRoom(current);
+  </script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+{
+  "id": "ice",
+  "world": "world.json",
+  "preview": "index.html",
+  "sourceRecord": "../../docs/sources.md#ice",
+  "backgrounds": [
+    {
+      "id": "alpine-ridge",
+      "path": "backgrounds/alpine-ridge.png",
+      "width": 2103,
+      "height": 366
+    },
+    {
+      "id": "glacial-cavern",
+      "path": "backgrounds/glacial-cavern.png",
+      "width": 2103,
+      "height": 366
+    }
+  ],
+  "tiles": [
+    {
+      "id": "glacier-face",
+      "path": "tiles/glacier-face.png",
+      "width": 128,
+      "height": 96
+    },
+    {
+      "id": "snow-cap",
+      "path": "tiles/snow-cap.png",
+      "width": 128,
+      "height": 20
+    },
+    {
+      "id": "crevasse-floor",
+      "path": "tiles/crevasse-floor.png",
+      "width": 128,
+      "height": 52
+    }
+  ],
+  "sprites": [
+    {
+      "id": "snowdrift",
+      "path": "sprites/snowdrift.png",
+      "width": 314,
+      "height": 107,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "frost-stake",
+      "path": "sprites/frost-stake.png",
+      "width": 110,
+      "height": 164,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "ice-gate",
+      "path": "sprites/ice-gate.png",
+      "width": 264,
+      "height": 210,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "hanging-icicles",
+      "path": "sprites/hanging-icicles.png",
+      "width": 238,
+      "height": 203,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "unlit-torch",
+      "path": "sprites/unlit-torch.png",
+      "width": 100,
+      "height": 196,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "ice-well",
+      "path": "sprites/ice-well.png",
+      "width": 290,
+      "height": 164,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "frost-shoot",
+      "path": "sprites/frost-shoot.png",
+      "width": 139,
+      "height": 124,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "snow-shelf",
+      "path": "sprites/snow-shelf.png",
+      "width": 356,
+      "height": 122,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "ice-treasure",
+      "path": "sprites/ice-treasure.png",
+      "width": 182,
+      "height": 186,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "stake-vine-bridge",
+      "path": "sprites/stake-vine-bridge.png",
+      "width": 311,
+      "height": 64,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "earth-barrier",
+      "path": "sprites/earth-barrier.png",
+      "width": 86,
+      "height": 94,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "open-cave-entry",
+      "path": "sprites/open-cave-entry.png",
+      "width": 189,
+      "height": 290,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "dark-chamber",
+      "path": "sprites/dark-chamber.png",
+      "width": 834,
+      "height": 528,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "locked-exit",
+      "path": "sprites/locked-exit.png",
+      "width": 40,
+      "height": 133,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "torch-flame",
+      "path": "sprites/torch-flame.png",
+      "width": 20,
+      "height": 31,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "climbing-vine",
+      "path": "sprites/climbing-vine.png",
+      "width": 52,
+      "height": 197,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "i10-steam-well-steam",
+      "path": "sprites/i10-steam-well-steam.png",
+      "width": 110,
+      "height": 249,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "bank-seedbed",
+      "path": "sprites/bank-seedbed.png",
+      "width": 36,
+      "height": 9,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "tundra-vine-bridge",
+      "path": "sprites/tundra-vine-bridge.png",
+      "width": 332,
+      "height": 52,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "reinforced-barrier",
+      "path": "sprites/reinforced-barrier.png",
+      "width": 68,
+      "height": 90,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "avalanche-front",
+      "path": "sprites/avalanche-front.png",
+      "width": 232,
+      "height": 158,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    }
+  ]
+}

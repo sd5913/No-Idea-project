@@ -1,0 +1,229 @@
+{
+  "id": "volcano",
+  "world": "world.json",
+  "preview": "index.html",
+  "sourceRecord": "../../docs/sources.md#volcano",
+  "backgrounds": [
+    {
+      "id": "caldera",
+      "path": "backgrounds/caldera.png",
+      "width": 2078,
+      "height": 370
+    },
+    {
+      "id": "magma-vault",
+      "path": "backgrounds/magma-vault.png",
+      "width": 2078,
+      "height": 370
+    }
+  ],
+  "tiles": [
+    {
+      "id": "basalt-face",
+      "path": "tiles/basalt-face.png",
+      "width": 128,
+      "height": 96
+    },
+    {
+      "id": "magma-rim",
+      "path": "tiles/magma-rim.png",
+      "width": 128,
+      "height": 20
+    },
+    {
+      "id": "lava-pool",
+      "path": "tiles/lava-pool.png",
+      "width": 128,
+      "height": 64
+    }
+  ],
+  "sprites": [
+    {
+      "id": "cooled-lava",
+      "path": "sprites/cooled-lava.png",
+      "width": 405,
+      "height": 165,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "open-fissure",
+      "path": "sprites/open-fissure.png",
+      "width": 436,
+      "height": 116,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "rope-deck",
+      "path": "sprites/rope-deck.png",
+      "width": 464,
+      "height": 129,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "lava-jet",
+      "path": "sprites/lava-jet.png",
+      "width": 281,
+      "height": 219,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "sealed-vent",
+      "path": "sprites/sealed-vent.png",
+      "width": 401,
+      "height": 125,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "hanging-basalt",
+      "path": "sprites/hanging-basalt.png",
+      "width": 416,
+      "height": 139,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "basalt-outcrop",
+      "path": "sprites/basalt-outcrop.png",
+      "width": 372,
+      "height": 180,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "ruined-arch",
+      "path": "sprites/ruined-arch.png",
+      "width": 399,
+      "height": 208,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "ember-treasure",
+      "path": "sprites/ember-treasure.png",
+      "width": 191,
+      "height": 168,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "v02-first-vent-steam",
+      "path": "sprites/v02-first-vent-steam.png",
+      "width": 106,
+      "height": 252,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "v03-rigging",
+      "path": "sprites/v03-rigging.png",
+      "width": 377,
+      "height": 150,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "v05-platform-vent-steam",
+      "path": "sprites/v05-platform-vent-steam.png",
+      "width": 88,
+      "height": 249,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "v07-low-vent-steam",
+      "path": "sprites/v07-low-vent-steam.png",
+      "width": 106,
+      "height": 214,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "v07-upper-vent-steam",
+      "path": "sprites/v07-upper-vent-steam.png",
+      "width": 106,
+      "height": 226,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "v08-hall-first-steam",
+      "path": "sprites/v08-hall-first-steam.png",
+      "width": 106,
+      "height": 261,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "v08-hall-last-steam",
+      "path": "sprites/v08-hall-last-steam.png",
+      "width": 112,
+      "height": 293,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
+      "id": "v09-rigging",
+      "path": "sprites/v09-rigging.png",
+      "width": 273,
+      "height": 212,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    }
+  ]
+}

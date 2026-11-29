@@ -1,0 +1,179 @@
+{
+  "sourceDemo": "../../../Elemental_Journey_Integrated.html",
+  "language": "en",
+  "demoWorldOrder": [
+    "jungle",
+    "ice",
+    "volcano"
+  ],
+  "worlds": [
+    {
+      "id": "jungle",
+      "name": "Jungle",
+      "levels": [
+        {
+          "id": "j01",
+          "number": 1,
+          "name": "Bramble Path"
+        },
+        {
+          "id": "j02",
+          "number": 2,
+          "name": "Seedbed After the Rain"
+        },
+        {
+          "id": "j03",
+          "number": 3,
+          "name": "Broken-Root Slope"
+        },
+        {
+          "id": "j04",
+          "number": 4,
+          "name": "Ancient Tree Hot Spring"
+        },
+        {
+          "id": "j05",
+          "number": 5,
+          "name": "Cliffside Trellis"
+        },
+        {
+          "id": "j06",
+          "number": 6,
+          "name": "Stonemason's Ruins"
+        },
+        {
+          "id": "j07",
+          "number": 7,
+          "name": "Creek Beyond the Vines"
+        },
+        {
+          "id": "j08",
+          "number": 8,
+          "name": "Flooded Grotto"
+        },
+        {
+          "id": "j09",
+          "number": 9,
+          "name": "High Branch Crossing"
+        },
+        {
+          "id": "j10",
+          "number": 10,
+          "name": "Ancient Tree Gate"
+        }
+      ]
+    },
+    {
+      "id": "volcano",
+      "name": "Volcano",
+      "levels": [
+        {
+          "id": "v01",
+          "number": 1,
+          "name": "Lava Stepping Stones"
+        },
+        {
+          "id": "v02",
+          "number": 2,
+          "name": "Updraft Fissure"
+        },
+        {
+          "id": "v03",
+          "number": 3,
+          "name": "The Two-Rope Sequence"
+        },
+        {
+          "id": "v04",
+          "number": 4,
+          "name": "Cold Spring Fissure"
+        },
+        {
+          "id": "v05",
+          "number": 5,
+          "name": "Steam-Lift Platform"
+        },
+        {
+          "id": "v06",
+          "number": 6,
+          "name": "Sealing the Lava Vent"
+        },
+        {
+          "id": "v07",
+          "number": 7,
+          "name": "Twin Steam Steps"
+        },
+        {
+          "id": "v08",
+          "number": 8,
+          "name": "Twin Vent Hall"
+        },
+        {
+          "id": "v09",
+          "number": 9,
+          "name": "Lava Rope Bridge"
+        }
+      ]
+    },
+    {
+      "id": "ice",
+      "name": "Ice",
+      "levels": [
+        {
+          "id": "i01",
+          "number": 1,
+          "name": "Snowdrift Encounter"
+        },
+        {
+          "id": "i02",
+          "number": 2,
+          "name": "Sprout in the Ice"
+        },
+        {
+          "id": "i03",
+          "number": 3,
+          "name": "Blizzard Corridor"
+        },
+        {
+          "id": "i05",
+          "number": 4,
+          "name": "Icebound Cave Gate"
+        },
+        {
+          "id": "i06",
+          "number": 5,
+          "name": "Icicle Blockade"
+        },
+        {
+          "id": "i07",
+          "number": 6,
+          "name": "Dark Ice Cave"
+        },
+        {
+          "id": "i08",
+          "number": 7,
+          "name": "Vine Climb"
+        },
+        {
+          "id": "i10",
+          "number": 8,
+          "name": "Steam Shaft"
+        },
+        {
+          "id": "i12",
+          "number": 9,
+          "name": "Tundra Vine Bridge"
+        },
+        {
+          "id": "i14",
+          "number": 10,
+          "name": "Avalanche Slope"
+        },
+        {
+          "id": "i15",
+          "number": 11,
+          "name": "Where Ice Meets Fire"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1715 @@
+{
+  "name": "Jungle",
+  "id": "jungle",
+  "sourceDemo": "../../../Elemental_Journey_Integrated.html",
+  "designReference": "../../../JUNGLE_LEVEL_DESIGN.md",
+  "sourceRecord": "../../docs/sources.md#jungle",
+  "coordinates": {
+    "origin": "top-left",
+    "unit": "world pixel",
+    "yDown": true,
+    "layerCoordinates": "room-local"
+  },
+  "width": 8565,
+  "height": 528,
+  "baselineY": 425,
+  "staticRenderOrder": [
+    "background",
+    "terrain",
+    "water",
+    "scenery"
+  ],
+  "renderOrder": [
+    "background",
+    "terrain",
+    "water",
+    "scenery",
+    "initial-objects"
+  ],
+  "levels": [
+    {
+      "id": "j01",
+      "number": 1,
+      "name": "Bramble Path",
+      "sourceTitle": "荆棘小径",
+      "offsetX": 0,
+      "width": 690,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 690,
+        "markerX": 621,
+        "next": "j02"
+      },
+      "designCue": "Dry brambles on the forest path.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 690,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "id": "thicket",
+          "kind": "bramble",
+          "asset": "dry-bramble",
+          "anchor": {
+            "x": 370,
+            "y": 425
+          },
+          "target": {
+            "x": 370,
+            "y": 400.56,
+            "radius": 160,
+            "autoRange": 208
+          },
+          "initialCollision": {
+            "x": 228,
+            "y": 378,
+            "width": 284,
+            "height": 47
+          },
+          "accepts": [
+            "fire"
+          ],
+          "castSeconds": 1.05,
+          "disappearsWhenBurned": true
+        }
+      ],
+      "pools": [],
+      "climbableCliffs": [],
+      "scenery": [
+        {
+          "asset": "meadow-grass",
+          "x": 43,
+          "y": 428,
+          "height": 22,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 181,
+          "y": 428,
+          "height": 18,
+          "flip": true,
+          "opacity": 0.8266666666666667
+        },
+        {
+          "asset": "fern",
+          "x": 250,
+          "y": 428,
+          "height": 23,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 312,
+          "y": 428,
+          "height": 21,
+          "flip": false,
+          "opacity": 0.9266666666666666
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 457,
+          "y": 428,
+          "height": 24,
+          "flip": true,
+          "opacity": 0.8266666666666667
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 519,
+          "y": 428,
+          "height": 22,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 657,
+          "y": 428,
+          "height": 18,
+          "flip": true,
+          "opacity": 0.8266666666666667
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 0
+        }
+      ],
+      "layers": {
+        "background": "maps/j01/background.png",
+        "terrain": "maps/j01/terrain.png",
+        "scenery": "maps/j01/scenery.png",
+        "initial-objects": "maps/j01/initial-objects.png",
+        "map": "maps/j01/map.png"
+      }
+    },
+    {
+      "id": "j02",
+      "number": 2,
+      "name": "Seedbed After the Rain",
+      "sourceTitle": "雨后的种槽",
+      "offsetX": 690,
+      "width": 815,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 815,
+        "markerX": 746,
+        "next": "j03"
+      },
+      "designCue": "A flooded creek and two pieces of loose earth.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 246,
+            "height": 163,
+            "wall": true
+          },
+          {
+            "x": 603,
+            "y": 425,
+            "width": 212,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [
+        {
+          "id": "stone-a",
+          "kind": "looseEarth",
+          "asset": "loose-earth",
+          "bounds": {
+            "x": 332,
+            "y": 390,
+            "width": 63,
+            "height": 16
+          },
+          "hardenedAsset": "moss-stone",
+          "hardensWith": "fire",
+          "collapsesOnContact": true
+        },
+        {
+          "id": "stone-b",
+          "kind": "looseEarth",
+          "asset": "loose-earth",
+          "bounds": {
+            "x": 460,
+            "y": 374,
+            "width": 66,
+            "height": 16
+          },
+          "hardenedAsset": "moss-stone",
+          "hardensWith": "fire",
+          "collapsesOnContact": true
+        }
+      ],
+      "objects": [],
+      "pools": [],
+      "pit": {
+        "left": 246,
+        "right": 603,
+        "kind": "creek",
+        "waterY": 425
+      },
+      "climbableCliffs": [],
+      "scenery": [
+        {
+          "asset": "meadow-grass",
+          "x": 48,
+          "y": 428,
+          "height": 25,
+          "flip": false,
+          "opacity": 0.9266666666666666
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 110,
+          "y": 428,
+          "height": 23,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 186,
+          "y": 428,
+          "height": 21,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 709,
+          "y": 428,
+          "height": 17,
+          "flip": false,
+          "opacity": 0.9266666666666666
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 785,
+          "y": 428,
+          "height": 15,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 1
+        },
+        {
+          "x": 603,
+          "y": 425,
+          "variant": 2
+        }
+      ],
+      "layers": {
+        "background": "maps/j02/background.png",
+        "terrain": "maps/j02/terrain.png",
+        "scenery": "maps/j02/scenery.png",
+        "initial-objects": "maps/j02/initial-objects.png",
+        "map": "maps/j02/map.png",
+        "water": "maps/j02/water.png"
+      }
+    },
+    {
+      "id": "j03",
+      "number": 3,
+      "name": "Broken-Root Slope",
+      "sourceTitle": "断根斜坡",
+      "offsetX": 1505,
+      "width": 860,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 860,
+        "markerX": 791,
+        "next": "j04"
+      },
+      "designCue": "Raised ground and climbable wall targets.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 345,
+            "height": 163,
+            "wall": true
+          },
+          {
+            "x": 345,
+            "y": 263,
+            "width": 288,
+            "height": 325,
+            "wall": true
+          },
+          {
+            "x": 633,
+            "y": 425,
+            "width": 227,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [],
+      "objects": [],
+      "pools": [],
+      "climbableCliffs": [
+        {
+          "id": "cliff-345--1",
+          "x": 334,
+          "base": 425,
+          "top": 258
+        },
+        {
+          "id": "cliff-633-1",
+          "x": 644,
+          "base": 425,
+          "top": 258
+        }
+      ],
+      "scenery": [
+        {
+          "asset": "moss-arch",
+          "x": 542,
+          "y": 263,
+          "height": 90,
+          "opacity": 0.75
+        },
+        {
+          "asset": "fern",
+          "x": 39,
+          "y": 428,
+          "height": 12,
+          "flip": true,
+          "opacity": 0.76
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 115,
+          "y": 428,
+          "height": 10,
+          "flip": true,
+          "opacity": 0.8266666666666667
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 177,
+          "y": 428,
+          "height": 24,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 253,
+          "y": 428,
+          "height": 22,
+          "flip": true,
+          "opacity": 0.76
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 322,
+          "y": 428,
+          "height": 11,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 383,
+          "y": 266,
+          "height": 13,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 459,
+          "y": 266,
+          "height": 11,
+          "flip": false,
+          "opacity": 0.9266666666666666
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 521,
+          "y": 266,
+          "height": 25,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 590,
+          "y": 266,
+          "height": 14,
+          "flip": true,
+          "opacity": 0.8266666666666667
+        },
+        {
+          "asset": "fern",
+          "x": 674,
+          "y": 428,
+          "height": 16,
+          "flip": true,
+          "opacity": 0.76
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 750,
+          "y": 428,
+          "height": 14,
+          "flip": true,
+          "opacity": 0.8266666666666667
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 812,
+          "y": 428,
+          "height": 12,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 2
+        },
+        {
+          "x": 345,
+          "y": 263,
+          "variant": 0
+        },
+        {
+          "x": 633,
+          "y": 425,
+          "variant": 1
+        }
+      ],
+      "layers": {
+        "background": "maps/j03/background.png",
+        "terrain": "maps/j03/terrain.png",
+        "scenery": "maps/j03/scenery.png",
+        "initial-objects": "maps/j03/initial-objects.png",
+        "map": "maps/j03/map.png"
+      }
+    },
+    {
+      "id": "j04",
+      "number": 4,
+      "name": "Ancient Tree Hot Spring",
+      "sourceTitle": "古树热泉",
+      "offsetX": 2365,
+      "width": 860,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 860,
+        "markerX": 791,
+        "next": "j05"
+      },
+      "designCue": "A shallow pool and a hot rock for a steam lift.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 345,
+            "height": 163,
+            "wall": true
+          },
+          {
+            "x": 345,
+            "y": 247,
+            "width": 285,
+            "height": 341,
+            "wall": true
+          },
+          {
+            "x": 630,
+            "y": 425,
+            "width": 230,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "id": "hot-rock",
+          "kind": "hotRock",
+          "asset": "hot-rock",
+          "anchor": {
+            "x": 282,
+            "y": 425
+          },
+          "target": {
+            "x": 282,
+            "y": 420
+          },
+          "accepts": [
+            "water"
+          ],
+          "reaction": {
+            "asset": "steam",
+            "top": 243,
+            "width": 110,
+            "seconds": 13
+          }
+        }
+      ],
+      "pools": [
+        {
+          "left": 157,
+          "right": 252,
+          "y": 425,
+          "accepts": [
+            "fire"
+          ],
+          "reaction": {
+            "asset": "steam",
+            "top": 238,
+            "width": 114,
+            "seconds": 12
+          },
+          "castSeconds": 0.72,
+          "range": 215
+        }
+      ],
+      "climbableCliffs": [
+        {
+          "id": "cliff-345--1",
+          "x": 334,
+          "base": 425,
+          "top": 242
+        },
+        {
+          "id": "cliff-630-1",
+          "x": 641,
+          "base": 425,
+          "top": 242
+        }
+      ],
+      "scenery": [
+        {
+          "asset": "fern",
+          "x": 106,
+          "y": 428,
+          "height": 13,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 388,
+          "y": 250,
+          "height": 16,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 526,
+          "y": 250,
+          "height": 12,
+          "flip": true,
+          "opacity": 0.8266666666666667
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 588,
+          "y": 250,
+          "height": 10,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 736,
+          "y": 428,
+          "height": 11,
+          "flip": false,
+          "opacity": 0.9266666666666666
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 812,
+          "y": 428,
+          "height": 25,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 0
+        },
+        {
+          "x": 345,
+          "y": 247,
+          "variant": 1
+        },
+        {
+          "x": 630,
+          "y": 425,
+          "variant": 2
+        }
+      ],
+      "layers": {
+        "background": "maps/j04/background.png",
+        "terrain": "maps/j04/terrain.png",
+        "scenery": "maps/j04/scenery.png",
+        "initial-objects": "maps/j04/initial-objects.png",
+        "map": "maps/j04/map.png",
+        "water": "maps/j04/water.png"
+      }
+    },
+    {
+      "id": "j05",
+      "number": 5,
+      "name": "Cliffside Trellis",
+      "sourceTitle": "悬崖花架",
+      "offsetX": 3225,
+      "width": 815,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 815,
+        "markerX": 746,
+        "next": "j06"
+      },
+      "designCue": "Rooted banks mark where a vine bridge can span the gap.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 253,
+            "height": 163,
+            "wall": true
+          },
+          {
+            "x": 572,
+            "y": 425,
+            "width": 243,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [],
+      "objects": [],
+      "pools": [],
+      "pit": {
+        "left": 253,
+        "right": 572,
+        "kind": "creek",
+        "waterY": 425
+      },
+      "vineBanks": {
+        "left": 253,
+        "right": 572,
+        "y": 425,
+        "arc": 9,
+        "seedAsset": "vine-sprout",
+        "bridgeAsset": "vine-bridge"
+      },
+      "climbableCliffs": [],
+      "scenery": [
+        {
+          "asset": "vine-sprout",
+          "x": 234,
+          "y": 427,
+          "height": 22,
+          "opacity": 0.8
+        },
+        {
+          "asset": "vine-sprout",
+          "x": 591,
+          "y": 427,
+          "height": 22,
+          "opacity": 0.8,
+          "flip": true
+        },
+        {
+          "asset": "fern",
+          "x": 42,
+          "y": 428,
+          "height": 11,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 111,
+          "y": 428,
+          "height": 16,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 615,
+          "y": 428,
+          "height": 12,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 746,
+          "y": 428,
+          "height": 15,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 1
+        },
+        {
+          "x": 572,
+          "y": 425,
+          "variant": 2
+        }
+      ],
+      "layers": {
+        "background": "maps/j05/background.png",
+        "terrain": "maps/j05/terrain.png",
+        "scenery": "maps/j05/scenery.png",
+        "initial-objects": "maps/j05/initial-objects.png",
+        "map": "maps/j05/map.png",
+        "water": "maps/j05/water.png"
+      }
+    },
+    {
+      "id": "j06",
+      "number": 6,
+      "name": "Stonemason's Ruins",
+      "sourceTitle": "石匠遗台",
+      "offsetX": 4040,
+      "width": 870,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 870,
+        "markerX": 801,
+        "next": "j07"
+      },
+      "designCue": "Two loose-earth ledges among weathered ruins.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 254,
+            "height": 163,
+            "wall": true
+          },
+          {
+            "x": 615,
+            "y": 425,
+            "width": 255,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [
+        {
+          "id": "loose-stone",
+          "kind": "looseEarth",
+          "asset": "loose-earth",
+          "bounds": {
+            "x": 337,
+            "y": 355,
+            "width": 64,
+            "height": 16
+          },
+          "hardenedAsset": "moss-stone",
+          "hardensWith": "fire",
+          "collapsesOnContact": true
+        },
+        {
+          "id": "far-stone",
+          "kind": "looseEarth",
+          "asset": "loose-earth",
+          "bounds": {
+            "x": 487,
+            "y": 388,
+            "width": 62,
+            "height": 16
+          },
+          "hardenedAsset": "moss-stone",
+          "hardensWith": "fire",
+          "collapsesOnContact": true
+        }
+      ],
+      "objects": [],
+      "pools": [],
+      "pit": {
+        "left": 254,
+        "right": 615,
+        "kind": "creek",
+        "waterY": 425
+      },
+      "climbableCliffs": [],
+      "scenery": [
+        {
+          "asset": "moss-arch",
+          "x": 161,
+          "y": 425,
+          "height": 93,
+          "opacity": 0.75
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 47,
+          "y": 428,
+          "height": 14,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 109,
+          "y": 428,
+          "height": 12,
+          "flip": true,
+          "opacity": 0.76
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 178,
+          "y": 428,
+          "height": 17,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 721,
+          "y": 428,
+          "height": 21,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 797,
+          "y": 428,
+          "height": 19,
+          "flip": false,
+          "opacity": 0.86
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 2
+        },
+        {
+          "x": 615,
+          "y": 425,
+          "variant": 0
+        }
+      ],
+      "layers": {
+        "background": "maps/j06/background.png",
+        "terrain": "maps/j06/terrain.png",
+        "scenery": "maps/j06/scenery.png",
+        "initial-objects": "maps/j06/initial-objects.png",
+        "map": "maps/j06/map.png",
+        "water": "maps/j06/water.png"
+      }
+    },
+    {
+      "id": "j07",
+      "number": 7,
+      "name": "Creek Beyond the Vines",
+      "sourceTitle": "藤后溪口",
+      "offsetX": 4910,
+      "width": 890,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 890,
+        "markerX": 821,
+        "next": "j08"
+      },
+      "designCue": "Dry brambles hide the approach to the vine banks.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 310,
+            "height": 163,
+            "wall": true
+          },
+          {
+            "x": 549,
+            "y": 425,
+            "width": 341,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [
+        {
+          "id": "islet",
+          "kind": "stone",
+          "asset": "moss-stone",
+          "bounds": {
+            "x": 410,
+            "y": 396,
+            "width": 57,
+            "height": 16
+          }
+        }
+      ],
+      "objects": [
+        {
+          "id": "near-thicket",
+          "kind": "bramble",
+          "asset": "tall-bramble",
+          "anchor": {
+            "x": 227,
+            "y": 425
+          },
+          "target": {
+            "x": 227,
+            "y": 356.36,
+            "radius": 44,
+            "autoRange": 156
+          },
+          "initialCollision": {
+            "x": 201,
+            "y": 293,
+            "width": 52,
+            "height": 132
+          },
+          "accepts": [
+            "fire"
+          ],
+          "castSeconds": 1.05,
+          "disappearsWhenBurned": true
+        },
+        {
+          "id": "far-thicket",
+          "kind": "bramble",
+          "asset": "tall-bramble",
+          "anchor": {
+            "x": 654,
+            "y": 425
+          },
+          "target": {
+            "x": 654,
+            "y": 381.84,
+            "radius": 44,
+            "autoRange": 156
+          },
+          "initialCollision": {
+            "x": 628,
+            "y": 342,
+            "width": 52,
+            "height": 83
+          },
+          "accepts": [
+            "fire"
+          ],
+          "castSeconds": 1.05,
+          "disappearsWhenBurned": true
+        }
+      ],
+      "pools": [],
+      "pit": {
+        "left": 310,
+        "right": 549,
+        "kind": "creek",
+        "waterY": 425
+      },
+      "vineBanks": {
+        "left": 310,
+        "right": 549,
+        "y": 425,
+        "arc": 9,
+        "seedAsset": "vine-sprout",
+        "bridgeAsset": "vine-bridge"
+      },
+      "climbableCliffs": [],
+      "scenery": [
+        {
+          "asset": "vine-sprout",
+          "x": 291,
+          "y": 427,
+          "height": 22,
+          "opacity": 0.8
+        },
+        {
+          "asset": "vine-sprout",
+          "x": 568,
+          "y": 427,
+          "height": 22,
+          "opacity": 0.8,
+          "flip": true
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 38,
+          "y": 428,
+          "height": 17,
+          "flip": false,
+          "opacity": 0.9266666666666666
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 114,
+          "y": 428,
+          "height": 15,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 176,
+          "y": 428,
+          "height": 13,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 589,
+          "y": 428,
+          "height": 19,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 727,
+          "y": 428,
+          "height": 15,
+          "flip": false,
+          "opacity": 0.9266666666666666
+        },
+        {
+          "asset": "fern",
+          "x": 796,
+          "y": 428,
+          "height": 20,
+          "flip": true,
+          "opacity": 0.76
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 0
+        },
+        {
+          "x": 549,
+          "y": 425,
+          "variant": 1
+        }
+      ],
+      "layers": {
+        "background": "maps/j07/background.png",
+        "terrain": "maps/j07/terrain.png",
+        "scenery": "maps/j07/scenery.png",
+        "initial-objects": "maps/j07/initial-objects.png",
+        "map": "maps/j07/map.png",
+        "water": "maps/j07/water.png"
+      }
+    },
+    {
+      "id": "j08",
+      "number": 8,
+      "name": "Flooded Grotto",
+      "sourceTitle": "积水石窟",
+      "offsetX": 5800,
+      "width": 860,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 860,
+        "markerX": 791,
+        "next": "j09"
+      },
+      "designCue": "A shallow pool below an elevated grotto.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 342,
+            "height": 163,
+            "wall": true
+          },
+          {
+            "x": 342,
+            "y": 237,
+            "width": 291,
+            "height": 351,
+            "wall": true
+          },
+          {
+            "x": 633,
+            "y": 425,
+            "width": 227,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [],
+      "objects": [],
+      "pools": [
+        {
+          "left": 174,
+          "right": 320,
+          "y": 425,
+          "accepts": [
+            "fire"
+          ],
+          "reaction": {
+            "asset": "steam",
+            "top": 238,
+            "width": 114,
+            "seconds": 12
+          },
+          "castSeconds": 0.72,
+          "range": 215
+        }
+      ],
+      "climbableCliffs": [
+        {
+          "id": "cliff-342--1",
+          "x": 331,
+          "base": 425,
+          "top": 232
+        },
+        {
+          "id": "cliff-633-1",
+          "x": 644,
+          "base": 425,
+          "top": 232
+        }
+      ],
+      "scenery": [
+        {
+          "asset": "moss-arch",
+          "x": 505,
+          "y": 237,
+          "height": 106,
+          "opacity": 0.75
+        },
+        {
+          "asset": "fern",
+          "x": 43,
+          "y": 428,
+          "height": 20,
+          "flip": true,
+          "opacity": 0.76
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 382,
+          "y": 240,
+          "height": 15,
+          "flip": false,
+          "opacity": 0.9266666666666666
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 458,
+          "y": 240,
+          "height": 13,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 520,
+          "y": 240,
+          "height": 11,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 589,
+          "y": 240,
+          "height": 16,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 678,
+          "y": 428,
+          "height": 24,
+          "flip": true,
+          "opacity": 0.76
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 740,
+          "y": 428,
+          "height": 22,
+          "flip": true,
+          "opacity": 0.8266666666666667
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 816,
+          "y": 428,
+          "height": 20,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 1
+        },
+        {
+          "x": 342,
+          "y": 237,
+          "variant": 2
+        },
+        {
+          "x": 633,
+          "y": 425,
+          "variant": 0
+        }
+      ],
+      "layers": {
+        "background": "maps/j08/background.png",
+        "terrain": "maps/j08/terrain.png",
+        "scenery": "maps/j08/scenery.png",
+        "initial-objects": "maps/j08/initial-objects.png",
+        "map": "maps/j08/map.png",
+        "water": "maps/j08/water.png"
+      }
+    },
+    {
+      "id": "j09",
+      "number": 9,
+      "name": "High Branch Crossing",
+      "sourceTitle": "高枝渡口",
+      "offsetX": 6660,
+      "width": 900,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 900,
+        "markerX": 831,
+        "next": "j10"
+      },
+      "designCue": "A drifting platform crosses the creek between vine banks.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 255,
+            "height": 163,
+            "wall": true
+          },
+          {
+            "x": 615,
+            "y": 425,
+            "width": 285,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [
+        {
+          "id": "driftwood",
+          "kind": "plank",
+          "asset": "driftwood",
+          "bounds": {
+            "x": 263,
+            "y": 405,
+            "width": 81,
+            "height": 16
+          },
+          "drift": {
+            "distance": 268,
+            "period": 6.2
+          }
+        }
+      ],
+      "objects": [],
+      "pools": [],
+      "pit": {
+        "left": 255,
+        "right": 615,
+        "kind": "creek",
+        "waterY": 425
+      },
+      "vineBanks": {
+        "left": 255,
+        "right": 615,
+        "y": 425,
+        "arc": 9,
+        "seedAsset": "vine-sprout",
+        "bridgeAsset": "vine-bridge"
+      },
+      "climbableCliffs": [],
+      "scenery": [
+        {
+          "asset": "vine-sprout",
+          "x": 236,
+          "y": 427,
+          "height": 22,
+          "opacity": 0.8
+        },
+        {
+          "asset": "vine-sprout",
+          "x": 634,
+          "y": 427,
+          "height": 22,
+          "opacity": 0.8,
+          "flip": true
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 48,
+          "y": 428,
+          "height": 23,
+          "flip": false,
+          "opacity": 0.7933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 110,
+          "y": 428,
+          "height": 21,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 186,
+          "y": 428,
+          "height": 19,
+          "flip": false,
+          "opacity": 0.9266666666666666
+        },
+        {
+          "asset": "fern",
+          "x": 653,
+          "y": 428,
+          "height": 25,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 722,
+          "y": 428,
+          "height": 14,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "fern",
+          "x": 798,
+          "y": 428,
+          "height": 12,
+          "flip": true,
+          "opacity": 0.76
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 860,
+          "y": 428,
+          "height": 10,
+          "flip": true,
+          "opacity": 0.8266666666666667
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 2
+        },
+        {
+          "x": 615,
+          "y": 425,
+          "variant": 0
+        }
+      ],
+      "layers": {
+        "background": "maps/j09/background.png",
+        "terrain": "maps/j09/terrain.png",
+        "scenery": "maps/j09/scenery.png",
+        "initial-objects": "maps/j09/initial-objects.png",
+        "map": "maps/j09/map.png",
+        "water": "maps/j09/water.png"
+      }
+    },
+    {
+      "id": "j10",
+      "number": 10,
+      "name": "Ancient Tree Gate",
+      "sourceTitle": "古树山门",
+      "offsetX": 7560,
+      "width": 1005,
+      "height": 528,
+      "spawn": {
+        "x": 83,
+        "y": 425,
+        "facing": 1
+      },
+      "exit": {
+        "boundaryX": 1005,
+        "markerX": 936,
+        "next": "i01",
+        "worldTransition": "snow",
+        "requiresTreasure": "treasure"
+      },
+      "designCue": "An elevated crossing leads to the ancient gate and Jungle treasure.",
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 319,
+            "height": 163,
+            "wall": true
+          },
+          {
+            "x": 319,
+            "y": 267,
+            "width": 185,
+            "height": 321,
+            "wall": true
+          },
+          {
+            "x": 801,
+            "y": 267,
+            "width": 99,
+            "height": 321,
+            "wall": true
+          },
+          {
+            "x": 900,
+            "y": 425,
+            "width": 105,
+            "height": 163,
+            "wall": true
+          }
+        ],
+        "dropResetY": 556
+      },
+      "platforms": [
+        {
+          "id": "root-islet",
+          "kind": "plank",
+          "asset": "driftwood",
+          "bounds": {
+            "x": 619,
+            "y": 287,
+            "width": 61,
+            "height": 16
+          }
+        }
+      ],
+      "objects": [
+        {
+          "id": "treasure",
+          "kind": "treasure",
+          "asset": "jungle-treasure",
+          "anchor": {
+            "x": 851,
+            "y": 220
+          }
+        }
+      ],
+      "pools": [
+        {
+          "left": 158,
+          "right": 286,
+          "y": 425,
+          "accepts": [
+            "fire"
+          ],
+          "reaction": {
+            "asset": "steam",
+            "top": 238,
+            "width": 114,
+            "seconds": 12
+          },
+          "castSeconds": 0.72,
+          "range": 215
+        }
+      ],
+      "pit": {
+        "left": 504,
+        "right": 801,
+        "kind": "creek",
+        "waterY": 425
+      },
+      "vineBanks": {
+        "left": 504,
+        "right": 801,
+        "y": 267,
+        "arc": 9,
+        "seedAsset": "vine-sprout",
+        "bridgeAsset": "vine-bridge"
+      },
+      "climbableCliffs": [
+        {
+          "id": "cliff-319--1",
+          "x": 308,
+          "base": 425,
+          "top": 262
+        },
+        {
+          "id": "cliff-504-1",
+          "x": 515,
+          "base": 425,
+          "top": 262
+        },
+        {
+          "id": "cliff-801--1",
+          "x": 790,
+          "base": 425,
+          "top": 262
+        },
+        {
+          "id": "cliff-900-1",
+          "x": 911,
+          "base": 425,
+          "top": 262
+        }
+      ],
+      "scenery": [
+        {
+          "asset": "moss-arch",
+          "x": 851,
+          "y": 267,
+          "height": 74,
+          "opacity": 1
+        },
+        {
+          "asset": "vine-sprout",
+          "x": 485,
+          "y": 269,
+          "height": 22,
+          "opacity": 0.8
+        },
+        {
+          "asset": "vine-sprout",
+          "x": 820,
+          "y": 269,
+          "height": 22,
+          "opacity": 0.8,
+          "flip": true
+        },
+        {
+          "asset": "fern",
+          "x": 46,
+          "y": 428,
+          "height": 19,
+          "flip": false,
+          "opacity": 0.86
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 115,
+          "y": 428,
+          "height": 24,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        },
+        {
+          "asset": "meadow-grass",
+          "x": 432,
+          "y": 270,
+          "height": 20,
+          "flip": true,
+          "opacity": 0.8933333333333333
+        }
+      ],
+      "tileVariants": [
+        {
+          "x": 0,
+          "y": 425,
+          "variant": 0
+        },
+        {
+          "x": 319,
+          "y": 267,
+          "variant": 1
+        },
+        {
+          "x": 801,
+          "y": 267,
+          "variant": 2
+        },
+        {
+          "x": 900,
+          "y": 425,
+          "variant": 0
+        }
+      ],
+      "layers": {
+        "background": "maps/j10/background.png",
+        "terrain": "maps/j10/terrain.png",
+        "scenery": "maps/j10/scenery.png",
+        "initial-objects": "maps/j10/initial-objects.png",
+        "map": "maps/j10/map.png",
+        "water": "maps/j10/water.png"
+      }
+    }
+  ]
+}

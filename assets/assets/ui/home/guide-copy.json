@@ -1,0 +1,36 @@
+{
+  "title": "Game Guide",
+  "story": {
+    "title": "The Story",
+    "paragraphs": [
+      "Your village has entrusted you, an elemental mage, with a journey to the sacred grounds. Follow the jungle’s ancient waterways to the mountain gate, then cross the frozen passes and volcanic ruins. Recover a treasure from each world to complete your journey.",
+      "Look closely at what blocks your path. Fire clears dry brambles, water helps sprouts grow into bridges, and heat hardens loose earth into stone. Use the terrain and your spells to find a way forward."
+    ]
+  },
+  "controls": {
+    "title": "Basic Controls",
+    "entries": [
+      {
+        "input": "A / D or ← / →",
+        "action": "Move left or right."
+      },
+      {
+        "input": "Space, W or ↑",
+        "action": "Jump. Hold W or ↑ beside a vine to climb it."
+      },
+      {
+        "input": "1–4",
+        "action": "Select Fire, Water, Earth, or Grass. You can also click the element icons."
+      },
+      {
+        "input": "Hold E",
+        "action": "Cast ahead, or press and hold a spot in the game to aim there."
+      },
+      {
+        "input": "M / R / H",
+        "action": "Open the map, retry the room, or get a hint when one is available."
+      }
+    ],
+    "touch": "On touchscreens, use the on-screen buttons to move, jump, climb, and cast."
+  }
+}

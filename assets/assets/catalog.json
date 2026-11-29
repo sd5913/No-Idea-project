@@ -1,0 +1,33 @@
+{
+  "formatVersion": 1,
+  "name": "Elemental Journey",
+  "packages": [
+    {
+      "id": "mage", "group": "characters", "directory": "characters/mage",
+      "manifest": "mage-atlas.json", "preview": "mage-atlas.png", "guide": "README.md"
+    },
+    {
+      "id": "home", "group": "ui", "directory": "ui/home",
+      "manifest": "home-ui.json", "preview": "index.html", "guide": "README.md", "copy": "guide-copy.json"
+    },
+    {
+      "id": "game", "group": "ui", "directory": "ui/game",
+      "manifest": "game-ui.json", "preview": "index.html", "guide": "README.md", "levels": "levels.json"
+    },
+    {
+      "id": "jungle", "group": "worlds", "directory": "worlds/jungle",
+      "manifest": "jungle-assets.json", "preview": "index.html", "guide": "INTEGRATION.txt",
+      "world": "world.json", "overview": "jungle-overview.png", "continuousMap": "jungle-map.png"
+    },
+    {
+      "id": "ice", "group": "worlds", "directory": "worlds/ice",
+      "manifest": "ice-assets.json", "preview": "index.html", "guide": "INTEGRATION.txt",
+      "world": "world.json", "overview": "ice-overview.png", "continuousMap": "ice-map.png"
+    },
+    {
+      "id": "volcano", "group": "worlds", "directory": "worlds/volcano",
+      "manifest": "volcano-assets.json", "preview": "index.html", "guide": "INTEGRATION.txt",
+      "world": "world.json", "overview": "volcano-overview.png", "continuousMap": "volcano-map.png"
+    }
+  ]
+}

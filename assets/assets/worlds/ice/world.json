@@ -1,0 +1,1020 @@
+{
+  "id": "ice",
+  "name": "Snow Mountain",
+  "coordinateSystem": "room-local pixels, top-left origin, positive y down",
+  "baselineY": 425,
+  "height": 528,
+  "width": 8951,
+  "renderOrder": [
+    "background",
+    "water",
+    "terrain",
+    "scenery",
+    "initial-objects"
+  ],
+  "staticRenderOrder": [
+    "background",
+    "water",
+    "terrain",
+    "scenery"
+  ],
+  "levels": [
+    {
+      "id": "i01",
+      "number": 1,
+      "name": "Snowdrift Encounter",
+      "chapter": "snow",
+      "offsetX": 0,
+      "demoOffsetX": 8565,
+      "width": 702,
+      "height": 528,
+      "designCue": "Melt the snowdrift with fire, or use steam to jump over it.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 702,
+        "markerX": 633,
+        "next": "i02",
+        "requiresTreasure": false
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 702,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "drift",
+          "id": "mound",
+          "x": 365,
+          "y": 383,
+          "accepts": [
+            "fire"
+          ],
+          "duration": 1.52,
+          "autoRange": 116,
+          "range": 140,
+          "persistent": true,
+          "initialCollision": {
+            "x": 303.5,
+            "y": 306,
+            "width": 137,
+            "height": 119
+          },
+          "asset": "snowdrift"
+        }
+      ],
+      "placements": [
+        {
+          "asset": "snowdrift",
+          "bounds": {
+            "x": 303.5,
+            "y": 306,
+            "width": 137,
+            "height": 119
+          },
+          "owner": "mound"
+        }
+      ],
+      "layers": {
+        "background": "maps/i01/background.png",
+        "terrain": "maps/i01/terrain.png",
+        "scenery": "maps/i01/scenery.png",
+        "initial-objects": "maps/i01/initial-objects.png",
+        "map": "maps/i01/map.png"
+      },
+      "background": "alpine-ridge"
+    },
+    {
+      "id": "i02",
+      "number": 2,
+      "name": "Sprout in the Ice",
+      "chapter": "snow",
+      "offsetX": 702,
+      "demoOffsetX": 9267,
+      "width": 775,
+      "height": 528,
+      "designCue": "Grow a vine between the two stakes to cross the crevasse.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 775,
+        "markerX": 706,
+        "next": "i03",
+        "requiresTreasure": false
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 270,
+            "height": 163
+          },
+          {
+            "x": 531,
+            "y": 425,
+            "width": 244,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "post",
+          "id": "near-post",
+          "x": 254,
+          "y": 403,
+          "accepts": [
+            "grass"
+          ],
+          "duration": 1.8,
+          "persistent": true,
+          "asset": "frost-stake",
+          "grownBridge": {
+            "asset": "stake-vine-bridge",
+            "bounds": {
+              "x": 247,
+              "y": 368,
+              "width": 311,
+              "height": 64
+            }
+          }
+        }
+      ],
+      "placements": [
+        {
+          "asset": "frost-stake",
+          "bounds": {
+            "x": 241,
+            "y": 370,
+            "width": 26,
+            "height": 55
+          },
+          "owner": "near-post"
+        },
+        {
+          "asset": "frost-stake",
+          "bounds": {
+            "x": 535,
+            "y": 370,
+            "width": 26,
+            "height": 55
+          },
+          "owner": "far-post"
+        }
+      ],
+      "layers": {
+        "background": "maps/i02/background.png",
+        "water": "maps/i02/water.png",
+        "terrain": "maps/i02/terrain.png",
+        "scenery": "maps/i02/scenery.png",
+        "initial-objects": "maps/i02/initial-objects.png",
+        "map": "maps/i02/map.png"
+      },
+      "pit": [
+        270,
+        531,
+        "ice"
+      ],
+      "bridge": {
+        "id": "stake-bridge",
+        "x": 250,
+        "w": 302,
+        "arc": 39,
+        "target": "near-post",
+        "el": "grass"
+      },
+      "posts": [
+        254,
+        548
+      ],
+      "background": "alpine-ridge"
+    },
+    {
+      "id": "i03",
+      "number": 3,
+      "name": "Blizzard Corridor",
+      "chapter": "snow",
+      "offsetX": 1477,
+      "demoOffsetX": 10042,
+      "width": 1195,
+      "height": 528,
+      "designCue": "Raise an earth wall against each of the two gusts. The first break lasts two seconds.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 1195,
+        "markerX": 1126,
+        "next": "i05",
+        "requiresTreasure": false
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 1195,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "windWall",
+          "id": "wind-wall",
+          "x": 0,
+          "y": 378,
+          "accepts": [
+            "earth"
+          ],
+          "duration": 0.78,
+          "positionMode": "follows player",
+          "builtWall": {
+            "asset": "earth-barrier",
+            "bounds": {
+              "x": 137,
+              "y": 336,
+              "width": 86,
+              "height": 94
+            }
+          }
+        }
+      ],
+      "placements": [],
+      "layers": {
+        "background": "maps/i03/background.png",
+        "terrain": "maps/i03/terrain.png",
+        "scenery": "maps/i03/scenery.png",
+        "initial-objects": "maps/i03/initial-objects.png",
+        "map": "maps/i03/map.png"
+      },
+      "background": "alpine-ridge"
+    },
+    {
+      "id": "i05",
+      "number": 4,
+      "name": "Icebound Cave Gate",
+      "chapter": "snow",
+      "offsetX": 2672,
+      "demoOffsetX": 11237,
+      "width": 550,
+      "height": 528,
+      "designCue": "Melt the frozen gate to reach the caves.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 550,
+        "markerX": 481,
+        "next": "i06",
+        "requiresTreasure": false
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 550,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "gate",
+          "id": "cave-entry",
+          "x": 476,
+          "y": 351,
+          "accepts": [
+            "fire"
+          ],
+          "duration": 1.48,
+          "autoRange": 135,
+          "persistent": true,
+          "initialCollision": {
+            "x": 429,
+            "y": 0,
+            "width": 96,
+            "height": 425
+          },
+          "asset": "ice-gate",
+          "openState": {
+            "asset": "open-cave-entry",
+            "bounds": {
+              "x": 361,
+              "y": 138,
+              "width": 189,
+              "height": 290
+            }
+          }
+        }
+      ],
+      "placements": [
+        {
+          "asset": "ice-gate",
+          "bounds": {
+            "x": 405,
+            "y": 267,
+            "width": 142,
+            "height": 158
+          },
+          "owner": "cave-entry"
+        }
+      ],
+      "layers": {
+        "background": "maps/i05/background.png",
+        "terrain": "maps/i05/terrain.png",
+        "scenery": "maps/i05/scenery.png",
+        "initial-objects": "maps/i05/initial-objects.png",
+        "map": "maps/i05/map.png"
+      },
+      "transition": "cave",
+      "background": "alpine-ridge"
+    },
+    {
+      "id": "i06",
+      "number": 5,
+      "name": "Icicle Blockade",
+      "chapter": "cave",
+      "offsetX": 3222,
+      "demoOffsetX": 11787,
+      "width": 732,
+      "height": 528,
+      "designCue": "Melt the icicles from the side before stepping underneath.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 732,
+        "markerX": 663,
+        "next": "i07",
+        "requiresTreasure": false
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 732,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "icicles",
+          "id": "icicles",
+          "x": 415,
+          "y": 319,
+          "accepts": [
+            "fire"
+          ],
+          "duration": 1.32,
+          "autoRange": 182,
+          "persistent": true,
+          "w": 236,
+          "asset": "hanging-icicles"
+        }
+      ],
+      "placements": [
+        {
+          "asset": "hanging-icicles",
+          "bounds": {
+            "x": 297,
+            "y": 145,
+            "width": 236,
+            "height": 263
+          },
+          "owner": "icicles"
+        }
+      ],
+      "layers": {
+        "background": "maps/i06/background.png",
+        "terrain": "maps/i06/terrain.png",
+        "scenery": "maps/i06/scenery.png",
+        "initial-objects": "maps/i06/initial-objects.png",
+        "map": "maps/i06/map.png"
+      },
+      "background": "glacial-cavern",
+      "fallingHazard": {
+        "triggerMinX": 309,
+        "triggerMaxX": 528,
+        "hitMinX": 309,
+        "hitMaxX": 537,
+        "delaySeconds": 0.31
+      }
+    },
+    {
+      "id": "i07",
+      "number": 6,
+      "name": "Dark Ice Cave",
+      "chapter": "cave",
+      "offsetX": 3954,
+      "demoOffsetX": 12519,
+      "width": 834,
+      "height": 528,
+      "designCue": "Light either torch to reveal the cavern and release the exit.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 834,
+        "markerX": 765,
+        "next": "i08",
+        "requiresTreasure": false,
+        "blockedAt": 752,
+        "unlock": "light either torch"
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 834,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "torch",
+          "id": "torch-1",
+          "x": 307,
+          "y": 343,
+          "accepts": [
+            "fire"
+          ],
+          "duration": 0.7,
+          "autoRange": 146,
+          "persistent": true,
+          "asset": "unlit-torch",
+          "litEffect": {
+            "asset": "torch-flame",
+            "bounds": {
+              "x": 297,
+              "y": 311,
+              "width": 20,
+              "height": 31
+            }
+          }
+        },
+        {
+          "kind": "torch",
+          "id": "torch-2",
+          "x": 569,
+          "y": 343,
+          "accepts": [
+            "fire"
+          ],
+          "duration": 0.7,
+          "autoRange": 146,
+          "persistent": true,
+          "asset": "unlit-torch",
+          "litEffect": {
+            "asset": "torch-flame",
+            "bounds": {
+              "x": 559,
+              "y": 311,
+              "width": 20,
+              "height": 31
+            }
+          }
+        }
+      ],
+      "placements": [
+        {
+          "asset": "dark-chamber",
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "width": 834,
+            "height": 528
+          },
+          "owner": "darkGate"
+        },
+        {
+          "asset": "locked-exit",
+          "bounds": {
+            "x": 745,
+            "y": 293,
+            "width": 40,
+            "height": 133
+          },
+          "owner": "darkGate"
+        },
+        {
+          "asset": "unlit-torch",
+          "bounds": {
+            "x": 289,
+            "y": 333,
+            "width": 36,
+            "height": 92
+          },
+          "owner": "torch-1"
+        },
+        {
+          "asset": "unlit-torch",
+          "bounds": {
+            "x": 551,
+            "y": 333,
+            "width": 36,
+            "height": 92
+          },
+          "owner": "torch-2"
+        }
+      ],
+      "layers": {
+        "background": "maps/i07/background.png",
+        "terrain": "maps/i07/terrain.png",
+        "scenery": "maps/i07/scenery.png",
+        "initial-objects": "maps/i07/initial-objects.png",
+        "map": "maps/i07/map.png"
+      },
+      "darkGate": true,
+      "background": "glacial-cavern"
+    },
+    {
+      "id": "i08",
+      "number": 7,
+      "name": "Vine Climb",
+      "chapter": "cave",
+      "offsetX": 4788,
+      "demoOffsetX": 13353,
+      "width": 841,
+      "height": 528,
+      "designCue": "Grow a climbing vine at the foot of the ice shelf.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 841,
+        "markerX": 772,
+        "next": "i10",
+        "requiresTreasure": false
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 425,
+            "height": 163
+          },
+          {
+            "x": 425,
+            "y": 249,
+            "width": 218,
+            "height": 339
+          },
+          {
+            "x": 643,
+            "y": 425,
+            "width": 198,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "root",
+          "id": "wall-root",
+          "x": 407,
+          "y": 409,
+          "accepts": [
+            "grass"
+          ],
+          "duration": 1.65,
+          "persistent": true,
+          "asset": "frost-shoot",
+          "grownState": {
+            "asset": "climbing-vine",
+            "bounds": {
+              "x": 390,
+              "y": 230,
+              "width": 52,
+              "height": 197
+            }
+          }
+        }
+      ],
+      "placements": [
+        {
+          "asset": "frost-shoot",
+          "bounds": {
+            "x": 393,
+            "y": 402,
+            "width": 28,
+            "height": 23
+          },
+          "owner": "wall-root"
+        }
+      ],
+      "layers": {
+        "background": "maps/i08/background.png",
+        "terrain": "maps/i08/terrain.png",
+        "scenery": "maps/i08/scenery.png",
+        "initial-objects": "maps/i08/initial-objects.png",
+        "map": "maps/i08/map.png"
+      },
+      "vine": {
+        "x": 416,
+        "base": 426,
+        "top": 244,
+        "target": "wall-root"
+      },
+      "background": "glacial-cavern"
+    },
+    {
+      "id": "i10",
+      "number": 8,
+      "name": "Steam Shaft",
+      "chapter": "cave",
+      "offsetX": 5629,
+      "demoOffsetX": 14194,
+      "width": 859,
+      "height": 528,
+      "designCue": "Heat the well with fire, then add water. Ride the steam to the upper shelf.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 859,
+        "markerX": 790,
+        "next": "i12",
+        "requiresTreasure": false
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 465,
+            "height": 163
+          },
+          {
+            "x": 465,
+            "y": 262,
+            "width": 202,
+            "height": 326
+          },
+          {
+            "x": 667,
+            "y": 425,
+            "width": 192,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "well",
+          "id": "heat-well",
+          "x": 416,
+          "y": 411,
+          "accepts": [
+            "fire"
+          ],
+          "duration": 0.82,
+          "asset": "ice-well"
+        },
+        {
+          "kind": "wellWater",
+          "id": "steam-well",
+          "x": 416,
+          "y": 411,
+          "accepts": [
+            "water"
+          ],
+          "activatedLift": {
+            "id": "steam-well",
+            "x": 416,
+            "y": 425,
+            "top": 222,
+            "width": 100,
+            "until": 9
+          },
+          "activeEffect": {
+            "asset": "i10-steam-well-steam",
+            "bounds": {
+              "x": 364,
+              "y": 190,
+              "width": 110,
+              "height": 249
+            }
+          }
+        }
+      ],
+      "placements": [
+        {
+          "asset": "ice-well",
+          "bounds": {
+            "x": 378,
+            "y": 396,
+            "width": 76,
+            "height": 29
+          },
+          "owner": "heat-well"
+        }
+      ],
+      "layers": {
+        "background": "maps/i10/background.png",
+        "terrain": "maps/i10/terrain.png",
+        "scenery": "maps/i10/scenery.png",
+        "initial-objects": "maps/i10/initial-objects.png",
+        "map": "maps/i10/map.png"
+      },
+      "transition": "surface",
+      "background": "glacial-cavern"
+    },
+    {
+      "id": "i12",
+      "number": 9,
+      "name": "Tundra Vine Bridge",
+      "chapter": "ridge",
+      "offsetX": 6488,
+      "demoOffsetX": 15053,
+      "width": 871,
+      "height": 528,
+      "designCue": "Plant a shoot on the near bank and water it to span the ravine.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 871,
+        "markerX": 802,
+        "next": "i14",
+        "requiresTreasure": false
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 310,
+            "height": 163
+          },
+          {
+            "x": 638,
+            "y": 425,
+            "width": 233,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "shoreRoot",
+          "id": "left-seed",
+          "x": 294,
+          "y": 407,
+          "accepts": [
+            "grass"
+          ],
+          "duration": 0.68,
+          "asset": "bank-seedbed",
+          "grownBridge": {
+            "asset": "tundra-vine-bridge",
+            "bounds": {
+              "x": 308,
+              "y": 381,
+              "width": 332,
+              "height": 52
+            }
+          }
+        }
+      ],
+      "placements": [
+        {
+          "asset": "bank-seedbed",
+          "bounds": {
+            "x": 277,
+            "y": 417,
+            "width": 36,
+            "height": 9
+          },
+          "owner": "left-seed"
+        }
+      ],
+      "layers": {
+        "background": "maps/i12/background.png",
+        "water": "maps/i12/water.png",
+        "terrain": "maps/i12/terrain.png",
+        "scenery": "maps/i12/scenery.png",
+        "initial-objects": "maps/i12/initial-objects.png",
+        "map": "maps/i12/map.png"
+      },
+      "pit": [
+        310,
+        638,
+        "ice"
+      ],
+      "vineBank": [
+        310,
+        638,
+        425,
+        26
+      ],
+      "background": "alpine-ridge"
+    },
+    {
+      "id": "i14",
+      "number": 10,
+      "name": "Avalanche Slope",
+      "chapter": "ridge",
+      "offsetX": 7359,
+      "demoOffsetX": 15924,
+      "width": 851,
+      "height": 528,
+      "designCue": "Build an earth wall and harden it with fire before the avalanche reaches it.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 851,
+        "markerX": 782,
+        "next": "i15",
+        "requiresTreasure": false
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 851,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [],
+      "objects": [
+        {
+          "kind": "snowWall",
+          "id": "avalanche-wall",
+          "x": 456,
+          "y": 375,
+          "accepts": [
+            "earth"
+          ],
+          "duration": 0.84,
+          "autoRange": 224,
+          "persistent": true,
+          "builtWall": {
+            "asset": "earth-barrier",
+            "bounds": {
+              "x": 413,
+              "y": 336,
+              "width": 86,
+              "height": 94
+            }
+          },
+          "reinforcedWall": {
+            "asset": "reinforced-barrier",
+            "bounds": {
+              "x": 422,
+              "y": 336,
+              "width": 68,
+              "height": 90
+            }
+          }
+        }
+      ],
+      "placements": [],
+      "layers": {
+        "background": "maps/i14/background.png",
+        "terrain": "maps/i14/terrain.png",
+        "scenery": "maps/i14/scenery.png",
+        "initial-objects": "maps/i14/initial-objects.png",
+        "map": "maps/i14/map.png"
+      },
+      "background": "alpine-ridge",
+      "avalanche": {
+        "warningX": 250,
+        "triggerX": 380,
+        "speed": 464,
+        "frame": {
+          "asset": "avalanche-front",
+          "bounds": {
+            "x": 436,
+            "y": 271,
+            "width": 232,
+            "height": 158
+          }
+        }
+      }
+    },
+    {
+      "id": "i15",
+      "number": 11,
+      "name": "Where Ice Meets Fire",
+      "chapter": "ridge",
+      "offsetX": 8210,
+      "demoOffsetX": 16775,
+      "width": 741,
+      "height": 528,
+      "designCue": "Jump onto the pedestal, claim the ice treasure, then follow the ridge into the volcano.",
+      "spawn": {
+        "x": 83,
+        "y": 425
+      },
+      "exit": {
+        "x": 741,
+        "markerX": 672,
+        "next": "v01",
+        "requiresTreasure": true
+      },
+      "collision": {
+        "ground": [
+          {
+            "x": 0,
+            "y": 425,
+            "width": 741,
+            "height": 163
+          }
+        ]
+      },
+      "platforms": [
+        {
+          "id": "gem-pedestal",
+          "kind": "pedestal",
+          "bounds": {
+            "x": 507,
+            "y": 373,
+            "width": 86,
+            "height": 16
+          },
+          "ramp": 0,
+          "asset": "snow-shelf"
+        }
+      ],
+      "objects": [
+        {
+          "kind": "gem",
+          "id": "treasure",
+          "x": 550,
+          "y": 326,
+          "accepts": [],
+          "asset": "ice-treasure"
+        }
+      ],
+      "placements": [
+        {
+          "asset": "snow-shelf",
+          "bounds": {
+            "x": 507,
+            "y": 373,
+            "width": 86,
+            "height": 49
+          },
+          "owner": "gem-pedestal"
+        },
+        {
+          "asset": "ice-treasure",
+          "bounds": {
+            "x": 526,
+            "y": 302,
+            "width": 48,
+            "height": 48
+          },
+          "owner": "treasure"
+        }
+      ],
+      "layers": {
+        "background": "maps/i15/background.png",
+        "terrain": "maps/i15/terrain.png",
+        "scenery": "maps/i15/scenery.png",
+        "initial-objects": "maps/i15/initial-objects.png",
+        "map": "maps/i15/map.png"
+      },
+      "transition": "volcano",
+      "background": "alpine-ridge"
+    }
+  ]
+}
