@@ -359,7 +359,8 @@ dialog::backdrop { background: #09121cd9; backdrop-filter: blur(6px); }
 
 <script>
 'use strict';
-const VIEW_W = 1120;
+const webEdition = globalThis.ElementalJourneyWeb;
+let VIEW_W = 1120;
 const VIEW_H = 528;
 const FLOOR = 425;
 
@@ -618,7 +619,10 @@ const iceLevels = [
         s.state.melted = true;
         s.state.meltTime = s.time;
         say('雪堆融化了。');
-      }, { duration: 1.52, autoRange: 116, range: 140, persistent: true, available: s => !s.state.melted })
+      }, {
+        duration: 1.52, autoRange: 116, range: 140, radius: 15, persistent: true,
+        castBounds: s => s.blocks(s)[0], available: s => !s.state.melted
+      })
     ],
     blocks(s) {
       if (s.state.melted) return [];
@@ -962,6 +966,7 @@ for (const [index, s] of levels.entries()) {
   s.end = levelOffset += s.width;
   s.exit = s.width - 69;
   s.ground ??= [[0, FLOOR, s.width]];
+  webEdition?.applyGeometry(s);
   resetLevel(s);
 }
 const darkLevel = levels.find(s => s.darkGate);
@@ -990,7 +995,7 @@ const jetHeight = s => {
 function remaining(s, until, length, label) {
   if (!until || until <= s.time) return null;
   const left = until - s.time;
-  return { text: `${label} ${Math.ceil(left)}s`, fraction: Math.min(1, left / length) };
+  return { text: `${webEdition ? webEdition.message(label) : label} ${Math.ceil(left)}s`, fraction: Math.min(1, left / length) };
 }
 
 const STEP = 1 / 120;
@@ -1037,7 +1042,7 @@ const ease = t => t * t * (3 - 2 * t);
 const across = (x, item, pad = HALF - 3) => x + pad > item.x && x - pad < item.x + item.w;
 
 function say(text, tone = 'success', duration = 3.35) {
-  notice = { text, tone, until: gameTime + duration };
+  notice = { text: webEdition ? webEdition.message(text) : text, tone, until: gameTime + duration };
 }
 
 function arm(el) {
@@ -1053,7 +1058,9 @@ function swapElement() {
 }
 
 function setCurrent(index) {
+  const previousWorld = stage().world;
   levelIndex = index;
+  if (webEdition && stage().world !== previousWorld) camera = cameraPosition(334);
   stage().started = true;
   stageVersion++;
   gateFeedback = -10;
@@ -1070,7 +1077,7 @@ function placePlayer(index) {
     grounded: true, climbing: false, jumpBuffer: 0, coyote: 0, support: '', walk: 0, liftLock: 0
   });
   checkpointDelay = 0;
-  camera = clamp(player.x - 296, 0, levels.at(-1).end - VIEW_W);
+  camera = cameraPosition(296);
   finished = false;
   travel = null;
   effects.length = 0;
@@ -1104,8 +1111,24 @@ function finishJourney() {
   stageVersion++;
 }
 
+function closestCastPoint(s, f, x, y) {
+  const bounds = f.castBounds?.(s);
+  if (!bounds) return f;
+  return {
+    x: clamp(x, bounds.x, bounds.x + bounds.w),
+    y: clamp(y, bounds.y, bounds.y + bounds.h)
+  };
+}
+
 function castDistance(s, f) {
-  return Math.hypot(f.x + s.start - player.x, f.y - (player.y - 22));
+  const x = player.x - s.start, y = player.y - 22;
+  const point = closestCastPoint(s, f, x, y);
+  return Math.hypot(point.x - x, point.y - y);
+}
+
+function castAim(s, f) {
+  const bounds = f.castBounds?.(s);
+  return bounds ? { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 } : f;
 }
 
 function addGroundFire(s, x, y) {
@@ -1281,7 +1304,8 @@ function autoTarget(s) {
   let best = Infinity;
   for (const f of worldTargets(s)) {
     if (!f.accepts.includes(activeElement)) continue;
-    const dx = f.x + s.start - player.x;
+    const local = player.x - s.start;
+    const dx = closestCastPoint(s, f, local, player.y - 22).x - local;
     if (dx * player.facing < -50) continue;
     const distance = castDistance(s, f);
     if (distance <= (f.autoRange || 156) && distance < best) {
@@ -1297,8 +1321,9 @@ function targetAt(s, x, y) {
   let best = Infinity;
   for (const f of worldTargets(s)) {
     if (!f.accepts.includes(activeElement)) continue;
-    const distance = Math.hypot(f.x + s.start - x, f.y - y);
-    const radius = f.radius || (f.kind === 'gate' || f.kind === 'drift' || f.kind === 'icicles' ? 94 : 53);
+    const point = closestCastPoint(s, f, x - s.start, y);
+    const distance = Math.hypot(point.x + s.start - x, point.y - y);
+    const radius = f.radius || (f.kind === 'gate' || f.kind === 'icicles' ? 94 : 53);
     if (distance < radius && distance < best && castDistance(s, f) <= (f.range || RANGE)) {
       found = f;
       best = distance;
@@ -1369,7 +1394,8 @@ function updateCast(s, dt) {
   if (f.persistent) s.state.work.set(`${f.id}:${el}`, channel.t);
   if (channel.t < 1) return;
   channel = null;
-  effects.push({ time: gameTime, x: s.start + f.x, y: f.y, el });
+  const aim = castAim(s, f);
+  effects.push({ time: gameTime, x: s.start + aim.x, y: aim.y, el });
   f.cast(s, f, el);
 }
 
@@ -1506,6 +1532,7 @@ function advance(dt) {
   const right = keys.has('d') || keys.has('arrowright');
   const left = keys.has('a') || keys.has('arrowleft');
   const up = keys.has('w') || keys.has('arrowup');
+  const down = webEdition && (keys.has('s') || keys.has('arrowdown'));
   const axis = halted ? 0 : Number(right) - Number(left);
   if (axis) player.facing = axis;
   const power = windPower(s);
@@ -1549,7 +1576,7 @@ function advance(dt) {
   player.liftLock = Math.max(0, player.liftLock - dt);
   const vine = [...s.state.plants.values()].find(item => item.kind === 'vine' &&
     item.burnAt === undefined && Math.abs(x - item.x) < 30 && player.y >= vineTip(s, item) - 14 && player.y <= item.y + 14);
-  const climbing = vine && (up || player.climbing);
+  const climbing = vine && (up || down || player.climbing);
   const column = !player.liftLock && [...s.state.lifts.values()].find(item => Math.abs(x - item.x) < item.width / 2 &&
     player.y <= item.y + 14 && player.y >= item.top - 7);
   const liftTop = column && player.y <= column.top + 11;
@@ -1563,6 +1590,7 @@ function advance(dt) {
     player.climbing = true;
     player.vy = 0;
     if (up) player.y = Math.max(vineTip(s, vine), player.y - 192 * dt);
+    else if (down) player.y = Math.min(vine.y, player.y + 192 * dt);
   } else {
     player.climbing = false;
     if (jumping) {
@@ -1636,8 +1664,15 @@ function advance(dt) {
   }
 }
 
+function cameraPosition(anchor) {
+  const min = webEdition ? webEdition.worldStart(stage()) : 0;
+  const end = webEdition ? webEdition.worldEnd(stage()) : levels.at(-1).end;
+  return clamp(player.x - anchor * VIEW_W / 1120, min, end - VIEW_W);
+}
+
 function followCamera(dt) {
-  const target = clamp(player.x - 334, 0, levels.at(-1).end - VIEW_W);
+  const target = cameraPosition(334);
+  if (webEdition) camera = clamp(camera, webEdition.worldStart(stage()), webEdition.worldEnd(stage()) - VIEW_W);
   camera += (target - camera) * (1 - Math.exp(-7.2 * dt));
   if (Math.abs(target - camera) < 0.08) camera = target;
 }
@@ -2670,23 +2705,29 @@ function levelArt(s) {
   const palette = palettes[s.chapter];
   ctx.save();
   ctx.translate(s.start, 0);
-  setPieces(s);
-  pit(s, palette);
-  terrain(s, palette);
-  if (s.pools) junglePoolArt(s);
-  if (s.vineBank) jungleBankArt(s);
-  groundDecor(s);
-  if (s.id === 'v04') lavaWallArt();
-  if (s.ropes) ropeArt(s);
-  for (const f of s.features) if (f.kind === 'jet') jetArt(s, f);
-  for (const x of s.posts || []) postArt(x);
-  for (const f of s.features) featureArt(s, f);
-  for (const item of s.state.surfaces.values()) platformArt(item, s);
-  growingBridge(s);
-  drawVine(s);
-  for (const item of s.state.residue.values()) residueArt(s, item);
-  for (const plant of s.state.plants.values()) plantArt(s, plant);
+  const art = webEdition?.drawRoom(ctx, s);
+  if (!art) {
+    setPieces(s);
+    pit(s, palette);
+    terrain(s, palette);
+    if (s.pools) junglePoolArt(s);
+    if (s.vineBank) jungleBankArt(s);
+    groundDecor(s);
+    if (s.id === 'v04') lavaWallArt();
+  }
+  if (s.ropes && !art?.drawRigging()) ropeArt(s);
+  for (const f of s.features) if (f.kind === 'jet' && !art?.drawJet(f)) jetArt(s, f);
+  if (!art?.posts) for (const x of s.posts || []) postArt(x);
+  for (const f of s.features) if (!art?.drawFeature(f)) featureArt(s, f);
+  for (const item of s.state.surfaces.values()) if (!art?.drawPlatform(item)) platformArt(item, s);
+  if (!art?.drawGrowingVines()) {
+    growingBridge(s);
+    drawVine(s);
+  }
+  for (const item of s.state.residue.values()) if (!art?.drawResidue(item)) residueArt(s, item);
+  for (const plant of s.state.plants.values()) if (!art?.drawPlant(plant)) plantArt(s, plant);
   for (const fire of s.state.fires.values()) {
+    if (art?.drawFire(fire)) continue;
     const fading = Math.min(1, (fire.until - s.time) / .8);
     ctx.save();
     ctx.globalAlpha = fading;
@@ -2694,10 +2735,10 @@ function levelArt(s) {
     flame(fire.x, fire.y - 6, 25, fire.x);
     ctx.restore();
   }
-  for (const column of s.state.lifts.values()) streamArt(column, s);
-  weatherArt(s);
-  darkGateArt(s);
-  if (s.id === 'j10') jungleGateArt(s);
+  for (const column of s.state.lifts.values()) if (!art?.drawSteam(column)) streamArt(column, s);
+  if (!art?.drawWeather()) weatherArt(s);
+  if (!art?.drawDarkGate()) darkGateArt(s);
+  if (s.id === 'j10' && !art?.arch) jungleGateArt(s);
   ctx.restore();
 }
 
@@ -2706,8 +2747,9 @@ function wandPose() {
   const lastCast = effects.at(-1);
   const returning = !channel && lastCast && !lastCast.pickup && !checkpointDelay && gameTime - lastCast.time < .2;
   const casting = channel || returning;
-  const x = channel ? channel.s.start + channel.target.x : lastCast?.x;
-  const y = channel ? channel.target.y : lastCast?.y;
+  const point = channel && castAim(channel.s, channel.target);
+  const x = point ? channel.s.start + point.x : lastCast?.x;
+  const y = point ? point.y : lastCast?.y;
   const facing = casting && Math.abs(x - p.x) > 12 ? Math.sign(x - p.x) : p.facing;
   const aim = casting ? clamp(Math.atan2(y - (p.y - 23), Math.max(16, Math.abs(x - p.x))), -1.43, 1.15) : .49;
   const age = channel ? gameTime - channel.startedAt : 0;
@@ -2777,10 +2819,13 @@ function channelArt(wand) {
   if (!channel) return;
   const { s, target, t, el } = channel;
   const { color, pale } = elements[el];
-  const x = s.start + target.x, y = target.y;
+  const aim = castAim(s, target);
+  const x = s.start + aim.x, y = aim.y;
   const fromX = player.x + wand.facing * wand.tip[0];
   const fromY = player.y + wand.bob + wand.tip[1];
-  glow(fromX, fromY, 12 + t * 9, `${color}98`);
+  if (!webEdition?.spellFlash(ctx, fromX, fromY, 20 + t * 16, .82, color)) {
+    glow(fromX, fromY, 12 + t * 9, `${color}98`);
+  }
   if (wand.swing < .7) return;
   const beam = [[fromX, fromY], [x, y]];
   const dx = x - fromX, dy = y - fromY;
@@ -2791,7 +2836,10 @@ function channelArt(wand) {
   line(beam, color, 2.2);
   for (let i = 0; i < 5; i++) {
     const p = wrap((reducedMotion ? .1 : renderTime * 2.25) + i / 5, 1);
-    oval(fromX + dx * p, fromY + dy * p, 2.5 + hash(i) * 3, 1.4, pale, angle);
+    const px = fromX + dx * p, py = fromY + dy * p;
+    if (!webEdition?.spellFlash(ctx, px, py, 7 + hash(i) * 7, .85, color)) {
+      oval(px, py, 2.5 + hash(i) * 3, 1.4, pale, angle);
+    }
   }
   glow(x, y, 18 + t * 14, `${color}70`);
   ctx.restore();
@@ -2801,6 +2849,10 @@ function spellArt(fx) {
   const age = gameTime - fx.time;
   const { color, pale } = elements[fx.el];
   const burst = clamp(age / .65, 0, 1);
+  if (webEdition?.spellFlash(ctx, fx.x, fx.y, 35 + burst * 74, 1 - burst, color)) {
+    glow(fx.x, fx.y, 38 + burst * 27, `${color}60`);
+    return;
+  }
   ctx.save();
   ctx.globalAlpha = 1 - burst;
   glow(fx.x, fx.y, 28 + burst * 21, `${color}80`);
@@ -2822,7 +2874,7 @@ function travelArt() {
       ctx.save();
       ctx.globalAlpha = .32;
       ctx.translate(stage().start - camera, 0);
-      darkGateArt(stage());
+      if (!webEdition?.drawDarkGate(ctx, stage())) darkGateArt(stage());
       ctx.restore();
     }
   }
@@ -2854,6 +2906,11 @@ function travelArt() {
 }
 
 function resizeCanvas() {
+  if (webEdition) {
+    VIEW_W = window.innerWidth <= 640 ? 620 : 1120;
+    canvas.style.aspectRatio = `${VIEW_W} / ${VIEW_H}`;
+    camera = cameraPosition(334);
+  }
   dpr = Math.min(2, Math.max(1, devicePixelRatio || 1));
   canvas.width = Math.round(VIEW_W * dpr);
   canvas.height = Math.round(VIEW_H * dpr);
@@ -2863,13 +2920,19 @@ function paint() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  background();
+  if (webEdition) {
+    ctx.fillStyle = '#131e22';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  } else background();
   ctx.save();
   ctx.translate(-camera, 0);
-  for (const s of levels) if (s.end > camera - 30 && s.start < camera + VIEW_W + 30) levelArt(s);
+  for (const s of levels) {
+    if (webEdition && s.world !== stage().world) continue;
+    if (s.end > camera - 30 && s.start < camera + VIEW_W + 30) levelArt(s);
+  }
   for (const fx of effects) spellArt(fx);
   const wand = wandPose();
-  explorer(wand);
+  if (!webEdition?.drawMage(ctx, player, wand, !!channel, !!checkpointDelay, renderTime)) explorer(wand);
   channelArt(wand);
   ctx.restore();
   travelArt();
@@ -2905,7 +2968,7 @@ const regionNames = {
 };
 const pad = number => String(number).padStart(2, '0');
 const keyElements = Object.fromEntries(Object.entries(elements).map(([id, el]) => [el.key, id]));
-const moveKeys = ['a', 'd', 'arrowleft', 'arrowright', 'w', 'arrowup', ' '];
+const moveKeys = ['a', 'd', 'arrowleft', 'arrowright', 'w', 'arrowup', ' ', ...(webEdition ? ['s', 'arrowdown'] : [])];
 
 let seenStage = -1;
 let seenControls = -1;
@@ -2961,6 +3024,10 @@ for (const dialog of dialogs) {
 }
 
 function openMap() {
+  if (webEdition) {
+    webEdition.openMap();
+    return;
+  }
   const grid = byId('map-levels');
   grid.replaceChildren();
   for (const [group, list, title] of worlds) {
@@ -2995,6 +3062,10 @@ function openMap() {
 
 function openHint() {
   const s = stage();
+  if (webEdition) {
+    webEdition.openHint(s);
+    return;
+  }
   if (!s.hint) return;
   byId('hint-subtitle').textContent = `${pad(s.number)} · ${s.title}`;
   byId('hint-copy').textContent = s.hint;
@@ -3002,6 +3073,10 @@ function openHint() {
 }
 
 function buildControls() {
+  if (webEdition) {
+    webEdition.buildControls(elementButtons);
+    return;
+  }
   for (const [id, el] of Object.entries(elements)) {
     const b = node('button', 'element');
     b.type = 'button';
@@ -3034,11 +3109,14 @@ function updateHud() {
   const s = stage();
   if (seenStage !== stageVersion) {
     seenStage = stageVersion;
-    sceneView.dataset.theme = s.chapter;
-    sceneNumber.textContent = pad(s.number);
-    sceneRegion.textContent = regionNames[s.chapter];
-    sceneTitle.textContent = s.title;
-    byId('hint-open').hidden = !s.hint;
+    if (webEdition) webEdition.updateRoom(s);
+    else {
+      sceneView.dataset.theme = s.chapter;
+      sceneNumber.textContent = pad(s.number);
+      sceneRegion.textContent = regionNames[s.chapter];
+      sceneTitle.textContent = s.title;
+      byId('hint-open').hidden = !s.hint;
+    }
     for (const [index, point] of routePoints.entries()) {
       point.classList.toggle('done', cleared.has(index));
       point.classList.toggle('current', index === levelIndex);
@@ -3048,14 +3126,14 @@ function updateHud() {
   }
   if (seenControls !== controlsVersion) {
     seenControls = controlsVersion;
-    equippedCount.textContent = `装备 ${equipped.length} / 2`;
+    if (equippedCount) equippedCount.textContent = `装备 ${equipped.length} / 2`;
     for (const [id, b] of elementButtons) {
       const selected = id === activeElement;
       b.classList.toggle('active', selected);
       b.classList.toggle('equipped', equipped.includes(id));
       b.setAttribute('aria-pressed', String(selected));
       const equippedLabel = equipped.includes(id) ? '已装备' : '可装备';
-      b.setAttribute('aria-label', `${elements[id].name}，${selected ? '当前施法元素' : equippedLabel}，按 ${elements[id].key} 选择`);
+      b.setAttribute('aria-label', webEdition ? webEdition.elementLabel(id) : `${elements[id].name}，${selected ? '当前施法元素' : equippedLabel}，按 ${elements[id].key} 选择`);
     }
   }
   const timer = s.status?.(s);
@@ -3070,7 +3148,9 @@ function updateHud() {
   if (visibleNotice) toast.dataset.tone = notice.tone;
   if (finished && !winPresented) {
     winPresented = true;
-    byId('win-count').textContent = `已获得 ${treasures.size} / ${worlds.length} 件宝物，已通过 ${cleared.size} / ${levels.length} 关。`;
+    byId('win-count').textContent = webEdition
+      ? `${treasures.size} of ${worlds.length} treasures found · ${cleared.size} of ${levels.length} rooms cleared`
+      : `已获得 ${treasures.size} / ${worlds.length} 件宝物，已通过 ${cleared.size} / ${levels.length} 关。`;
     openDialog(winDialog);
   }
 }
@@ -3108,7 +3188,7 @@ window.addEventListener('keydown', event => {
     return;
   }
   switch (key) {
-    case 'q': swapElement(); break;
+    case 'q': if (!webEdition) swapElement(); break;
     case 'e': event.preventDefault(); startCast(); break;
     case 'r': retryLevel(); break;
     case 'm': openMap(); break;
@@ -3185,12 +3265,13 @@ function frame(now) {
     updateHud();
     nextHud = now + 42;
   }
-  paint();
+  if (!webEdition?.atHome()) paint();
   requestAnimationFrame(frame);
 }
 
 buildControls();
 resizeCanvas();
+webEdition?.init();
 updateHud();
 window.addEventListener('resize', resizeCanvas);
 requestAnimationFrame(frame);

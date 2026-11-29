@@ -1,0 +1,588 @@
+(() => {
+  'use strict';
+
+  const data = JSON.parse(document.getElementById('game-data').textContent);
+  const get = id => document.getElementById(id);
+  const imageUrl = (pack, file) => data[pack].base + file;
+  const worldsById = new Map(data.levels.worlds.map(world => [world.id, world]));
+  const worldId = scene => scene.world === 'fire' ? 'volcano' : scene.world;
+  const roomData = new Map(data.levels.demoWorldOrder.flatMap(id =>
+    data[id].world.levels.map(room => [room.id, room])
+  ));
+  const worldStarts = new Map();
+  let nextWorldStart = 0;
+  for (const id of data.levels.demoWorldOrder) {
+    worldStarts.set(id, nextWorldStart);
+    nextWorldStart += data[id].world.width;
+  }
+  const roomImages = new Map();
+  const textures = new Map();
+  const worldSprites = new Map([...data.levels.demoWorldOrder, 'effects'].map(id => {
+    const entries = data[id].manifest.sprites;
+    return [id, new Map(Array.isArray(entries) ? entries.map(entry => [entry.id, entry]) : Object.entries(entries))];
+  }));
+  const loadImage = src => {
+    const img = new Image();
+    img.src = src;
+    return img;
+  };
+  const available = img => img?.complete && img.naturalWidth > 0;
+  const mage = loadImage(imageUrl('mage', data.mage.manifest.image));
+  for (const texture of worldSprites.get('effects').values()) {
+    const path = imageUrl('effects', texture.file);
+    textures.set(path, loadImage(path));
+  }
+
+  function drawSprite(ctx, pack, id, box) {
+    const texture = worldSprites.get(pack)?.get(id);
+    if (!texture || !box) return false;
+    const path = imageUrl(pack, texture.path ?? texture.file);
+    if (!textures.has(path)) textures.set(path, loadImage(path));
+    const img = textures.get(path);
+    if (!available(img)) return false;
+    ctx.drawImage(img, box.x, box.y, box.width, box.height);
+    return true;
+  }
+
+
+  function drawEffect(ctx, id, x, y, w, h, opacity = 1) {
+    ctx.save();
+    ctx.globalAlpha *= clamp(opacity, 0, 1);
+    const drawn = w > 0 && h > 0 && drawSprite(ctx, 'effects', id, { x, y, width: w, height: h });
+    ctx.restore();
+    return drawn;
+  }
+
+  function drawSpellFlash(ctx, x, y, size, opacity, color) {
+    ctx.save();
+    ctx.filter = 'drop-shadow(0 0 4px ' + color + ')';
+    const drawn = drawEffect(ctx, 'spell-flash', x - size / 2, y - size / 2, size, size, opacity);
+    ctx.restore();
+    return drawn;
+  }
+
+  function drawClimbingVine(ctx, x, base, top) {
+    if (base <= top) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - 32, top, 64, base - top);
+    ctx.clip();
+    for (let y = base - 105; y > top - 105; y -= 97) drawEffect(ctx, 'climbing-vine', x - 19, y, 38, 105);
+    ctx.restore();
+  }
+
+  function drawBridge(ctx, item, left, right) {
+    for (let t = left; t < right; t += 36) {
+      const end = Math.min(t + 36, right);
+      ctx.save();
+      const y = platformY(item, t), dy = platformY(item, end) - y;
+      ctx.translate(t, y);
+      ctx.rotate(Math.atan2(dy, end - t));
+      drawEffect(ctx, 'vine-bridge', 0, -3, Math.hypot(end - t, dy) + .5, 20);
+      ctx.restore();
+    }
+  }
+
+  function drawTorch(ctx, x, base, size) {
+    const sway = reducedMotion ? 0 : Math.sin(renderTime * 15 + x) * 2;
+    const pulse = 1 + sway * .025;
+    glow(x, base - size * .52, size * 1.4, '#ffa96068');
+    drawEffect(ctx, 'flame', x - size * .31 + sway, base - size * pulse, size * .62, size * pulse);
+  }
+
+  function drawDarkGate(ctx, scene) {
+    if (scene.darkGate && scene.state.litAt === undefined) {
+      return drawEffect(ctx, 'cavern-gate', scene.exit - 42, FLOOR - 151, 84, 151);
+    }
+    return true;
+  }
+
+  function drawRigging(ctx, scene) {
+    const { left, right, final } = scene.ropes;
+    const pose = ropePose(scene);
+    const length = right - left;
+    const a = { x: pose.x - length * Math.cos(pose.angle), y: pose.y - length * Math.sin(pose.angle) };
+    const overhead = 144;
+    drawEffect(ctx, 'crossbeam', left - 17, overhead - 6, length + 36, 12);
+    function rope(x, endX, endY) {
+      const dx = endX - x, dy = endY - overhead;
+      ctx.save();
+      ctx.translate(x, overhead);
+      ctx.rotate(-Math.atan2(dx, dy));
+      drawEffect(ctx, 'rope', -2, 0, 4, Math.hypot(dx, dy));
+      ctx.restore();
+    }
+    if (final) {
+      const x = left + 68;
+      rope(x, scene.state.cut ? x + 1 : a.x + 69, scene.state.cut ? 174 : a.y + 3);
+    } else {
+      const { near, far, jammed } = scene.state;
+      rope(left + 5, near ? left + 6 : a.x + 5, near ? 176 : a.y + 3);
+      rope(right - 9, far || jammed ? right - 7 : pose.x - 9, far || jammed ? 175 : pose.y + 3);
+    }
+    if (!scene.state.surfaces.has('rope-bridge')) {
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(pose.angle);
+      drawSprite(ctx, 'volcano', 'rope-deck', { x: 0, y: 0, width: length, height: 24 });
+      ctx.restore();
+    }
+    return true;
+  }
+
+  function drawWeather(ctx, scene) {
+    if (scene.id === 'i03' && scene.state.deflected < 2 && scene.time >= scene.state.calmUntil) {
+      const power = windPower(scene);
+      for (let i = 0; i < 17; i++) {
+        const x = wrap(i * 157 - (reducedMotion ? 0 : renderTime * (63 + power * 250)), scene.width + 125) - 125;
+        const y = 40 + hash(i + 22) * 350;
+        drawEffect(ctx, 'blizzard', x, y, 58 + power * 110, 11 + hash(i + 9) * 18, .35 + power * .45);
+      }
+    }
+    if (scene.id === 'i14' && scene.state.rollStart !== undefined) {
+      const { rollStart, stopped, stoppedAt } = scene.state;
+      const front = stopped ? 492 : scene.width - 32 - (scene.time - rollStart) * 464;
+      if (stopped) drawEffect(ctx, 'snow-debris', 489, 384, 100, 42);
+      const opacity = stopped ? 1 - (scene.time - stoppedAt) / .78 : 1;
+      for (let i = 2; i >= 0; i--) {
+        drawEffect(ctx, 'avalanche', front + i * 78, 260 + i * 12, 204, 165 - i * 12, opacity * (1 - i * .23));
+      }
+    }
+    return true;
+  }
+
+  function prepareRoom(scene) {
+    if (!scene || roomImages.has(scene.id)) return;
+    const pack = worldId(scene);
+    const room = roomData.get(scene.id);
+    const images = data[pack].world.staticRenderOrder
+      .filter(layer => room.layers[layer])
+      .map(layer => loadImage(imageUrl(pack, room.layers[layer])));
+    roomImages.set(scene.id, images);
+  }
+
+  function drawRoom(ctx, scene) {
+    prepareRoom(scene);
+    const images = roomImages.get(scene.id);
+    if (!images.every(available)) {
+      const background = images[0];
+      if (available(background)) ctx.drawImage(background, 0, 0);
+      else {
+        ctx.fillStyle = palettes[scene.chapter].sky[0];
+        ctx.fillRect(0, 0, scene.width, VIEW_H);
+      }
+      return null;
+    }
+    for (const img of images) ctx.drawImage(img, 0, 0);
+    const pack = worldId(scene);
+    const room = roomData.get(scene.id);
+    const place = (id, box) => drawSprite(ctx, pack, id, box);
+    const placements = room.placements ?? [];
+    const slot = id => placements.find(p => p.owner === id);
+    const posts = placements.filter(p => p.asset === 'frost-stake');
+    const postsReady = posts.length > 0 && posts.map(p => place(p.asset, p.bounds)).every(Boolean);
+    const arch = scene.id === 'j10' && place('moss-arch', { x: 792, y: 144, width: 118, height: 123 });
+
+    return {
+      posts: postsReady,
+      arch,
+      drawRigging: () => drawRigging(ctx, scene),
+      drawDarkGate: () => drawDarkGate(ctx, scene),
+      drawWeather: () => drawWeather(ctx, scene),
+      drawFire(fire) {
+        ctx.save();
+        ctx.globalAlpha *= Math.min(1, (fire.until - scene.time) / .8);
+        drawTorch(ctx, fire.x, fire.y, 27);
+        ctx.restore();
+        return true;
+      },
+      drawSteam(column) {
+        const drift = reducedMotion ? 0 : Math.sin(renderTime * 8 + column.x) * 4;
+        const height = column.y - column.top;
+        return drawEffect(ctx, 'steam', column.x - column.width * .5 + drift,
+          column.top - 11, column.width, height + 12, Math.min(.93, (column.until - scene.time) * 1.5));
+      },
+      drawJet(f) {
+        const stone = scene.state.surfaces.get(f.id);
+        if (scene.state.sealed.has(f.id)) return true;
+        const bottom = f.y + 5;
+        const lifting = stone && scene.time >= stone.riseAt && scene.time <= stone.riseAt + 1;
+        const peak = stone ? Math.min(lifting ? Infinity : jetHeight(scene), bottom - stone.y) : jetHeight(scene);
+        return place('lava-jet', { x: f.x - 19, y: bottom - peak, width: 38, height: peak });
+      },
+      drawGrowingVines() {
+        const bridge = scene.bridge;
+        if (bridge && !scene.state.surfaces.has(bridge.id)) {
+          const length = bridge.w * ease(reaction(scene, bridge.target, bridge.el));
+          drawBridge(ctx, { x: bridge.x, y: FLOOR, w: bridge.w, arc: bridge.arc }, bridge.x, bridge.x + length);
+        }
+        const vine = scene.vine;
+        if (vine && !scene.state.grown) {
+          const growth = reaction(scene, vine.target, 'grass');
+          drawClimbingVine(ctx, vine.x, vine.base, vine.base - (vine.base - vine.top) * growth);
+        }
+        return true;
+      },
+      drawPlant(plant) {
+        const progress = growthProgress(scene, plant);
+        const burn = plant.burnAt === undefined ? 0 : clamp((scene.time - plant.burnAt) / .72, 0, 1);
+        ctx.save();
+        ctx.globalAlpha *= clamp((plant.until - scene.time) / .65, 0, 1) * (1 - burn * .65);
+        if (burn) ctx.filter = 'saturate(' + (1 - burn) + ') brightness(' + (1 - burn * .65) + ')';
+        if (plant.kind === 'vine') drawClimbingVine(ctx, plant.x, plant.y, vineTip(scene, plant));
+        else if (plant.kind === 'bridge') {
+          const portion = plant.w * progress;
+          const start = plant.fromRight ? plant.x1 + plant.w - portion : plant.x1;
+          drawBridge(ctx, { x: plant.x1, y: plant.y, w: plant.w, arc: plant.arc }, start, start + portion);
+        } else drawEffect(ctx, 'seedling', plant.x - 16, plant.y - 29 * progress, 32, 29 * progress);
+        ctx.restore();
+        if (burn) drawTorch(ctx, plant.x, plant.y, 24 * (1 - burn * .6));
+        return true;
+      },
+      drawResidue(item) {
+        const opacity = Math.min(1, (item.until - scene.time) / .65);
+        if (item.kind === 'crumbles') {
+          const age = scene.time - item.born;
+          for (let i = 0; i < 8; i++) {
+            const x = item.x + hash(i) * item.w + (hash(i + 17) - .5) * age * 50;
+            const y = item.y + age * age * (115 + 185 * hash(i + 5));
+            drawEffect(ctx, 'ash', x, y, 13, 6, opacity);
+          }
+          return true;
+        }
+        return drawEffect(ctx, item.kind === 'mud' ? 'meltwater' : 'ash', item.x, item.y - 5, item.w, 8, opacity);
+      },
+      drawFeature(f) {
+        const object = room.objects.find(item => item.id === f.id);
+        const position = slot(f.id);
+        const state = scene.state;
+        switch (f.kind) {
+          case 'bramble': {
+            if (!f.available(scene)) return true;
+            const h = f.height * (1 - reaction(scene, f.id, 'fire') * .6);
+            return place(object?.asset, { x: f.x - f.w / 2, y: FLOOR - h, width: f.w, height: h });
+          }
+          case 'gem':
+            if (treasures.has(scene.world)) return true;
+            return place(object?.asset, position?.bounds ?? { x: f.x - 26, y: f.y - 26, width: 52, height: 52 });
+          case 'drift': {
+            if (state.melted) return drawEffect(ctx, 'meltwater', f.x - 44, FLOOR - 5, 88, 8);
+            const [bounds] = scene.blocks(scene);
+            return place(position.asset, { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h });
+          }
+          case 'gate':
+            if (state.open) return place(object.openState.asset, object.openState.bounds);
+            if (reaction(scene, f.id, 'fire') > .04) {
+              const bounds = position.bounds;
+              const h = bounds.height * (1 - reaction(scene, f.id, 'fire') * .7);
+              place(object.openState.asset, object.openState.bounds);
+              return place(position.asset, { ...bounds, y: FLOOR - h, height: h });
+            }
+            break;
+          case 'icicles': {
+            if (state.melted) return drawEffect(ctx, 'meltwater', f.x - 44, FLOOR - 5, 88, 8);
+            const elapsed = state.dropAt === undefined ? 0 : scene.time - state.dropAt;
+            const bounds = position.bounds;
+            const progress = reaction(scene, f.id, 'fire');
+            return place(position.asset, { ...bounds, y: bounds.y + 1380 * elapsed ** 2, height: bounds.height * (1 - progress * .93) });
+          }
+          case 'windWall':
+          case 'snowWall': {
+            const building = channel?.s === scene && channel.target.id === f.id ? channel : null;
+            if (!building || state.surfaces.has(f.id)) return true;
+            const h = 88 * (.08 + ease(building.t) * .92);
+            return drawEffect(ctx, 'earth-wall', building.target.x - 33, FLOOR - h, 66, h);
+          }
+          case 'post':
+            return true;
+          case 'torch':
+            if (state[f.id]) drawTorch(ctx, f.x, position.bounds.y + 12, 35);
+            break;
+          case 'well':
+            if (state.heated) glow(f.x, f.y, 35, '#ffab5d88');
+            break;
+          case 'vent':
+            if (scene.world === 'jungle') return place(object?.asset, { x: f.x - 34, y: f.y - 16, width: 68, height: 21 });
+            break;
+          case 'jet':
+            if (state.sealed.has(f.id)) return place(object.sealedAsset, object.sealedBounds);
+            // The animated column is drawn by the game at its current pressure.
+            return place('open-fissure', { x: f.x - 22, y: f.y - 5, width: 44, height: 14 });
+        }
+        return !!position && place(position.asset, position.bounds);
+      },
+      drawPlatform(item) {
+        if (item.id === 'rope-bridge') {
+          const deck = slot(item.id);
+          if (!deck) return false;
+          ctx.save();
+          ctx.translate(item.x, item.y);
+          ctx.rotate(Math.atan2(item.ramp || 0, item.w));
+          const drawn = place(deck.asset, { x: 0, y: 0, width: Math.hypot(item.w, item.ramp || 0), height: deck.bounds.height });
+          ctx.restore();
+          return drawn;
+        }
+        const platform = room.platforms.find(p => p.id === item.id);
+        const placement = slot(item.id);
+        const box = { x: item.x, y: item.y, width: item.w, height: placement?.bounds.height ?? item.h };
+        if (item.kind === 'earthWall') {
+          const shape = earthWallShape(scene, item);
+          const height = shape.h * ease(clamp((scene.time - item.born) / .2, 0, 1));
+          return drawEffect(ctx, 'earth-wall', shape.x, item.base - height, shape.w, height,
+            Math.min(1, (item.until - scene.time) / .6));
+        }
+        if (item.kind === 'vineBridge') {
+          if (!scene.state.plants.has(item.id)) drawBridge(ctx, item, item.x, item.x + item.w);
+          return true;
+        }
+        if (item.kind === 'looseEarth' && !platform) return drawEffect(ctx, 'earth-wall', item.x, item.y, item.w, item.h);
+        if (item.kind === 'hardenedStone' && !platform?.hardenedAsset) return drawEffect(ctx, 'stone-wall', item.x, item.y, item.w, item.h);
+        if (item.kind === 'magmaStone') return place('cooled-lava', { ...box, height: 24 });
+        if (item.kind === 'hardenedStone' && platform?.hardenedAsset) return place(platform.hardenedAsset, box);
+        return place(placement?.asset ?? platform?.asset, box);
+      }
+    };
+  }
+
+  function drawMage(ctx, player, wand, casting, respawning, time) {
+    if (!available(mage)) return false;
+    const moving = Math.abs(player.vx) > 20;
+    const pose = casting ? 'cast-right'
+      : player.climbing || !player.grounded ? 'walk-right'
+      : moving && (reducedMotion || Math.sin(time * 16) > 0) ? 'run-right'
+      : moving ? 'walk-right' : 'idle-side-right';
+    const { frame, pivot } = data.mage.manifest.frames[pose];
+    const scale = .57;
+    ctx.save();
+    ctx.translate(player.x, player.y + (moving && player.grounded ? wand.bob : 0));
+    ctx.scale(wand.facing, 1);
+    ctx.imageSmoothingEnabled = false;
+    if (respawning) ctx.globalAlpha = .55;
+    ctx.drawImage(mage, frame.x, frame.y, frame.w, frame.h,
+      -pivot.x * scale, -pivot.y * scale, frame.w * scale, frame.h * scale);
+    ctx.restore();
+    return true;
+  }
+
+  function pngProperty(el, name, pack, file) {
+    el.style.setProperty(name, 'url("' + imageUrl(pack, file) + '")');
+  }
+
+  function attachStates(el, pack, states) {
+    for (const [name, texture] of Object.entries(states)) pngProperty(el, '--' + name, pack, texture.file);
+  }
+
+  function attachIcon(el, icon) {
+    let iconNode = el.querySelector('img');
+    if (!iconNode) {
+      iconNode = node('img', '');
+      iconNode.alt = '';
+      el.prepend(iconNode);
+    }
+    iconNode.src = imageUrl('game', data.game.manifest.icons[icon].file);
+  }
+
+  function buildControls(buttons) {
+    for (const id of data.game.manifest.elements.order) {
+      const info = data.game.manifest.elements.slots[id];
+      const button = node('button', 'element');
+      button.type = 'button';
+      button.dataset.element = id;
+      button.append(node('kbd', '', info.key), node('span', '', info.label));
+      attachStates(button, 'game', info.states);
+      button.addEventListener('click', () => { arm(id); focusGame(); });
+      get('elements').append(button);
+      buttons.set(id, button);
+    }
+  }
+
+  function updateRoom(scene) {
+    const id = worldId(scene);
+    const room = roomData.get(scene.id);
+    const background = data.game.manifest.backgrounds[id];
+    get('view').dataset.room = room.id;
+    get('view').style.setProperty('--accent', background.accent);
+    pngProperty(get('view'), '--hud-background', 'game', background.file);
+    get('world-icon').src = imageUrl('game', data.game.manifest.icons[id].file);
+    get('scene-region').textContent = worldsById.get(id).name;
+    get('scene-title').textContent = room.name;
+    get('scene-number').textContent = pad(room.number);
+    get('hint-open').hidden = !room.designCue;
+    const nearby = levels.slice(Math.max(0, scene.index - 2), scene.index + 4);
+    const nearbyIds = new Set(nearby.map(s => s.id));
+    for (const old of roomImages.keys()) if (!nearbyIds.has(old)) roomImages.delete(old);
+    nearby.forEach(prepareRoom);
+  }
+
+  function showMap(id) {
+    const list = get('map-levels');
+    list.replaceChildren();
+    get('map-back').hidden = !id;
+    get('map-title').textContent = id ? worldsById.get(id).name : data.game.manifest.levelMap.title;
+    const choices = id ? worldsById.get(id).levels : data.levels.worlds;
+    for (const choice of choices) {
+      const button = node('button', id ? 'room-row' : 'world-row');
+      button.type = 'button';
+      if (id) {
+        const scene = levels.find(s => s.id === choice.id);
+        button.dataset.level = choice.id;
+        button.append(node('span', 'map-num', pad(choice.number)), node('span', '', choice.name));
+        if (stage().id === scene.id) button.setAttribute('aria-current', 'step');
+        if (cleared.has(scene.index)) {
+          const check = node('span', 'map-check', '✓');
+          check.setAttribute('aria-label', 'Cleared');
+          button.append(check);
+        }
+        button.addEventListener('click', () => selectLevel(scene.index));
+      } else {
+        button.dataset.world = choice.id;
+        attachIcon(button, choice.id);
+        button.append(node('span', '', choice.name), node('span', 'map-check', choice.levels.length + ' rooms'));
+        if (worldId(stage()) === choice.id) button.setAttribute('aria-current', 'true');
+        button.addEventListener('click', () => showMap(choice.id));
+      }
+      list.append(button);
+    }
+    (list.querySelector('[aria-current]') ?? list.firstElementChild)?.focus();
+  }
+
+  function openHint(scene) {
+    const room = roomData.get(scene.id);
+    if (!room.designCue) return;
+    get('hint-subtitle').textContent = pad(room.number) + ' · ' + room.name;
+    get('hint-copy').textContent = room.designCue;
+    openDialog(hintDialog);
+  }
+
+  function renderGuide() {
+    const copy = data.home.copy;
+    const panel = get('guide-copy');
+    panel.append(node('h3', '', copy.story.title));
+    for (const paragraph of copy.story.paragraphs) panel.append(node('p', '', paragraph));
+    panel.append(node('h3', '', copy.controls.title));
+    const entries = node('dl', '');
+    for (const entry of copy.controls.entries) entries.append(node('dt', '', entry.input), node('dd', '', entry.action));
+    entries.append(node('dt', '', 'S or ↓'), node('dd', '', 'Climb down while beside a vine.'));
+    panel.append(entries, node('p', '', copy.controls.touch));
+  }
+
+  function init() {
+    const home = data.home.manifest;
+    const game = data.game.manifest;
+    const homeView = get('home');
+    pngProperty(homeView, '--home-art', 'home', home.background.file);
+    get('wordmark').src = imageUrl('home', home.wordmark.file);
+    get('element-strip').src = imageUrl('home', home.elementStrip.file);
+    attachStates(get('start'), 'home', home.buttons.start.states);
+    attachStates(get('home-guide'), 'home', home.buttons.guide.states);
+    pngProperty(get('map'), '--map-row', 'game', game.levelMap.rows.default.file);
+    pngProperty(get('map'), '--map-selected', 'game', game.levelMap.rows.selected.file);
+    get('map-back').textContent = game.levelMap.backLabel;
+    get('map-back').addEventListener('click', () => showMap());
+    attachIcon(get('map-open'), 'map');
+    attachIcon(get('retry'), 'retry');
+    get('win-gem').src = imageUrl('volcano', worldSprites.get('volcano').get('ember-treasure').path);
+    renderGuide();
+
+    const fullscreen = get('fullscreen');
+    if (document.fullscreenEnabled) {
+      const refreshFullscreen = () => {
+        const full = !!document.fullscreenElement;
+        fullscreen.textContent = full ? 'Exit fullscreen' : 'Fullscreen';
+        attachIcon(fullscreen, full ? 'exitFullscreen' : 'fullscreen');
+      };
+      fullscreen.hidden = false;
+      refreshFullscreen();
+      document.addEventListener('fullscreenchange', refreshFullscreen);
+      fullscreen.addEventListener('click', async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch {
+          say('Fullscreen is unavailable in this browser.', 'info');
+        }
+      });
+    }
+    paused = true;
+    arm(game.elements.initialSelection);
+    get('start').addEventListener('click', () => {
+      homeView.hidden = true;
+      get('play').hidden = false;
+      paused = false;
+      resizeCanvas();
+      focusGame();
+    });
+    get('home-guide').addEventListener('click', () => openDialog(guideDialog));
+    guideDialog.addEventListener('close', () => {
+      if (!homeView.hidden) {
+        paused = true;
+        get('home-guide').focus();
+      }
+    });
+  }
+
+  const notices = new Map(Object.entries({
+    '踏石': 'Lava stone',
+    '热气从地面升了起来。': 'Steam rises from the ground.',
+    '藤蔓攀住了两岸。': 'The vines have reached both banks.',
+    '前方有雪崩。不用土筑墙、用火加固，继续走会被砸死。': 'Avalanche ahead. Raise a wall with Earth and harden it with Fire.',
+    '挡雪墙拦住了雪崩。': 'The wall stopped the avalanche.',
+    '被雪崩砸中了，回到本关起点。': 'Caught in the avalanche. Returning to the checkpoint.',
+    '木桥落稳了。': 'The bridge is in place.',
+    '雪堆融化了。': 'The snowdrift melted.',
+    '挡住了第一阵风。': 'The first gust was blocked.',
+    '第二阵风停了。': 'The second gust has stopped.',
+    '洞门的冰层融化了。': 'The ice over the cave entrance melted.',
+    '冰锥化成了水。': 'The icicles melted.',
+    '被掉落的冰锥砸中了，回到本关起点。': 'Hit by falling icicles. Returning to the checkpoint.',
+    '火光照亮了冰洞。': 'The torch lights the cavern.',
+    '藤蔓爬到了冰壁顶端。': 'The vine reached the top of the ice wall.',
+    '井口开始发热。': 'The well is heating up.',
+    '热气从井口升了起来。': 'Steam rises from the well.',
+    '左岸长出了幼芽。': 'A seedling sprouted on the near bank.',
+    '挡雪墙立起来了。': 'The earth wall is ready.',
+    '凝固的岩浆沿着岩壁滑落。': 'The cooled lava slides down the cliff.',
+    '凝固的岩浆浮在熔岩表面。': 'The cooled lava floats on the surface.',
+    '近绳断了，桥板的近端落在左岸。': 'The near end of the bridge dropped to the left bank.',
+    '桥卡住了。按 R 重试。': 'The bridge jammed. Press R to retry.',
+    '喷口重新打开了。': 'The vent reopened.',
+    '喷口被堵住，其他喷口的喷流变强了。': 'The vent is sealed. The other jets are stronger.',
+    '堵口的泥土被水冲散了。': 'Water washed away the plug.',
+    '喷口上凝出了一块岩石。': 'A stepping stone formed above the vent.',
+    '踏石浮在岩浆上。': 'A stepping stone floats on the lava.',
+    '草木被火点燃了。': 'The vegetation caught fire.',
+    '松土烧成了坚实的石头。': 'Fire hardened the earth into stone.',
+    '水遇到火，变成了上升的蒸汽。': 'Water meets fire and turns to steam.',
+    '松土被水冲散了。': 'Water washed away the loose earth.',
+    '按 1–4 选择要释放的元素。': 'Press 1–4 to choose an element.',
+    '获得丛林宝物': 'Jungle treasure found.',
+    '获得雪山宝物': 'Ice treasure found.',
+    '进入冰洞。': 'Entering the ice cavern.',
+    '借蒸汽回到了雪原地面。': 'Back on the snowy ridge.',
+    '进入火山世界。': 'Entering the volcano.',
+    '冰洞出口还关着。': 'The cavern exit is still sealed.',
+    '回到本关起点。': 'Back at the checkpoint.',
+    '踩进荆棘了，回到本关起点。': 'Caught in the brambles. Returning to the checkpoint.',
+    '落进岩浆了，回到本关起点。': 'Fell into lava. Returning to the checkpoint.',
+    '掉下去了，回到本关起点。': 'Fell into the chasm. Returning to the checkpoint.',
+    '碰到喷发的岩浆了，回到本关起点。': 'Hit by a lava jet. Returning to the checkpoint.',
+    '已回到本关起点。': 'Room restarted.'
+  }));
+
+  window.ElementalJourneyWeb = {
+    atHome: () => !get('home').hidden,
+    worldStart: scene => worldStarts.get(worldId(scene)),
+    worldEnd: scene => worldStarts.get(worldId(scene)) + data[worldId(scene)].world.width,
+    applyGeometry(scene) {
+      const room = roomData.get(scene.id);
+      scene.ground = room.collision.ground.map(({ x, y, width }) => [x, y, width]);
+      if (scene.vine && room.vine) scene.vine = { ...scene.vine, ...room.vine };
+    },
+    drawDarkGate,
+    spellFlash: drawSpellFlash,
+    drawRoom, drawMage, buildControls, updateRoom, openHint, init,
+    openMap: () => { openDialog(mapDialog); showMap(); },
+    elementLabel: id => data.game.manifest.elements.slots[id].label,
+    message: text => notices.get(text) ?? text
+  };
+})();

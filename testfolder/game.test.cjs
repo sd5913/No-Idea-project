@@ -102,6 +102,49 @@ test('草加水生成逐渐延伸的藤桥，玩家能落到桥面', () => {
   `);
 });
 
+test('雪山第一关可从雪堆边缘锁定，松开后可继续融雪', () => {
+  newGame()(`
+    const s = enter('i01');
+    player.x = s.start + 210;
+    arm('fire');
+    assert.ok(startCast());
+    assert.equal(channel.target.id, 'mound');
+    ticks(72);
+    stopCast();
+    const progress = reaction(s, 'mound', 'fire');
+    assert.ok(progress > 0 && progress < 1);
+    const drift = s.blocks(s)[0];
+    player.x = s.start + drift.x - 80;
+    assert.ok(startCast({ x: s.start + drift.x + 3, y: drift.y + 4 }));
+    assert.equal(channel.target.id, 'mound');
+    assert.equal(channel.t, progress);
+    ticks(145);
+    assert.equal(s.state.melted, true);
+    assert.deepEqual(s.blocks(s), []);
+  `);
+});
+
+test('雪堆顶部可点选，远处施法和向空地施法仍能生成地火', () => {
+  newGame()(`
+    const s = enter('i01');
+    arm('fire');
+    player.x = s.start + 205;
+    const drift = s.blocks(s)[0];
+    const top = { x: s.start + drift.x + 3, y: drift.y + 4 };
+    assert.ok(startCast(top));
+    assert.equal(channel.target.id, 'mound');
+    stopCast();
+    player.x = s.start + 83;
+    assert.ok(startCast(top));
+    assert.notEqual(channel.target.id, 'mound');
+    stopCast();
+    player.x = s.start + 221;
+    cast('fire', 84, { x: s.start + 260, y: FLOOR });
+    assert.equal(s.state.fires.size, 1);
+    assert.equal(reaction(s, 'mound', 'fire'), 0);
+  `);
+});
+
 test('水冷却岩浆形成可站立的踏石', () => {
   newGame()(`
     const s = enter('v01');

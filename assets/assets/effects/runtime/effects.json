@@ -1,0 +1,84 @@
+{
+  "sprites": {
+    "climbing-vine": {
+      "file": "climbing-vine.png",
+      "width": 168,
+      "height": 413
+    },
+    "vine-bridge": {
+      "file": "vine-bridge.png",
+      "width": 400,
+      "height": 150
+    },
+    "seedling": {
+      "file": "seedling.png",
+      "width": 238,
+      "height": 211
+    },
+    "earth-wall": {
+      "file": "earth-wall.png",
+      "width": 371,
+      "height": 357
+    },
+    "stone-wall": {
+      "file": "stone-wall.png",
+      "width": 376,
+      "height": 362
+    },
+    "flame": {
+      "file": "flame.png",
+      "width": 195,
+      "height": 408
+    },
+    "steam": {
+      "file": "steam.png",
+      "width": 201,
+      "height": 424
+    },
+    "ash": {
+      "file": "ash.png",
+      "width": 346,
+      "height": 74
+    },
+    "avalanche": {
+      "file": "avalanche.png",
+      "width": 432,
+      "height": 236
+    },
+    "blizzard": {
+      "file": "blizzard.png",
+      "width": 395,
+      "height": 79
+    },
+    "cavern-gate": {
+      "file": "cavern-gate.png",
+      "width": 440,
+      "height": 410
+    },
+    "meltwater": {
+      "file": "meltwater.png",
+      "width": 423,
+      "height": 70
+    },
+    "spell-flash": {
+      "file": "spell-flash.png",
+      "width": 401,
+      "height": 413
+    },
+    "snow-debris": {
+      "file": "snow-debris.png",
+      "width": 417,
+      "height": 206
+    },
+    "rope": {
+      "file": "rope.png",
+      "width": 45,
+      "height": 399
+    },
+    "crossbeam": {
+      "file": "crossbeam.png",
+      "width": 423,
+      "height": 66
+    }
+  }
+}

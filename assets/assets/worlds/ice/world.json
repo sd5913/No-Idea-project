@@ -563,7 +563,7 @@
       "demoOffsetX": 13353,
       "width": 841,
       "height": 528,
-      "designCue": "Grow a climbing vine at the foot of the ice shelf.",
+      "designCue": "Grow a vine at the foot of the ice wall with Grass, then hold W to climb.",
       "spawn": {
         "x": 83,
         "y": 425
@@ -584,9 +584,9 @@
           },
           {
             "x": 425,
-            "y": 249,
+            "y": 105,
             "width": 218,
-            "height": 339
+            "height": 483
           },
           {
             "x": 643,
@@ -613,9 +613,9 @@
             "asset": "climbing-vine",
             "bounds": {
               "x": 390,
-              "y": 230,
+              "y": 86,
               "width": 52,
-              "height": 197
+              "height": 341
             }
           }
         }
@@ -642,7 +642,7 @@
       "vine": {
         "x": 416,
         "base": 426,
-        "top": 244,
+        "top": 100,
         "target": "wall-root"
       },
       "background": "glacial-cavern"
@@ -841,7 +841,7 @@
         425,
         26
       ],
-      "background": "alpine-ridge"
+      "background": "frozen-terraces"
     },
     {
       "id": "i14",
@@ -914,7 +914,7 @@
         "initial-objects": "maps/i14/initial-objects.png",
         "map": "maps/i14/map.png"
       },
-      "background": "alpine-ridge",
+      "background": "frozen-terraces",
       "avalanche": {
         "warningX": 250,
         "triggerX": 380,
@@ -1014,7 +1014,7 @@
         "map": "maps/i15/map.png"
       },
       "transition": "volcano",
-      "background": "alpine-ridge"
+      "background": "frozen-terraces"
     }
   ]
 }

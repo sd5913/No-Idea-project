@@ -8,6 +8,8 @@
 
 ### 开始试玩
 
+在仓库根目录运行 `node scripts/build-pages.mjs`，然后打开 [_site/index.html](_site/index.html) 试玩美术版。该版本支持离线运行，移动时使用 A/D，靠近藤蔓时使用 W/S 攀爬，按 1–4 选择元素。
+
 在浏览器中直接打开 [Elemental_Journey_Integrated.html](Elemental_Journey_Integrated.html)。整合版将页面、样式和游戏代码放在同一个 HTML 文件中，可离线运行，无需安装依赖或构建。从「荆棘小径」开始向右探索，取得丛林和雪山宝物后可分别进入下一个世界。拾取火山宝物后会显示本次游玩的通关数和宝物数。
 
 | 操作 | 按键 |
@@ -66,6 +68,8 @@
 **Elemental Journey** is a browser-based side-scrolling puzzle game. You play an elemental mage who uses fire, water, earth, and grass to reshape the path and collect a treasure from each world. The integrated demo has 30 rooms across the Jungle (10), Ice (11), and Volcano (9) worlds, played in that order.
 
 ### Play the demo
+
+To play the art-integrated edition, run `node scripts/build-pages.mjs` from the repository root and open [_site/index.html](_site/index.html). You can play offline, move with A/D, climb vines with W/S, and select an element with 1–4.
 
 Open [Elemental_Journey_Integrated.html](Elemental_Journey_Integrated.html) in a browser. The integrated demo bundles its interface, styles, and JavaScript in a single file and runs offline without installation or a build. Start at the bramble path and head right. Collect the Jungle and Ice treasures to continue into the next worlds. Collecting the Volcano treasure opens the results screen.
 

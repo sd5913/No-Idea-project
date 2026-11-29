@@ -3,10 +3,12 @@
 ## GitHub Pages
 
 1. 在仓库 **Settings → Pages → Build and deployment** 中将 Source 设为 **GitHub Actions**。
-2. 通过 PR 将代码合入 `main`。工作流先运行测试，再把整合版发布成 `index.html`，并检查线上游戏与 `stats.html` 可以下载。也可从 Actions 手动运行 `Game tests and Pages`，分支选 `main`。
+2. 通过 PR 将代码合入 `main`。工作流先运行测试，再构建并发布美术版到 `index.html`，并检查线上游戏与 `stats.html` 可以下载。也可从 Actions 手动运行 `Game tests and Pages`，分支选 `main`。
 3. 首次部署成功后，打开 [GitHub Pages 试玩入口](https://sd5913.github.io/No-Idea-project/) 并检查地图。也可以从本次工作流的 `github-pages` 环境打开站点。
 
 本地打包使用 `node scripts/build-pages.mjs`，产物位于 `_site/`。发布回滚通过新的 PR 恢复上一稳定版本的相关改动，再从 `main` 运行工作流。
+
+网页版界面和渲染代码位于 `web-game/`，玩法运行自 `Elemental_Journey_Integrated.html`。构建从 `assets/assets/catalog.json` 解析资源路径，将关卡与 UI 数据写入页面并复制运行所需的纹理。离线分发时保留整个 `_site/` 的目录结构。
 
 ## 启用试玩统计
 

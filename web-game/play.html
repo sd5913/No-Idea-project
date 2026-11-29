@@ -1,0 +1,89 @@
+<section id="home" aria-label="Elemental Journey">
+  <div class="home-menu">
+    <h1><img id="wordmark" alt="Elemental Journey"></h1>
+    <img id="element-strip" alt="">
+    <div class="home-actions">
+      <button class="home-button" id="start" type="button">Start</button>
+      <button class="home-button" id="home-guide" type="button">Game Guide</button>
+    </div>
+  </div>
+</section>
+
+<main id="play" hidden>
+  <section id="view" aria-label="Game scene">
+    <canvas id="game" tabindex="0" aria-label="Move with A and D. Jump with Space. Hold E to cast."></canvas>
+    <div class="room-heading">
+      <img id="world-icon" alt="">
+      <div class="room-labels">
+        <span id="scene-region"></span>
+        <h1 id="scene-title"></h1>
+      </div>
+      <span id="scene-number" aria-label="Room number"></span>
+    </div>
+    <nav class="hud-tools" aria-label="Game commands">
+      <button id="map-open" type="button">Map <kbd>M</kbd></button>
+      <button id="retry" type="button">Retry <kbd>R</kbd></button>
+      <button id="hint-open" type="button">Hint <kbd>H</kbd></button>
+      <button id="guide-open" type="button">Guide</button>
+      <button id="fullscreen" type="button" hidden>Fullscreen</button>
+    </nav>
+    <div id="timing" class="timing" hidden><span id="timing-text"></span><span class="timing-bar"><i></i></span></div>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </section>
+  <footer class="game-controls">
+    <p class="keyboard-controls"><kbd>A</kbd> <kbd>D</kbd> Move<br><kbd>W</kbd> <kbd>S</kbd> Climb <span>·</span> <kbd>Space</kbd> Jump<br><kbd>E</kbd> Hold to cast</p>
+    <div id="elements" aria-label="Spell elements"></div>
+    <div class="touch-controls" aria-label="Touch controls">
+      <div>
+        <button type="button" data-hold="a" aria-label="Move left">◀</button>
+        <button type="button" data-hold="d" aria-label="Move right">▶</button>
+      </div>
+      <div>
+        <button type="button" data-hold="s" aria-label="Climb down">▼</button>
+        <button type="button" data-hold="w">Jump / Climb</button>
+        <button id="touch-cast" type="button">Cast</button>
+      </div>
+    </div>
+  </footer>
+  <details id="playtest-settings" hidden>
+    <summary>Playtest analytics</summary>
+    <label><input id="playtest-consent" type="checkbox"> Share this session’s playtest events</label>
+    <a href="stats.html">View results</a>
+  </details>
+</main>
+
+<dialog id="map" aria-labelledby="map-title">
+  <header>
+    <h2 id="map-title">World Map</h2>
+    <form method="dialog"><button type="submit" aria-label="Close map">×</button></form>
+  </header>
+  <button id="map-back" type="button" hidden>All worlds</button>
+  <div id="map-levels"></div>
+</dialog>
+
+<dialog id="guide" aria-labelledby="guide-title">
+  <header>
+    <h2 id="guide-title">Game Guide</h2>
+    <form method="dialog"><button type="submit" aria-label="Close guide">×</button></form>
+  </header>
+  <div id="guide-copy"></div>
+</dialog>
+
+<dialog id="hint" aria-labelledby="hint-title">
+  <header>
+    <h2 id="hint-title">Room Hint</h2>
+    <form method="dialog"><button type="submit" aria-label="Close hint">×</button></form>
+  </header>
+  <h3 id="hint-subtitle"></h3>
+  <p id="hint-copy"></p>
+</dialog>
+
+<dialog id="win" aria-labelledby="win-title">
+  <img id="win-gem" alt="">
+  <h2 id="win-title">Volcano Treasure Found</h2>
+  <p id="win-count"></p>
+  <div class="win-actions">
+    <button id="win-replay" type="button">Play again</button>
+    <button id="win-map" type="button">World Map</button>
+  </div>
+</dialog>

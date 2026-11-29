@@ -1,9 +1,107 @@
 const { join } = require('node:path');
 const { readFileSync } = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
 
 const gameUrl = pathToFileURL(join(__dirname, '../Elemental_Journey_Integrated.html')).href;
+
+test('美术版镜头贴齐世界边界，抬高后的崖壁可以沿藤蔓翻过', async ({ browser }) => {
+  execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs')]);
+  const page = await browser.newPage();
+  try {
+    await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
+    await page.locator('#start').click();
+
+    for (const id of ['j03', 'i08']) {
+      const wallTop = await page.evaluate(room => {
+        selectLevel(levels.find(level => level.id === room).index);
+        const [x, y] = stage().ground[1];
+        player.x = stage().start + x - HALF;
+        return y;
+      }, id);
+      expect(wallTop).toBeLessThan(110);
+      await page.keyboard.press('4');
+      await page.keyboard.down('e');
+      await page.waitForFunction(() => [...stage().state.plants.values()].some(plant => plant.kind === 'vine'));
+      await page.keyboard.up('e');
+      await page.keyboard.down('w');
+      await page.waitForFunction(y => player.y <= y + 1, wallTop);
+      await page.keyboard.down('d');
+      await page.waitForFunction(() => player.x >= stage().start + stage().ground[1][0] + 30);
+      await page.keyboard.up('d');
+      await page.keyboard.up('w');
+    }
+
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const [from, to] of [['j10', 'i01'], ['i15', 'v01']]) {
+        await page.evaluate(id => {
+          selectLevel(levels.find(level => level.id === id).index);
+          player.x = stage().end - 50;
+        }, from);
+        await page.waitForFunction(() => camera + VIEW_W === stage().end);
+        await page.evaluate(() => {
+          treasures.add(stage().world);
+          player.x = stage().end - 1;
+        });
+        await page.keyboard.down('d');
+        await page.waitForFunction(id => stage().id === id && camera === stage().start, to);
+        await page.keyboard.up('d');
+      }
+      await page.evaluate(() => {
+        selectLevel(levels.length - 1);
+        player.x = stage().end - 100;
+      });
+      await page.waitForFunction(() => camera + VIEW_W === stage().end);
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test('美术版离线启动，加载三世界关卡并保留机关反应', async ({ browser }) => {
+  execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs')]);
+  const page = await browser.newPage();
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('requestfailed', request => errors.push(request.url()));
+    await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
+    await page.getByRole('button', { name: 'Game Guide', exact: true }).click();
+    await expect(page.getByText('The Story')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(page.locator('#scene-title')).toHaveText('Bramble Path');
+    await page.keyboard.press('4');
+    await page.keyboard.press('1');
+    await page.keyboard.press('q');
+    await expect(page.locator('[data-element="fire"]')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.keyboard.down('d');
+    await page.waitForFunction(() => player.x >= 198);
+    await page.keyboard.up('d');
+    await page.keyboard.down('e');
+    await page.waitForFunction(() => stage().state.burned.has('thicket'));
+    await page.keyboard.up('e');
+
+    for (const [world, id, title] of [
+      ['ice', 'i05', 'Icebound Cave Gate'],
+      ['volcano', 'v01', 'Lava Stepping Stones'],
+    ]) {
+      await page.keyboard.press('m');
+      const map = page.locator('#map');
+      await expect(map.locator('[data-world]')).toHaveCount(3);
+      await map.locator(`[data-world="${world}"]`).click();
+      await map.locator(`[data-level="${id}"]`).click();
+      await expect(page.locator('#scene-title')).toHaveText(title);
+      await expect(page.locator('#view')).toHaveAttribute('data-room', id);
+    }
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+  }
+});
 
 test.beforeEach(async ({ page }) => {
   await page.goto(gameUrl);

@@ -15,6 +15,10 @@
       "manifest": "game-ui.json", "preview": "index.html", "guide": "README.md", "levels": "levels.json"
     },
     {
+      "id": "effects", "group": "effects", "directory": "effects/runtime",
+      "manifest": "effects.json", "guide": "README.md"
+    },
+    {
       "id": "jungle", "group": "worlds", "directory": "worlds/jungle",
       "manifest": "jungle-assets.json", "preview": "index.html", "guide": "INTEGRATION.txt",
       "world": "world.json", "overview": "jungle-overview.png", "continuousMap": "jungle-map.png"

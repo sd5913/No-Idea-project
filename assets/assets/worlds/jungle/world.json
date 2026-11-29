@@ -320,7 +320,7 @@
         "markerX": 791,
         "next": "j04"
       },
-      "designCue": "Raised ground and climbable wall targets.",
+      "designCue": "Cast Grass at the cliff and hold W to climb the growing vine.",
       "collision": {
         "ground": [
           {
@@ -332,9 +332,9 @@
           },
           {
             "x": 345,
-            "y": 263,
+            "y": 103,
             "width": 288,
-            "height": 325,
+            "height": 485,
             "wall": true
           },
           {
@@ -355,20 +355,20 @@
           "id": "cliff-345--1",
           "x": 334,
           "base": 425,
-          "top": 258
+          "top": 98
         },
         {
           "id": "cliff-633-1",
           "x": 644,
           "base": 425,
-          "top": 258
+          "top": 98
         }
       ],
       "scenery": [
         {
           "asset": "moss-arch",
           "x": 542,
-          "y": 263,
+          "y": 103,
           "height": 90,
           "opacity": 0.75
         },
@@ -415,7 +415,7 @@
         {
           "asset": "fern",
           "x": 383,
-          "y": 266,
+          "y": 106,
           "height": 13,
           "flip": false,
           "opacity": 0.86
@@ -423,7 +423,7 @@
         {
           "asset": "meadow-grass",
           "x": 459,
-          "y": 266,
+          "y": 106,
           "height": 11,
           "flip": false,
           "opacity": 0.9266666666666666
@@ -431,7 +431,7 @@
         {
           "asset": "meadow-grass",
           "x": 521,
-          "y": 266,
+          "y": 106,
           "height": 25,
           "flip": false,
           "opacity": 0.7933333333333333
@@ -439,7 +439,7 @@
         {
           "asset": "meadow-grass",
           "x": 590,
-          "y": 266,
+          "y": 106,
           "height": 14,
           "flip": true,
           "opacity": 0.8266666666666667
@@ -477,7 +477,7 @@
         },
         {
           "x": 345,
-          "y": 263,
+          "y": 103,
           "variant": 0
         },
         {
