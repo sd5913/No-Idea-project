@@ -8,6 +8,7 @@
 | 11 月 12 日 | [当时的玩家说明](https://github.com/sd5913/No-Idea-project/commit/cd9d103) | 确认当周实际整合的范围及评审记录 |
 | 11 月 19 日 | 待团队确认该周的试玩和反馈记录 | 把能够追溯到的真实反馈连到具体 Issue 或改动 |
 | 11 月 26 日 | [三世界整合版](https://github.com/sd5913/No-Idea-project/commit/8e45a8d) · [初版自动化测试](https://github.com/sd5913/No-Idea-project/commit/8ec053b)。发布候选在本地通过 17 项测试，包括起点解谜、触控长按和统计同意。Worker 与 D1 用模拟会话验证 | 提交并运行发布工作流。用真机和真实试玩者复测，记录实际反馈、负责人和对应 PR |
+| 11 月 30 日 | 一位同学使用 MacBook Pro 对 GitHub Pages 正式网页版进行约 5 分钟的现场试玩，口头反馈涉及冰雪世界第 4、5、8 关（Icebound Cave Gate、Icicle Blockade、Steam Shaft），共三条。已整理 7 张证据图片，含标注的设计提案。 [试玩反馈记录 01](playtest/playtest-01.md) | 玩法修改与复测待开展。修改时按需同步资产数据及美术资源，完成技术验证和玩家复测后更新问题状态 |
 | 12 月 3 日 | 待最终导师评审 | 带可玩的版本、测试结果和真人试玩证据。评审后记录反馈、负责人和截止前的改动 |
 
 ## 试玩记录格式
