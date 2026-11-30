@@ -679,7 +679,7 @@
       "demoOffsetX": 14194,
       "width": 859,
       "height": 528,
-      "designCue": "Heat the well with fire, then add water. Ride the steam to the upper shelf.",
+      "designCue": "Heat the well with Fire, then hold Water at the well to raise steam. Ride it up the shaft and walk right across the snow.",
       "spawn": {
         "x": 83,
         "y": 425
@@ -688,7 +688,8 @@
         "x": 859,
         "markerX": 790,
         "next": "i12",
-        "requiresTreasure": false
+        "requiresTreasure": false,
+        "surfaceJoin": true
       },
       "collision": {
         "ground": [
@@ -700,15 +701,18 @@
           },
           {
             "x": 465,
-            "y": 262,
-            "width": 202,
-            "height": 326
-          },
+            "y": 176,
+            "width": 394,
+            "height": 412,
+            "solid": true
+          }
+        ],
+        "solids": [
           {
-            "x": 667,
-            "y": 425,
-            "width": 192,
-            "height": 163
+            "x": 200,
+            "y": 176,
+            "width": 150,
+            "height": 159
           }
         ]
       },
@@ -735,19 +739,19 @@
           ],
           "activatedLift": {
             "id": "steam-well",
-            "x": 416,
+            "x": 407.5,
             "y": 425,
-            "top": 222,
+            "top": 136,
             "width": 100,
             "until": 9
           },
           "activeEffect": {
             "asset": "i10-steam-well-steam",
             "bounds": {
-              "x": 364,
-              "y": 190,
-              "width": 110,
-              "height": 249
+              "x": 357.5,
+              "y": 136,
+              "width": 100,
+              "height": 289
             }
           }
         }

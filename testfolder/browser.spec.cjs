@@ -337,6 +337,174 @@ test.describe('正式版冰锥施法', () => {
   });
 });
 
+test.describe('正式版蒸汽井道', () => {
+  test.beforeAll(() => {
+    execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs')]);
+  });
+
+  async function openIceRoom(page, id) {
+    await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
+    await page.locator('#start').click();
+    await page.locator('#map-open').click();
+    const map = page.locator('#map');
+    await map.locator('[data-world="ice"]').click();
+    await map.locator(`[data-level="${id}"]`).click();
+    await expect(page.locator('#view')).toHaveAttribute('data-room', id);
+  }
+
+  test('键盘从 i08 攀藤入井，乘蒸汽上平雪地后走入 i12 并折返', async ({ browser }) => {
+    const page = await browser.newPage();
+    try {
+      await page.addInitScript(() => {
+        const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+          if (this.canvas.id === 'game' && image.src?.endsWith('/effects/steam.webp')) window.lastSteamDraw = args;
+          return drawImage.call(this, image, ...args);
+        };
+      });
+      await openIceRoom(page, 'i08');
+      await page.evaluate(() => {
+        const drawRoom = webEdition.drawRoom;
+        window.drawnSnow = {};
+        webEdition.drawRoom = (ctx, scene, offsetY) => {
+          if (scene.surfaceJoin) {
+            const floor = scene.index === scene.surfaceJoin.leftIndex ? scene.surfaceJoin.leftY : scene.surfaceJoin.rightY;
+            window.drawnSnow[scene.id] = floor + ctx.getTransform().f / dpr;
+          }
+          return drawRoom(ctx, scene, offsetY);
+        };
+      });
+      await expect(page.locator('#scene-title')).toHaveText('Vine Climb');
+      await page.keyboard.down('d');
+      await page.waitForFunction(() => player.x - stage().start >= 395);
+      await page.keyboard.up('d');
+      await page.keyboard.press('4');
+      await page.keyboard.down('e');
+      await page.waitForFunction(() => stage().state.grown);
+      await page.keyboard.up('e');
+      await page.keyboard.down('w');
+      await page.waitForFunction(() => player.y <= 105);
+      await page.keyboard.down('d');
+      await page.waitForFunction(() => stage().id === 'i10');
+      await page.keyboard.up('w');
+      await page.waitForFunction(() => player.x - stage().start >= 395 && player.grounded);
+      await page.keyboard.up('d');
+      await page.keyboard.press('1');
+      await page.keyboard.down('e');
+      await page.waitForFunction(() => stage().state.heated);
+      await page.keyboard.up('e');
+      await page.keyboard.press('2');
+      await page.keyboard.down('e');
+      await page.waitForFunction(() => stage().state.lifts.has('steam-well'));
+      await page.keyboard.up('e');
+      await page.waitForFunction(() => player.y <= 136 && window.lastSteamDraw);
+      expect(await page.evaluate(() => window.lastSteamDraw)).toEqual([357.5, 136, 100, 289]);
+      expect(await page.evaluate(() => [
+        VIEW_W, VIEW_H, player.x >= camera && player.x <= camera + VIEW_W && player.y - BODY >= 0
+      ])).toEqual([1120, 528, true]);
+
+      await page.keyboard.down('d');
+      await page.waitForFunction(() => player.y === 176 && player.grounded);
+      await page.waitForFunction(() => player.x - stage().start >= 775 && stage().id === 'i10');
+      expect(await page.evaluate(() => Math.abs(window.drawnSnow.i10 - window.drawnSnow.i12))).toBeLessThan(.01);
+      await page.waitForFunction(() => stage().id === 'i12' && player.x - stage().start >= 92);
+      await page.keyboard.up('d');
+      await expect(page.locator('#scene-title')).toHaveText('Tundra Vine Bridge');
+      expect(await page.evaluate(() => [player.y, player.grounded, checkpointDelay, cleared.has(stage().index - 1)])).toEqual([425, true, 0, true]);
+      await page.keyboard.down('a');
+      await page.waitForFunction(() => stage().id === 'i10');
+      await page.keyboard.up('a');
+      await expect(page.locator('#scene-title')).toHaveText('Steam Shaft');
+      expect(await page.evaluate(() => [player.y, player.grounded, !!stage().state.heated])).toEqual([176, true, true]);
+      expect(await page.evaluate(() => Math.abs(window.drawnSnow.i10 - window.drawnSnow.i12))).toBeLessThan(.01);
+
+      await page.waitForFunction(() => player.vx === 0);
+      const ground = await page.evaluate(() => {
+        const box = canvas.getBoundingClientRect();
+        return {
+          x: box.left + (player.x - 24 - camera) * box.width / VIEW_W,
+          y: box.top + (176 - 8 + surfaceViewOffset(levelIndex)) * box.height / VIEW_H
+        };
+      });
+      await page.keyboard.press('1');
+      await page.mouse.move(ground.x, ground.y);
+      await page.mouse.down();
+      expect(await page.evaluate(() => channel?.target.id)).toBe('terrain-fire');
+      await page.mouse.up();
+    } finally {
+      await page.close();
+    }
+  });
+
+  test('窄屏触控升井、平雪地往返与重试均可操作', async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const touch = await page.context().newCDPSession(page);
+    let touching = false;
+    const release = async () => {
+      if (!touching) return;
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      touching = false;
+    };
+    const hold = async target => {
+      await expect(target).toBeVisible();
+      const { x, y, width, height } = await target.boundingBox();
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }]
+      });
+      touching = true;
+    };
+    const inView = () => page.evaluate(() => {
+      const s = stage();
+      return VIEW_W === 620 && VIEW_H === 528 && s.start + 350 >= camera &&
+        s.start + 520 <= camera + VIEW_W && player.x - HALF >= camera && player.x + HALF <= camera + VIEW_W &&
+        player.y - BODY >= 0 && player.y <= VIEW_H;
+    });
+    try {
+      await openIceRoom(page, 'i10');
+      const moveRight = page.getByRole('button', { name: 'Move right', exact: true });
+      const moveLeft = page.getByRole('button', { name: 'Move left', exact: true });
+      const cast = page.locator('#touch-cast');
+      await hold(moveRight);
+      await page.waitForFunction(() => player.x - stage().start >= 395);
+      await release();
+      await page.locator('[data-element="fire"]').tap();
+      await hold(cast);
+      await page.waitForFunction(() => stage().state.heated);
+      await release();
+      await page.locator('[data-element="water"]').tap();
+      await hold(cast);
+      await page.waitForFunction(() => stage().state.lifts.has('steam-well'));
+      await release();
+      await page.waitForFunction(() => player.y < 305 && player.y > 176);
+      expect(await inView()).toBe(true);
+      await page.waitForFunction(() => player.y === 136);
+      expect(await inView()).toBe(true);
+
+      await hold(moveRight);
+      await page.waitForFunction(() => player.x - stage().start >= 492);
+      await release();
+      await page.waitForFunction(() => player.y === 176 && player.grounded);
+      expect(await inView()).toBe(true);
+      await hold(moveRight);
+      await page.waitForFunction(() => stage().id === 'i12' && player.x - stage().start > 86);
+      await release();
+      expect(await page.evaluate(() => [player.y, player.grounded, checkpointDelay])).toEqual([425, true, 0]);
+      await hold(moveLeft);
+      await page.waitForFunction(() => stage().id === 'i10');
+      await release();
+      expect(await page.evaluate(() => [player.y, player.grounded, checkpointDelay])).toEqual([176, true, 0]);
+      await page.locator('#retry').tap();
+      expect(await page.evaluate(() => [
+        player.x - stage().start, player.y, !!stage().state.heated, stage().state.lifts.size
+      ])).toEqual([83, 425, false, 0]);
+    } finally {
+      await release();
+      await touch.detach();
+      await page.close();
+    }
+  });
+});
+
 test.beforeEach(async ({ page }) => {
   await page.goto(gameUrl);
   await expect(page.locator('#scene-title')).toHaveText('荆棘小径');

@@ -228,7 +228,7 @@
     }
   }
 
-  function drawRoom(ctx, scene) {
+  function drawRoom(ctx, scene, offsetY) {
     const background = roomImages.get(scene.id);
     const backdropReady = available(background);
     // Both rooms must round their shared edge to the same canvas pixel.
@@ -237,10 +237,21 @@
     const right = Math.round(origin + scene.width * scale);
     const x = (left - origin) / scale;
     const width = (right - left) / scale;
-    if (backdropReady) ctx.drawImage(background, x, 0, width, VIEW_H);
-    else {
+    if (backdropReady) {
+      if (offsetY > 0) ctx.drawImage(background, 0, 0, background.naturalWidth, 1, x, -offsetY, width, offsetY);
+      ctx.drawImage(background, x, 0, width, VIEW_H);
+      if (offsetY < 0) {
+        // The projected room ends above the viewport edge. Fade its last rows into snow mist.
+        const mistTop = VIEW_H - Math.min(64, -offsetY);
+        const mist = ctx.createLinearGradient(0, mistTop, 0, VIEW_H);
+        mist.addColorStop(0, '#56697c00');
+        mist.addColorStop(1, '#56697c');
+        ctx.fillStyle = mist;
+        ctx.fillRect(x, mistTop, width, VIEW_H - mistTop - offsetY);
+      }
+    } else {
       ctx.fillStyle = palettes[scene.chapter].sky[0];
-      ctx.fillRect(x, 0, width, VIEW_H);
+      ctx.fillRect(x, -Math.max(0, offsetY), width, VIEW_H + Math.abs(offsetY));
     }
     const pack = worldId(scene);
     const room = roomData.get(scene.id);
@@ -266,10 +277,14 @@
         return drawn;
       },
       drawSteam(column) {
-        const drift = reducedMotion ? 0 : Math.sin(renderTime * 8 + column.x) * 4;
+        const fitWell = scene.id === 'i10' && column.id === 'steam-well';
         const height = column.y - column.top;
+        const opacity = Math.min(.93, (column.until - scene.time) * 1.5);
+        if (fitWell) return drawEffect(ctx, 'steam',
+          column.x - column.width / 2, column.top, column.width, height, opacity);
+        const drift = reducedMotion ? 0 : Math.sin(renderTime * 8 + column.x) * 4;
         return drawEffect(ctx, 'steam', column.x - column.width * .5 + drift,
-          column.top - 11, column.width, height + 12, Math.min(.93, (column.until - scene.time) * 1.5));
+          column.top - 11, column.width, height + 12, opacity);
       },
       drawJet(f) {
         const stone = scene.state.surfaces.get(f.id);
@@ -659,7 +674,11 @@
     worldEnd: scene => worldStarts.get(worldId(scene)) + data[worldId(scene)].world.width,
     applyGeometry(scene) {
       const room = roomData.get(scene.id);
-      scene.ground = room.collision.ground.map(({ x, y, width }) => [x, y, width]);
+      scene.ground = room.collision.ground.map(({ x, y, width, solid }) => solid ? [x, y, width, solid] : [x, y, width]);
+      if (room.collision.solids) {
+        scene.solidBlocks = room.collision.solids.map(({ x, y, width: w, height: h }) => ({ x, y, w, h }));
+      }
+      if (room.exit.surfaceJoin) scene.surfaceExit = room.exit.next;
       if (scene.vine && room.vine) scene.vine = { ...scene.vine, ...room.vine };
       if (scene.id === 'i06') {
         const object = room.objects.find(item => item.id === 'icicles');
@@ -667,6 +686,9 @@
         const { bounds } = room.placements.find(item => item.owner === object.id);
         feature.autoRange = object.autoRange;
         feature.icicleShape = { ...object.pointerShape, bounds };
+      }
+      if (scene.id === 'i10') {
+        scene.wellLift = room.objects.find(item => item.id === 'steam-well').activatedLift;
       }
     },
     drawDarkGate,

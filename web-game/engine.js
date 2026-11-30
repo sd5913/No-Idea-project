@@ -370,15 +370,17 @@ const iceLevels = [
   {
     id: 'i10', original: 10, chapter: 'cave', width: 859,
     title: '蒸汽升井',
-    hint: '在井口先用火加热，再用水产生蒸汽。乘气流升到高台，向右回到地面。',
+    hint: '先用火加热井口，再用水产生蒸汽。乘蒸汽升出竖井，向右走过雪地。',
     ground: [[0, 425, 465], [465, 262, 202], [667, 425, 192]],
+    wellLift: { x: 416, y: 425, top: 222, width: 100, until: 9 },
     features: [
       feature('well', 'heat-well', 416, 411, '冰井', ['fire'], s => {
         s.state.heated = true;
         say('井口开始发热。');
       }, { duration: .82, available: s => !s.state.heated }),
       feature('wellWater', 'steam-well', 416, 411, '加热的井口', ['water'], (s, f) => {
-        lift(s, { ...f, y: 420 }, 222, 9, 100);
+        const { x, y, top, until: seconds, width } = s.wellLift;
+        lift(s, { ...f, x, y: y - 5 }, top, seconds, width);
         s.state.steam = true;
         say('热气从井口升了起来。');
       }, { available: s => s.state.heated && !isLiftOn(s, 'steam-well') })
@@ -609,6 +611,14 @@ for (const [index, s] of levels.entries()) {
   webEdition?.applyGeometry(s);
   resetLevel(s);
 }
+for (const left of levels) {
+  const right = levels[left.index + 1];
+  if (!left.surfaceExit || right?.id !== left.surfaceExit) continue;
+  const leftGround = left.ground.find(([x, , width]) => x + width === left.width);
+  const rightGround = right.ground.find(([x]) => x === 0);
+  if (!leftGround || !rightGround) continue;
+  left.surfaceJoin = right.surfaceJoin = { x: left.end, leftIndex: left.index, leftY: leftGround[1], rightY: rightGround[1] };
+}
 const darkLevel = levels.find(s => s.darkGate);
 
 function resetLevel(s) {
@@ -706,6 +716,12 @@ function setCurrent(index) {
   gateFeedback = -10;
   notice = null;
   stopCast();
+}
+
+function crossRoom(index) {
+  player.y += surfaceOffset(stage(), levels[index]);
+  setCurrent(index);
+  reportPlaytest('level_enter', stage());
 }
 
 function placePlayer(index) {
@@ -1133,22 +1149,42 @@ function movingSurfaces(s, dt) {
   }
 }
 
+function surfaceOffset(from, to) {
+  const join = from.surfaceJoin;
+  if (!join || to.surfaceJoin !== join || from === to) return 0;
+  const height = join.rightY - join.leftY;
+  return from.index === join.leftIndex ? height : -height;
+}
+
+function surfaceViewOffset(index) {
+  const join = stage().surfaceJoin;
+  if (!join) return 0;
+  // Ease the shared snow line over the last 144 pixels before and first 80 pixels after the join.
+  const progress = ease(clamp((player.x - join.x + 144) / 224, 0, 1));
+  return (join.rightY - join.leftY) * (index <= join.leftIndex ? progress : progress - 1);
+}
+
 function collisionSurfaces(s) {
   const solids = [];
   for (let n = Math.max(0, levelIndex - 1); n <= Math.min(levels.length - 1, levelIndex + 1); n++) {
     const region = levels[n];
     const offset = region.start - s.start;
-    for (const [x, y, w] of region.ground)
-      solids.push({ x: x + offset, y, w, h: VIEW_H + 60 - y, wall: true });
+    const dy = surfaceOffset(region, s);
+    for (const [x, y, w, solid] of region.ground) {
+      const top = y + dy;
+      solids.push({ x: x + offset, y: top, w, h: VIEW_H + 60 - top, wall: true, solid });
+    }
+    for (const item of region.solidBlocks ?? [])
+      solids.push({ ...item, x: item.x + offset, y: item.y + dy, wall: true, solid: true });
     for (const item of region.blocks?.(region) || [])
-      solids.push({ ...item, x: item.x + offset, wall: true });
+      solids.push({ ...item, x: item.x + offset, y: item.y + dy, wall: true });
     for (const item of region.state.surfaces.values()) {
       const shape = item.kind === 'earthWall' ? earthWallShape(region, item) : item;
       const plant = item.kind === 'vineBridge' ? region.state.plants.get(item.id) : null;
       const progress = plant ? growthProgress(region, plant) : 1;
       if (progress * shape.w < 2) continue;
       const start = shape.x + offset;
-      solids.push({ ...shape, x: start + (plant?.fromRight ? shape.w * (1 - progress) : 0),
+      solids.push({ ...shape, x: start + (plant?.fromRight ? shape.w * (1 - progress) : 0), y: shape.y + dy,
         w: shape.w * progress, curveX: start, curveW: shape.w, id: `${region.id}:${item.id}`,
         loose: isLooseEarth(item) ? { region, id: item.id } : undefined });
     }
@@ -1230,7 +1266,7 @@ function advance(dt) {
   let x = local + (player.vx + wind) * dt;
   if (s.id === 'i03' && wind && axis === 0) x = Math.max(0, x);
   for (const block of solids) {
-    if (!block.wall || player.y <= block.y + 5 || player.y - BODY >= block.y + block.h) continue;
+    if (!block.wall || player.y <= block.y + (block.solid ? 0 : 5) || player.y - BODY >= block.y + block.h) continue;
     if (local + HALF <= block.x + 4 && x + HALF > block.x) {
       x = Math.min(x, block.x - HALF);
       player.vx = Math.min(player.vx, 0);
@@ -1267,6 +1303,7 @@ function advance(dt) {
   const jumping = !halted && player.jumpBuffer > 0 && (player.coyote > 0 || player.climbing || liftTop) && !(up && vine);
   const beforeY = player.y;
   const wasGrounded = player.grounded;
+  let riding = false;
   player.grounded = false;
   player.support = '';
 
@@ -1283,7 +1320,7 @@ function advance(dt) {
       player.coyote = 0;
       player.jumpBuffer = 0;
     }
-    const riding = column && !player.liftLock;
+    riding = column && !player.liftLock;
     if (riding) {
       player.vy = approach(player.vy, -305, dt * 1970);
       player.y = Math.max(column.top, player.y + player.vy * dt);
@@ -1292,11 +1329,24 @@ function advance(dt) {
       player.vy = Math.min(725, player.vy + GRAVITY * dt);
       player.y += player.vy * dt;
     }
+  }
 
+  if (player.y < beforeY) {
+    for (const item of solids) {
+      if (!item.solid || !across(x, item, HALF)) continue;
+      const bottom = item.y + item.h;
+      if (beforeY - BODY >= bottom && player.y - BODY < bottom) {
+        player.y = bottom + BODY;
+        player.vy = 0;
+      }
+    }
+  }
+
+  if (!player.climbing) {
     let landing = null;
     let top = Infinity;
     for (const item of solids) {
-      if (!across(x, item)) continue;
+      if (!across(x, item, item.solid ? HALF : HALF - 3)) continue;
       const y = platformY(item, x);
       const crossed = player.vy >= 0 && beforeY <= y + 3 && player.y >= y;
       const walkingUp = wasGrounded && !jumping && !riding && beforeY >= y && beforeY - y <= 10;
@@ -1339,12 +1389,10 @@ function advance(dt) {
   if (player.x >= s.end && levelIndex < levels.length - 1) {
     cleared.add(levelIndex);
     reportPlaytest('level_clear', s);
-    setCurrent(levelIndex + 1);
-    reportPlaytest('level_enter', stage());
+    crossRoom(levelIndex + 1);
     if (s.transition) beginTravel(s.transition);
   } else if (player.x < s.start && levelIndex > 0) {
-    setCurrent(levelIndex - 1);
-    reportPlaytest('level_enter', stage());
+    crossRoom(levelIndex - 1);
   }
 }
 
@@ -1968,6 +2016,11 @@ function streamArt(column, s) {
   const height = y - top + 32;
   const mid = top + height * .55;
   ctx.save();
+  if (s.id === 'i10' && column.id === 'steam-well') {
+    ctx.beginPath();
+    ctx.rect(x - width / 2, top, width, y - top);
+    ctx.clip();
+  }
   const haze = ctx.createLinearGradient(x - width * .52, 0, x + width * .52, 0);
   haze.addColorStop(0, '#c7f8f500');
   haze.addColorStop(.25, '#c7f8f53b');
@@ -2385,11 +2438,11 @@ function darkGateArt(s) {
   ctx.stroke();
 }
 
-function levelArt(s) {
+function levelArt(s, offsetY) {
   const palette = palettes[s.chapter];
   ctx.save();
-  ctx.translate(s.start, 0);
-  const art = webEdition?.drawRoom(ctx, s);
+  ctx.translate(s.start, offsetY);
+  const art = webEdition?.drawRoom(ctx, s, offsetY);
   if (!art?.backdropReady) {
     setPieces(s);
     pit(s, palette);
@@ -2569,10 +2622,11 @@ function travelArt() {
     ctx.fillStyle = `rgba(12, 30, 48, ${amount * .83})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   } else if (travel.kind === 'surface' || travel.kind === 'snow') {
+    const intensity = travel.kind === 'surface' && stage().surfaceJoin ? amount * .4 : amount;
     const veil = ctx.createLinearGradient(0, 0, 0, VIEW_H);
     veil.addColorStop(0, '#c8edef00');
-    veil.addColorStop(.69, `rgba(221, 251, 242, ${amount * .65})`);
-    veil.addColorStop(1, `rgba(233, 255, 249, ${amount * .82})`);
+    veil.addColorStop(.69, `rgba(221, 251, 242, ${intensity * .65})`);
+    veil.addColorStop(1, `rgba(233, 255, 249, ${intensity * .82})`);
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   } else {
@@ -2610,11 +2664,19 @@ function paint() {
   } else background();
   ctx.save();
   ctx.translate(-camera, 0);
+  const current = stage();
   for (const s of levels) {
-    if (webEdition && s.world !== stage().world) continue;
-    if (s.end > camera - 30 && s.start < camera + VIEW_W + 30) levelArt(s);
+    if (webEdition && s.world !== current.world) continue;
+    if (s.end > camera - 30 && s.start < camera + VIEW_W + 30) levelArt(s, surfaceViewOffset(s.index));
   }
-  for (const fx of effects) spellArt(fx);
+  for (const fx of effects) {
+    const join = current.surfaceJoin;
+    ctx.save();
+    if (join) ctx.translate(0, surfaceViewOffset(fx.x < join.x ? join.leftIndex : join.leftIndex + 1));
+    spellArt(fx);
+    ctx.restore();
+  }
+  ctx.translate(0, surfaceViewOffset(current.index));
   const wand = wandPose();
   if (!webEdition?.drawMage(ctx, player, wand, !!channel, !!checkpointDelay, renderTime)) explorer(wand);
   channelArt(wand);
@@ -2905,7 +2967,7 @@ canvas.addEventListener('pointerdown', event => {
   focusGame();
   canvas.setPointerCapture(event.pointerId);
   const point = cursorPosition(event);
-  startCast({ x: camera + point.x, y: point.y });
+  startCast({ x: camera + point.x, y: point.y - surfaceViewOffset(levelIndex) });
 });
 const touchCast = byId('touch-cast');
 touchCast.addEventListener('pointerdown', event => {

@@ -10,9 +10,25 @@ assert.ok(canvasSetup > 0, '整合版应在模拟逻辑后初始化画布');
 const simulation = new Script(script.slice(0, canvasSetup), {
   filename: 'web-game/engine.js (simulation)',
 });
+const frontend = new Script(readFileSync(join(__dirname, '../web-game/game.js'), 'utf8'), {
+  filename: 'web-game/game.js',
+});
 
-function newGame() {
+function newGame({ formal = false } = {}) {
   const context = createContext({ assert });
+  if (formal) {
+    const readAsset = (...parts) => JSON.parse(readFileSync(join(__dirname, '../assets', ...parts), 'utf8'));
+    const data = {};
+    for (const pack of readAsset('catalog.json').packages) {
+      if (pack.world) data[pack.id] = { world: readAsset(pack.directory, pack.world), manifest: readAsset(pack.directory, pack.manifest) };
+      if (pack.id === 'effects') data.effects = { manifest: readAsset(pack.directory, pack.manifest) };
+      if (pack.levels) data.levels = readAsset(pack.directory, pack.levels);
+    }
+    // Load the same world data and collision adapter as the offline browser build.
+    context.document = { getElementById: () => ({ textContent: JSON.stringify(data) }) };
+    context.window = context;
+    frontend.runInContext(context);
+  }
   simulation.runInContext(context);
   runInContext(`
     function enter(id) {
@@ -31,6 +47,13 @@ function newGame() {
       assert.ok(startCast(point), '应开始施法');
       ticks(count);
       stopCast();
+    }
+
+    function walkUntil(key, done) {
+      keys.add(key);
+      for (let tick = 0; tick < 600 && !done(); tick++) advance(STEP);
+      keys.delete(key);
+      assert.ok(done(), '未到达目标站位');
     }
   `, context);
   return code => runInContext(code, context);
@@ -334,6 +357,278 @@ test('冰锥续融完成后可安全通行，重试恢复初态', () => {
     assert.ok(!s.state.melted);
     assert.equal(s.state.dropAt, undefined);
     assert.equal(reaction(s, 'icicles', 'fire'), 0);
+  `);
+});
+
+test('冷井需要先用火加热，蒸汽升到井口、按时结束并可重新激活', () => {
+  newGame({ formal: true })(`
+    const s = enter('i10');
+    const wellColumn = () => s.state.lifts.get('steam-well');
+    assert.equal(player.x - s.start, 83);
+    assert.equal(player.y, 425);
+    assert.ok(!s.state.heated && !wellColumn());
+    walkUntil('d', () => player.x - s.start >= 395);
+    ticks(18);
+    cast('water', 90);
+    assert.ok(!s.state.heated && !wellColumn());
+
+    arm('fire');
+    assert.ok(startCast());
+    assert.equal(channel.target.id, 'heat-well');
+    ticks(98);
+    assert.ok(!s.state.heated);
+    ticks(1);
+    assert.ok(s.state.heated);
+    stopCast();
+
+    arm('water');
+    assert.ok(startCast());
+    assert.equal(channel.target.id, 'steam-well');
+    ticks(75);
+    assert.ok(!wellColumn());
+    ticks(1);
+    stopCast();
+    assert.equal(wellColumn().x, 407.5);
+    assert.equal(wellColumn().y, 425);
+    assert.equal(wellColumn().top, 136);
+    assert.equal(wellColumn().width, 100);
+    assert.ok(Math.abs(wellColumn().until - s.time - 9) < 1e-8);
+    ticks(135);
+    assert.equal(player.y, 136);
+    ticks(944);
+    assert.ok(isLiftOn(s, 'steam-well'));
+    ticks(2);
+    assert.ok(!wellColumn() && s.state.heated);
+    ticks(120);
+    assert.equal(player.y, 425);
+    assert.equal(checkpointDelay, 0);
+    cast('water', 80);
+    assert.ok(wellColumn());
+
+    enter('i10');
+    assert.equal(player.x - s.start, 83);
+    assert.equal(player.y, 425);
+    assert.ok(!s.state.heated && !s.state.steam && !wellColumn());
+  `);
+});
+
+test('井前低顶可从下穿行，阻挡左侧跳撞、下方跳跃及地火蒸汽', () => {
+  newGame({ formal: true })(`
+    const s = enter('i10');
+    const x = () => player.x - s.start;
+    walkUntil('d', () => x() >= 120);
+    ticks(18);
+    requestJump();
+    keys.add('d');
+    let touchedSide = false;
+    for (let tick = 0; tick < 130; tick++) {
+      advance(STEP);
+      if (player.y > 176 && player.y - BODY < 335) {
+        assert.ok(x() + HALF <= 200);
+        touchedSide ||= x() === 188;
+      }
+    }
+    keys.delete('d');
+    assert.ok(touchedSide && x() > 200 && player.grounded);
+    walkUntil('d', () => x() >= 255);
+    assert.ok(x() > 215 && x() < 335);
+    ticks(18);
+    requestJump();
+    let peak = player.y;
+    for (let tick = 0; tick < 120; tick++) {
+      advance(STEP);
+      peak = Math.min(peak, player.y);
+    }
+    assert.equal(peak, 335 + BODY);
+    assert.equal(player.y, 425);
+
+    const floor = { x: player.x, y: 418 };
+    cast('fire', 85, floor);
+    cast('water', 93, floor);
+    assert.equal(s.state.lifts.size, 1);
+    assert.ok(!s.state.heated && !isLiftOn(s, 'steam-well'));
+    ticks(200);
+    assert.equal(player.y, 335 + BODY);
+    assert.equal(player.vy, 0);
+  `);
+});
+
+test('从出生点步行乘井汽出洞，沿平雪地走入 i12 再折返时脚底保持贴地', () => {
+  newGame({ formal: true })(`
+    const s = enter('i10');
+    const next = levels[s.index + 1];
+    const previous = levels[s.index - 1];
+    assert.equal(previous.id, 'i08');
+    assert.equal(next.id, 'i12');
+    cleared.add(previous.index);
+    treasures.add('jungle');
+    walkUntil('d', () => player.x - s.start >= 395);
+    ticks(18);
+    cast('fire', 100);
+    cast('water', 78);
+    ticks(135);
+    assert.equal(player.y, 136);
+
+    walkUntil('d', () => player.y === 176 && player.grounded);
+    assert.ok(player.x >= s.start + 465);
+    function walkAcross(key, origin, end, floor) {
+      keys.add(key);
+      for (let tick = 0; tick < 260 && stage() === origin; tick++) {
+        const before = player.y + surfaceViewOffset(levelIndex);
+        advance(STEP);
+        assert.ok(Math.abs(player.y + surfaceViewOffset(levelIndex) - before) < 4);
+        assert.ok(player.grounded && player.vy === 0);
+        assert.equal(player.y, stage() === s ? 176 : 425);
+      }
+      keys.delete(key);
+      assert.equal(stage(), end);
+      assert.equal(player.y, floor);
+      assert.equal(checkpointDelay, 0);
+    }
+    walkAcross('d', s, next, 425);
+    assert.equal(travel?.kind, 'surface');
+    assert.ok(player.vx > 0);
+    assert.ok(player.x >= next.start && player.x - next.start < 3);
+    const i12Ground = collisionSurfaces(next).find(item => item.x === 0 && item.w === 310);
+    const i10Ground = collisionSurfaces(next).find(item => item.x === -394 && item.w === 394);
+    assert.equal(i12Ground.y, i10Ground.y);
+    walkUntil('d', () => player.x - next.start >= 95);
+    assert.equal(surfaceViewOffset(levelIndex), 0);
+    walkAcross('a', next, s, 176);
+    assert.ok(player.vx < 0);
+    assert.ok(player.x < s.end && s.end - player.x < 3);
+    const incomingGround = collisionSurfaces(s).find(item => item.x === s.width && item.w === 310);
+    assert.equal(incomingGround.y, 176);
+    assert.ok(s.state.heated);
+    assert.ok(cleared.has(s.index));
+    assert.ok(cleared.has(previous.index));
+    assert.ok(!cleared.has(next.index));
+    assert.ok(treasures.has('jungle'));
+  `);
+});
+
+test('从 i12 起跑跳过接缝并在空中折返，保留跳跃高度与速度', () => {
+  newGame({ formal: true })(`
+    const next = enter('i12');
+    const s = levels[next.index - 1];
+    walkUntil('a', () => player.x - next.start <= 42);
+    ticks(18);
+    assert.ok(player.grounded);
+    requestJump();
+    function jumpAcross(key, target, adjustment) {
+      keys.add(key);
+      for (let tick = 0; tick < 100; tick++) {
+        const beforeY = player.y;
+        const beforeView = beforeY + surfaceViewOffset(levelIndex);
+        advance(STEP);
+        if (stage() !== target) continue;
+        assert.ok(!player.grounded);
+        assert.ok(Math.abs(player.y - beforeY - adjustment) < 5);
+        assert.ok(Math.abs(player.y + surfaceViewOffset(levelIndex) - beforeView) < 9);
+        break;
+      }
+      keys.delete(key);
+      assert.equal(stage(), target);
+    }
+    jumpAcross('a', s, -249);
+    assert.ok(player.y < 176 && player.vy < 0);
+    jumpAcross('d', next, 249);
+    assert.ok(player.y < 425 && player.vx > 0);
+    ticks(110);
+    assert.equal(player.y, 425);
+    assert.ok(player.grounded && !checkpointDelay);
+  `);
+});
+
+test('过早离开蒸汽可退回低顶通道，两侧贴壁不穿模也能重新上升', () => {
+  newGame({ formal: true })(`
+    const s = enter('i10');
+    const x = () => player.x - s.start;
+    walkUntil('d', () => x() >= 354);
+    ticks(18);
+    cast('fire', 100);
+    cast('water', 78);
+    walkUntil('a', () => x() < 340);
+    ticks(150);
+    assert.ok(x() < 340 && player.grounded);
+    assert.equal(player.y, 425);
+    assert.ok(isLiftOn(s, 'steam-well'));
+    walkUntil('d', () => x() >= 395);
+    ticks(160);
+    assert.equal(player.y, 136);
+
+    enter('i10');
+    walkUntil('d', () => x() >= 395);
+    ticks(18);
+    cast('fire', 100);
+    cast('water', 78);
+    keys.add('d');
+    ticks(45);
+    keys.delete('d');
+    assert.equal(x(), 465 - HALF);
+    assert.ok(player.y > 176 && player.vy < 0);
+    keys.add('a');
+    ticks(55);
+    keys.delete('a');
+    assert.equal(x(), 350 + HALF);
+    assert.ok(player.y > 176 && player.vy < 0);
+    ticks(70);
+    assert.equal(player.y, 136);
+    walkUntil('a', () => x() <= 275);
+    ticks(30);
+    assert.equal(player.y, 176);
+    assert.ok(player.grounded && !checkpointDelay);
+  `);
+});
+
+test('草藤仍可沿右壁攀到雪地，且贴壁不会穿进冰体', () => {
+  newGame({ formal: true })(`
+    const s = enter('i10');
+    const x = () => player.x - s.start;
+    walkUntil('d', () => x() >= 395);
+    ticks(18);
+    cast('grass', 105);
+    assert.ok([...s.state.plants.values()].some(plant => plant.kind === 'vine' && plant.top === 171));
+    assert.ok(!s.state.heated && s.state.lifts.size === 0);
+    walkUntil('d', () => x() >= 444);
+    ticks(20);
+    keys.add('w');
+    keys.add('d');
+    let landed = false;
+    for (let tick = 0; tick < 250; tick++) {
+      advance(STEP);
+      if (player.y > 176) assert.ok(x() + HALF <= 465);
+      if (player.y === 176 && player.grounded && x() > 478) {
+        landed = true;
+        break;
+      }
+    }
+    assert.ok(landed && !checkpointDelay);
+  `);
+});
+
+test('火山单向平台仍可从下跳上，热裂缝仍可直接用水启动蒸汽', () => {
+  newGame({ formal: true })(`
+    const s = enter('v02');
+    const x = () => player.x - s.start;
+    surface(s, 'one-way', 205, 365, 75);
+    walkUntil('d', () => x() >= 224);
+    ticks(18);
+    requestJump();
+    ticks(46);
+    assert.ok(player.y < 350);
+    ticks(70);
+    assert.equal(player.support, 'v02:one-way');
+    walkUntil('d', () => x() >= 374);
+    ticks(45);
+    assert.equal(player.y, 425);
+    cast('water', 80);
+    const ventColumn = s.state.lifts.get('first-vent');
+    assert.equal(ventColumn.top, 218);
+    assert.equal(ventColumn.width, 96);
+    ticks(120);
+    assert.equal(player.y, 218);
+    assert.equal(checkpointDelay, 0);
   `);
 });
 
