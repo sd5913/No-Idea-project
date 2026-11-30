@@ -32,6 +32,10 @@
       "id": "volcano", "group": "worlds", "directory": "worlds/volcano",
       "manifest": "volcano-assets.json", "preview": "index.html", "guide": "INTEGRATION.txt",
       "world": "world.json", "overview": "volcano-overview.png", "continuousMap": "volcano-map.png"
+    },
+    {
+      "id": "audio", "group": "audio", "directory": "audio",
+      "manifest": "audio-manifest.json", "guide": "README.md"
     }
   ]
 }

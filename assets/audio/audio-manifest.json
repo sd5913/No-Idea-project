@@ -1,0 +1,34 @@
+{
+  "formatVersion": 1,
+  "bgm": [
+    {
+      "id": "BGM_01",
+      "name": "Shared Theme",
+      "category": "bgm",
+      "file": "bgm/bgm_shared_theme.mp3",
+      "format": "mp3",
+      "scenes": ["main-menu", "jungle", "ice", "volcano", "world-transitions"],
+      "playback": "loop",
+      "style": "Modern Chiptune / Pixel Game",
+      "source": {
+        "originalSong": "一直很安静",
+        "originalSinger": "阿桑 (A-Sun)",
+        "version": "E8r piano version",
+        "url": "https://music.163.com/song?id=512983678"
+      },
+      "production": {
+        "method": "Conversion of the piano recording into a chiptune-style track",
+        "tool": "AudioWrench"
+      },
+      "technical": {
+        "sizeBytes": 5330880,
+        "estimatedDurationSeconds": 222.12,
+        "bitrateBps": 192000,
+        "sampleRateHz": 48000,
+        "channels": 2
+      },
+      "integrationStatus": "not-integrated"
+    }
+  ],
+  "sfx": []
+}

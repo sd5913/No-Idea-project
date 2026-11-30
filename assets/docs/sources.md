@@ -20,6 +20,10 @@
 
 火山参考为 `Volcano.png`，用于火山口、洞厅、熔岩地形和遗迹的造型与配色。
 
+## 音频
+
+原曲《一直很安静》由阿桑（A-Sun）演唱。共享 BGM `BGM_01`（Shared Theme）以 E8r 钢琴版为素材，经 AudioWrench 转换为 Chiptune 风格，拟用于主菜单、丛林、冰雪、火山及世界转场。 [E8r 钢琴版（网易云音乐）](https://music.163.com/song?id=512983678) · [音频资产说明](../audio/README.md)
+
 ## 旧项目迁移
 
 当前清单位于仓库根目录的 `assets/catalog.json`。若引用过双层目录，将路径前缀 `assets/assets/` 更新为 `assets/`。下表记录早期包名与当前包目录，均相对 `assets/`。

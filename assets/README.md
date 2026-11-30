@@ -1,8 +1,8 @@
-# Elemental Journey 美术资产工程
+# Elemental Journey 资产工程
 
 运行时藤蔓、机关状态与环境特效见[运行时美术包](effects/runtime/README.md)。
 
-美术和策划可以打开各包的预览审图。开发者从 `catalog.json` 查找包入口，再按包内清单加载 PNG 和数据。七个包涵盖角色、界面、运行时特效和世界地图。所有预览可在本地浏览器打开。
+美术和策划可以打开各美术包的预览审图。开发者从 `catalog.json` 查找包入口，再按包内清单定位图像、音频和数据文件。八个包涵盖角色、界面、运行时特效、世界地图和音频。所有预览可在本地浏览器打开。
 
 | 包 | 预览 | 接入文件 |
 | --- | --- | --- |
@@ -13,6 +13,7 @@
 | 丛林 · 10 关 | [分层预览](worlds/jungle/index.html) | [关卡数据](worlds/jungle/world.json) · [纹理清单](worlds/jungle/jungle-assets.json) |
 | 雪山 · 11 关 | [分层预览](worlds/ice/index.html) | [关卡数据](worlds/ice/world.json) · [纹理清单](worlds/ice/ice-assets.json) |
 | 火山 · 9 关 | [分层预览](worlds/volcano/index.html) | [关卡数据](worlds/volcano/world.json) · [纹理清单](worlds/volcano/volcano-assets.json) |
+| 音频 | — | [音频清单](audio/audio-manifest.json) · [音频资产说明](audio/README.md) |
 
 ## 第一次接入
 
@@ -29,13 +30,16 @@
 | [characters/](characters/) | 图集、独立帧、帧矩形和像素锚点 |
 | [ui/](ui/) | 主页、HUD、地图选择器、界面状态图和英文文案 |
 | [worlds/](worlds/) | 分关地图、独立素材、关卡坐标和导入说明 |
-| [docs/sources.md](docs/sources.md) | 设计和美术来源，以及旧目录到新目录的对应关系 |
-| [tools/validate.mjs](tools/validate.mjs) | 核对文件引用、PNG 尺寸、图集、关卡顺序与图层 |
+| [audio/](audio/) | 背景音乐、音效目录和音频清单 |
+| [docs/sources.md](docs/sources.md) | 设计、美术和音频来源，以及旧目录到新目录的对应关系 |
+| [tools/validate.mjs](tools/validate.mjs) | 核对文件引用、PNG 尺寸、图集、关卡顺序、图层与音频 |
 
 在仓库根目录运行下列命令。脚本使用 Node.js 内置模块，沿用项目的 Node.js 22.13 或更高版本。它也可以在其他工作目录通过绝对路径运行。
 
 ```sh
 node assets/tools/validate.mjs
 ```
+
+音频校验检查清单版本、BGM 和 SFX 数组、资产 ID 的唯一性，以及引用文件是否位于包内、使用受支持的扩展名且为非空文件。
 
 新增纹理时，把文件名、实际尺寸和锚点写入对应包清单。路径用正斜杠，大小写与磁盘一致。变更地图时，同时更新关卡数据、离线预览内嵌的数据、分关 PNG 和总览图。新增包时登记到总目录。项目交付时保留目录结构，以便查阅预览和来源。
