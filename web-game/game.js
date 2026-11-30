@@ -368,10 +368,7 @@
             break;
           case 'icicles': {
             if (state.melted) return drawEffect(ctx, 'meltwater', f.x - 44, FLOOR - 5, 88, 8);
-            const elapsed = state.dropAt === undefined ? 0 : scene.time - state.dropAt;
-            const bounds = position.bounds;
-            const progress = reaction(scene, f.id, 'fire');
-            return place(position.asset, { ...bounds, y: bounds.y + 1380 * elapsed ** 2, height: bounds.height * (1 - progress * .93) });
+            return place(position.asset, icicleSpriteBounds(scene, f, position.bounds));
           }
           case 'windWall':
           case 'snowWall': {
@@ -664,6 +661,13 @@
       const room = roomData.get(scene.id);
       scene.ground = room.collision.ground.map(({ x, y, width }) => [x, y, width]);
       if (scene.vine && room.vine) scene.vine = { ...scene.vine, ...room.vine };
+      if (scene.id === 'i06') {
+        const object = room.objects.find(item => item.id === 'icicles');
+        const feature = scene.features.find(item => item.id === object.id);
+        const { bounds } = room.placements.find(item => item.owner === object.id);
+        feature.autoRange = object.autoRange;
+        feature.icicleShape = { ...object.pointerShape, bounds };
+      }
     },
     drawDarkGate,
     spellFlash: drawSpellFlash,

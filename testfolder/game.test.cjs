@@ -190,6 +190,153 @@ test('冰封洞门保留融化进度，完全融化后才通行，重试恢复�
   `);
 });
 
+test('冰锥自动选靶仍需靠近并面向障碍', () => {
+  newGame()(`
+    const s = enter('i06');
+    const icicles = s.features.find(f => f.id === 'icicles');
+    arm('fire');
+    assert.equal(icicles.autoRange, 205);
+    for (const [x, facing, hit] of [
+      [270, 1, true], [230, 1, true], [220, 1, false], [83, 1, false], [230, -1, false]
+    ]) {
+      Object.assign(player, { x: s.start + x, facing });
+      assert.ok(startCast());
+      assert.equal(channel.target === icicles, hit, 'x=' + x + ', facing=' + facing);
+      stopCast();
+    }
+  `);
+});
+
+test('冰尖可点选，轮廓和光束随融化及下落移动，施法距离保持独立', () => {
+  const { levels } = require('../assets/worlds/ice/world.json');
+  const room = levels.find(room => room.id === 'i06');
+  const object = room.objects.find(object => object.id === 'icicles');
+  const { bounds } = room.placements.find(placement => placement.owner === object.id);
+  newGame()(`
+    const s = enter('i06');
+    const ice = s.features.find(f => f.id === 'icicles');
+    assert.equal(ice.autoRange, ${object.autoRange});
+    ice.icicleShape = ${JSON.stringify({ ...object.pointerShape, bounds })};
+    arm('fire');
+    function click(x, y) {
+      assert.ok(startCast({ x: s.start + x, y }));
+      const target = channel.target;
+      stopCast();
+      return target;
+    }
+    player.x = s.start + 180;
+    assert.equal(click(369, 406), ice);
+    assert.equal(click(435, 365), ice);
+    assert.equal(click(365, 406), ice);
+    assert.notEqual(click(360, 406), ice);
+    assert.equal(click(415, 319).id, 'air');
+    assert.equal(click(265, 415).id, 'terrain-fire');
+
+    player.x = s.start + 137;
+    assert.notEqual(click(369, 406), ice);
+    player.x = s.start + 138;
+    assert.equal(click(369, 406), ice);
+    assert.ok(startCast({ x: s.start + 369, y: 406 }));
+    player.x = s.start + 119;
+    updateCast(s, STEP);
+    assert.equal(channel.target, ice);
+    player.x = s.start + 118;
+    updateCast(s, STEP);
+    assert.equal(channel, null);
+    stopCast();
+
+    player.x = s.start + 180;
+    arm('water');
+    assert.notEqual(click(369, 406), ice);
+    arm('fire');
+    assert.ok(startCast({ x: s.start + 369, y: 406 }));
+    ticks(78);
+    const progress = reaction(s, 'icicles', 'fire');
+    assert.ok(progress > .49 && progress < .51);
+    assert.equal(channel.target, ice);
+    stopCast();
+    const tipY = 145 + (406 - 145) * (1 - .93 * progress);
+    assert.equal(click(369, tipY), ice);
+    assert.notEqual(click(369, 406), ice);
+    const aim = castAim(s, ice);
+    assert.ok(aim.y < 240);
+    assert.equal(iciclePointerDistance(s, ice, aim.x, aim.y), 0);
+
+    s.state.dropAt = s.time - .22;
+    const drop = 1380 * .22 ** 2;
+    assert.equal(click(369, tipY + drop), ice);
+    assert.notEqual(click(aim.x, aim.y), ice);
+    const fallingAim = castAim(s, ice);
+    assert.ok(Math.abs(fallingAim.y - aim.y - drop) < 1e-9);
+    assert.equal(iciclePointerDistance(s, ice, fallingAim.x, fallingAim.y), 0);
+  `);
+});
+
+test('未融化的冰锥保留落冰触发、伤害范围和延迟', () => {
+  newGame()(`
+    const s = enter('i06');
+    for (const x of [309, 528, 530]) {
+      player.x = s.start + x;
+      ticks(1);
+      assert.equal(s.state.dropAt, undefined);
+    }
+    player.x = s.start + 310;
+    ticks(1);
+    assert.equal(s.state.dropAt, s.time);
+    player.x = s.start + 535;
+    ticks(37);
+    assert.equal(checkpointDelay, 0);
+    ticks(1);
+    assert.ok(checkpointDelay > gameTime);
+    ticks(60);
+    assert.equal(player.x, s.start + 83);
+    assert.equal(s.state.dropAt, undefined);
+    assert.equal(reaction(s, 'icicles', 'fire'), 0);
+
+    player.x = s.start + 310;
+    ticks(1);
+    player.x = s.start + 537;
+    ticks(38);
+    assert.equal(checkpointDelay, 0);
+  `);
+});
+
+test('冰锥续融完成后可安全通行，重试恢复初态', () => {
+  newGame()(`
+    const s = enter('i06');
+    player.x = s.start + 230;
+    arm('fire');
+    assert.ok(startCast());
+    assert.equal(channel.target.id, 'icicles');
+    assert.equal(channel.duration, 1.32);
+    ticks(79);
+    stopCast();
+    const progress = reaction(s, 'icicles', 'fire');
+    ticks(60);
+    assert.equal(reaction(s, 'icicles', 'fire'), progress);
+    assert.ok(startCast());
+    assert.equal(channel.t, progress);
+    ticks(79);
+    assert.ok(!s.state.melted);
+    ticks(1);
+    assert.equal(s.state.melted, true);
+    stopCast();
+
+    keys.add('d');
+    ticks(245);
+    assert.equal(checkpointDelay, 0);
+    assert.equal(stage().id, 'i07');
+    assert.equal(s.state.dropAt, undefined);
+    assert.ok(cleared.has(s.index));
+
+    enter('i06');
+    assert.equal(player.x, s.start + 83);
+    assert.ok(!s.state.melted);
+    assert.equal(s.state.dropAt, undefined);
+    assert.equal(reaction(s, 'icicles', 'fire'), 0);
+  `);
+});
+
 test('水冷却岩浆形成可站立的踏石', () => {
   newGame()(`
     const s = enter('v01');

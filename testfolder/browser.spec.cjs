@@ -218,6 +218,125 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
   }
 });
 
+test.describe('正式版冰锥施法', () => {
+  const approach = [[270, 'icicles'], [230, 'icicles'], [220, 'terrain-fire'], [83, 'terrain-fire']];
+
+  test.beforeAll(() => {
+    execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs')]);
+  });
+
+  async function openIcicleRoom(page) {
+    await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
+    await page.locator('#start').click();
+    await page.locator('#map-open').click();
+    const map = page.locator('#map');
+    await map.locator('[data-world="ice"]').click();
+    await map.locator('[data-level="i06"]').click();
+    await expect(page.locator('#view')).toHaveAttribute('data-room', 'i06');
+    await page.locator('[data-element="fire"]').click();
+  }
+
+  const position = (page, x) => page.evaluate(x => {
+    Object.assign(player, { x: stage().start + x, y: FLOOR, facing: 1 });
+    camera = cameraPosition(334);
+  }, x);
+  const target = page => page.evaluate(() => channel?.target.id);
+  const screen = (page, x, y) => page.evaluate(({ x, y }) => {
+    const box = document.querySelector('#game').getBoundingClientRect();
+    return {
+      x: box.left + (stage().start + x - camera) * box.width / VIEW_W,
+      y: box.top + y * box.height / VIEW_H
+    };
+  }, { x, y });
+
+  test('键盘与鼠标覆盖靠近范围、冰尖、空白、超距和续融重试', async ({ browser }) => {
+    const page = await browser.newPage();
+    try {
+      await openIcicleRoom(page);
+      for (const [x, expected] of approach) {
+        await position(page, x);
+        await page.keyboard.down('e');
+        expect(await target(page), 'E at x=' + x).toBe(expected);
+        await page.keyboard.up('e');
+      }
+      const pointAt = async (x, y) => {
+        const point = await screen(page, x, y);
+        await page.mouse.move(point.x, point.y);
+        await page.mouse.down();
+      };
+      await page.keyboard.press('r');
+      await position(page, 137);
+      await pointAt(369, 406);
+      expect(await target(page)).toBe('terrain-fire');
+      await page.mouse.up();
+      await position(page, 180);
+      await pointAt(415, 319);
+      expect(await target(page)).toBe('air');
+      await page.mouse.up();
+      await pointAt(435, 365);
+      expect(await target(page)).toBe('icicles');
+      await page.mouse.up();
+
+      await page.keyboard.press('r');
+      await position(page, 180);
+      await pointAt(369, 406);
+      expect(await target(page)).toBe('icicles');
+      await page.waitForFunction(() => reaction(stage(), 'icicles', 'fire') >= .45);
+      await page.mouse.up();
+      const tipY = await page.evaluate(() => 145 + (406 - 145) * (1 - .93 * reaction(stage(), 'icicles', 'fire')));
+      await pointAt(369, 406);
+      expect(await target(page)).toBe('terrain-fire');
+      await page.mouse.up();
+      await pointAt(369, tipY);
+      expect(await target(page)).toBe('icicles');
+      await page.waitForFunction(() => stage().state.melted);
+      await page.mouse.up();
+
+      await page.keyboard.press('r');
+      expect(await page.evaluate(() => ({
+        x: player.x - stage().start, melted: !!stage().state.melted, progress: reaction(stage(), 'icicles', 'fire')
+      }))).toEqual({ x: 83, melted: false, progress: 0 });
+    } finally {
+      await page.close();
+    }
+  });
+
+  test('窄屏 Cast 和直接触按画布可分别锁定冰锥', async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    try {
+      await openIcicleRoom(page);
+      const cast = page.locator('#touch-cast');
+      await expect(cast).toBeVisible();
+      const input = await page.context().newCDPSession(page);
+      const release = () => input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      const hold = (x, y) => input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      try {
+        const box = await cast.boundingBox();
+        for (const [x, expected] of approach) {
+          await position(page, x);
+          await hold(box.x + box.width / 2, box.y + box.height / 2);
+          expect(await target(page), 'touch Cast at x=' + x).toBe(expected);
+          await release();
+        }
+        await page.locator('#retry').tap();
+        await position(page, 180);
+        const tip = await screen(page, 369, 406);
+        await hold(tip.x, tip.y);
+        expect(await target(page)).toBe('icicles');
+        await release();
+        const empty = await screen(page, 415, 319);
+        await hold(empty.x, empty.y);
+        expect(await target(page)).toBe('air');
+      } finally {
+        await release();
+        await input.detach();
+      }
+    } finally {
+      await page.close();
+    }
+  });
+});
+
 test.beforeEach(async ({ page }) => {
   await page.goto(gameUrl);
   await expect(page.locator('#scene-title')).toHaveText('荆棘小径');

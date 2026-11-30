@@ -326,7 +326,7 @@ const iceLevels = [
         s.state.melted = true;
         s.state.meltTime = s.time;
         say('冰锥化成了水。');
-      }, { w: 236, duration: 1.32, persistent: true, autoRange: 182, available: s => !s.state.melted })
+      }, { w: 236, duration: 1.32, persistent: true, autoRange: 205, available: s => !s.state.melted })
     ],
     update(s, p) {
       if (s.state.melted) return;
@@ -766,7 +766,45 @@ function castDistance(s, f) {
   return Math.hypot(point.x - x, point.y - y);
 }
 
+function icicleSpriteBounds(s, f, bounds) {
+  const elapsed = s.state.dropAt === undefined ? 0 : s.time - s.state.dropAt;
+  return {
+    ...bounds,
+    y: bounds.y + 1380 * elapsed ** 2,
+    height: bounds.height * (1 - reaction(s, f.id, 'fire') * .93)
+  };
+}
+
+function iciclePointerDistance(s, f, x, y) {
+  const { outline, bounds } = f.icicleShape;
+  const sprite = icicleSpriteBounds(s, f, bounds);
+  const localX = x - sprite.x, localY = y - sprite.y;
+  let [previousX, previousY] = outline.at(-1);
+  previousX *= sprite.width;
+  previousY *= sprite.height;
+  let inside = false;
+  let closest = Infinity;
+  for (const [u, v] of outline) {
+    const edgeX = u * sprite.width, edgeY = v * sprite.height;
+    const dx = edgeX - previousX, dy = edgeY - previousY;
+    // Count ray crossings for the concave silhouette, and measure the touch margin in room pixels.
+    if ((edgeY > localY) !== (previousY > localY) &&
+        localX < previousX + dx * (localY - previousY) / dy) inside = !inside;
+    const t = clamp(((localX - previousX) * dx + (localY - previousY) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    const distance = Math.hypot(localX - (previousX + t * dx), localY - (previousY + t * dy));
+    closest = Math.min(closest, distance);
+    previousX = edgeX;
+    previousY = edgeY;
+  }
+  return inside ? 0 : closest;
+}
+
 function castAim(s, f) {
+  if (f.icicleShape) {
+    const { aim: [u, v], bounds } = f.icicleShape;
+    const sprite = icicleSpriteBounds(s, f, bounds);
+    return { x: sprite.x + u * sprite.width, y: sprite.y + v * sprite.height };
+  }
   const bounds = f.castBounds?.(s);
   return bounds ? { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 } : f;
 }
@@ -961,9 +999,15 @@ function targetAt(s, x, y) {
   let best = Infinity;
   for (const f of worldTargets(s)) {
     if (!f.accepts.includes(activeElement)) continue;
-    const point = closestCastPoint(s, f, x - s.start, y);
-    const distance = Math.hypot(point.x + s.start - x, point.y - y);
-    const radius = f.radius || (f.kind === 'gate' || f.kind === 'icicles' ? 94 : 53);
+    let distance, radius;
+    if (f.icicleShape) {
+      distance = iciclePointerDistance(s, f, x - s.start, y);
+      radius = f.icicleShape.tolerance;
+    } else {
+      const point = closestCastPoint(s, f, x - s.start, y);
+      distance = Math.hypot(point.x + s.start - x, point.y - y);
+      radius = f.radius || (f.kind === 'gate' || f.kind === 'icicles' ? 94 : 53);
+    }
     if (distance < radius && distance < best && castDistance(s, f) <= (f.range || RANGE)) {
       found = f;
       best = distance;
