@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -8,6 +8,7 @@ const json = file => JSON.parse(readFileSync(file, 'utf8'));
 const catalog = json(join(root, 'catalog.json'));
 const packages = new Map(catalog.packages.map(pkg => [pkg.id, pkg]));
 const pngs = new Map();
+const audioFiles = new Set();
 const roomOrder = [];
 
 function resolveFile(base, name) {
@@ -50,6 +51,37 @@ function validateAtlas(base, atlas) {
     assert(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.w <= frame.w &&
       bounds.y + bounds.h <= frame.h, id);
     texture(base, file, frame.w, frame.h);
+  }
+}
+
+function validateAudio(base, manifest) {
+  assert.equal(manifest?.formatVersion, 1, 'Audio manifest formatVersion');
+  const packagePath = realpathSync(base);
+  const ids = new Set();
+  for (const category of ['bgm', 'sfx']) {
+    const entries = manifest[category];
+    assert(Array.isArray(entries), 'Audio ' + category + ' must be an array');
+    for (const asset of entries) {
+      assert(typeof asset?.id === 'string' && asset.id.trim(), 'Missing audio asset ID');
+      const { id, name, file, format } = asset;
+      assert(!ids.has(id), 'Duplicate audio asset ID: ' + id);
+      ids.add(id);
+      assert(typeof name === 'string' && name.trim(), 'Missing audio asset name: ' + id);
+      assert.equal(asset.category, category, 'Audio category: ' + id);
+      assert(typeof file === 'string' && !/[:\\?#\0]/.test(file) &&
+        file.split('/').every(part => part && part !== '.' && part !== '..'),
+        'Expected a package-relative audio file: ' + id);
+      const extension = extname(file).toLowerCase();
+      assert(['.mp3', '.ogg', '.wav'].includes(extension), 'Unsupported audio file extension: ' + file);
+      assert.equal(format, extension.slice(1), 'Audio format: ' + id);
+      const path = realpathSync(join(packagePath, file));
+      const local = relative(packagePath, path);
+      assert(local && local !== '..' && !local.startsWith('..' + sep) && !isAbsolute(local),
+        'Audio file outside package: ' + file);
+      const info = statSync(path);
+      assert(info.isFile() && info.size > 0, 'Expected a non-empty audio file: ' + file);
+      audioFiles.add(path);
+    }
   }
 }
 
@@ -103,6 +135,10 @@ for (const pkg of packages.values()) {
     if (name.endsWith('.png')) texture(base, name);
   }
   const manifest = json(join(base, pkg.manifest));
+  if (pkg.group === 'audio') {
+    validateAudio(base, manifest);
+    continue;
+  }
   visit(manifest, (key, value, parent) => {
     if (typeof value !== 'string') return;
     if (value.endsWith('.png')) texture(base, value, parent.width, parent.height);
@@ -129,3 +165,4 @@ for (const entry of readdirSync(root, { recursive: true, withFileTypes: true }))
   }
 }
 console.log('Validated ' + packages.size + ' packages, ' + pngs.size + ' PNGs and ' + roomOrder.length + ' rooms.');
+console.log('Validated ' + audioFiles.size + ' audio file' + (audioFiles.size === 1 ? '' : 's') + '.');
