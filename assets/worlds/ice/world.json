@@ -314,25 +314,26 @@
             "width": 96,
             "height": 425
           },
-          "asset": "ice-gate",
-          "openState": {
-            "asset": "open-cave-entry",
-            "bounds": {
-              "x": 361,
-              "y": 138,
-              "width": 189,
-              "height": 290
-            }
-          }
+          "asset": "open-cave-entry"
         }
       ],
       "placements": [
         {
-          "asset": "ice-gate",
+          "asset": "cave-entry-ice",
           "bounds": {
-            "x": 405,
+            "x": 453,
+            "y": 314,
+            "width": 50,
+            "height": 74
+          },
+          "owner": "cave-entry-ice"
+        },
+        {
+          "asset": "open-cave-entry",
+          "bounds": {
+            "x": 411,
             "y": 267,
-            "width": 142,
+            "width": 130,
             "height": 158
           },
           "owner": "cave-entry"

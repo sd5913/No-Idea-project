@@ -143,6 +143,53 @@ test('雪堆顶部可点选，远处施法和向空地施法仍能生成地火',
   `);
 });
 
+test('冰封洞门保留融化进度，完全融化后才通行，重试恢复冰障', () => {
+  newGame()(`
+    const s = enter('i05');
+    const spawn = player.x;
+    const gate = () => collisionSurfaces(s).find(block =>
+      block.x === 429 && block.y === 0 && block.w === 96 && block.h === 425);
+    assert.equal(reaction(s, 'cave-entry', 'fire'), 0);
+    assert.ok(!s.state.open && gate());
+
+    player.x = s.start + 390;
+    arm('fire');
+    assert.ok(startCast());
+    assert.equal(channel.target.id, 'cave-entry');
+    assert.equal(channel.duration, 1.48);
+    ticks(89);
+    const progress = reaction(s, 'cave-entry', 'fire');
+    assert.ok(progress > .49 && progress < .51);
+    assert.ok(!s.state.open && gate());
+    stopCast();
+
+    keys.add('d');
+    ticks(30);
+    keys.delete('d');
+    assert.equal(player.x, s.start + 429 - HALF);
+    assert.equal(reaction(s, 'cave-entry', 'fire'), progress);
+    assert.ok(startCast());
+    assert.equal(channel.t, progress);
+    ticks(88);
+    assert.ok(!s.state.open && gate());
+    ticks(1);
+    assert.equal(s.state.open, true);
+    assert.equal(gate(), undefined);
+    stopCast();
+
+    keys.add('d');
+    ticks(90);
+    assert.equal(stage().id, 'i06');
+    assert.equal(travel.kind, 'cave');
+    assert.ok(cleared.has(s.index));
+
+    enter('i05');
+    assert.equal(player.x, spawn);
+    assert.equal(reaction(s, 'cave-entry', 'fire'), 0);
+    assert.ok(!s.state.open && gate());
+  `);
+});
+
 test('水冷却岩浆形成可站立的踏石', () => {
   newGame()(`
     const s = enter('v01');

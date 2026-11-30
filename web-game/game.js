@@ -341,6 +341,23 @@
             return place(position.asset, { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h });
           }
           case 'gate':
+            if (scene.id === 'i05' && f.id === 'cave-entry') {
+              const ice = slot('cave-entry-ice');
+              // Draw an entire state or let the procedural fallback draw it.
+              if (!available(prepareSprite(pack, position?.asset)) ||
+                  (!state.open && !available(prepareSprite(pack, ice?.asset)))) return false;
+              if (!state.open) {
+                const { x, y, width, height } = ice.bounds;
+                const progress = reaction(scene, f.id, 'fire');
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(x, y + height * progress, width, height * (1 - progress));
+                ctx.clip();
+                place(ice.asset, ice.bounds);
+                ctx.restore();
+              }
+              return place(position.asset, position.bounds);
+            }
             if (state.open) return place(object.openState.asset, object.openState.bounds);
             if (reaction(scene, f.id, 'fire') > .04) {
               const bounds = position.bounds;

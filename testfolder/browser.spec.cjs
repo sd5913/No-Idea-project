@@ -151,6 +151,73 @@ test('美术版离线启动，加载三世界关卡并保留机关反应', async
   }
 });
 
+test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固定门框', async ({ browser }) => {
+  execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs')]);
+  const page = await browser.newPage();
+  try {
+    await page.addInitScript(() => {
+      const gate = window.gateTest = { drawn: [], frameReady: false, releaseIce: null };
+      const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        ...src,
+        set(value) {
+          if (value.endsWith('/cave-entry-ice.png')) {
+            gate.releaseIce = () => src.set.call(this, value);
+            return;
+          }
+          if (value.endsWith('/open-cave-entry.png')) {
+            this.addEventListener('load', () => { gate.frameReady = true; }, { once: true });
+          }
+          src.set.call(this, value);
+        },
+      });
+      const context = CanvasRenderingContext2D.prototype;
+      const { setTransform, drawImage } = context;
+      const tracked = new Set(['ice-gate.png', 'open-cave-entry.png', 'cave-entry-ice.png']);
+      context.setTransform = function (...args) {
+        if (this.canvas.id === 'game') gate.drawn = [];
+        return setTransform.apply(this, args);
+      };
+      context.drawImage = function (image, ...args) {
+        const file = image.src?.split('/').at(-1);
+        if (this.canvas.id === 'game' && tracked.has(file)) gate.drawn.push([file, ...args]);
+        return drawImage.call(this, image, ...args);
+      };
+    });
+    const draws = () => page.evaluate(() => window.gateTest.drawn);
+    const map = page.locator('#map');
+    await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.keyboard.press('m');
+    await map.locator('[data-world="ice"]').click();
+    await map.locator('[data-level="i05"]').click();
+    await page.waitForFunction(() => window.gateTest.frameReady && typeof window.gateTest.releaseIce === 'function');
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await draws()).toEqual([]);
+
+    await page.evaluate(() => window.gateTest.releaseIce());
+    await expect.poll(async () => (await draws()).map(([file]) => file))
+      .toEqual(['cave-entry-ice.png', 'open-cave-entry.png']);
+    const closed = await draws();
+    await page.evaluate(() => { player.x = stage().start + 390; });
+    await page.keyboard.press('1');
+    await page.keyboard.down('e');
+    await page.waitForFunction(() => reaction(stage(), 'cave-entry', 'fire') >= .49);
+    await page.keyboard.up('e');
+    expect(await page.evaluate(() => !!stage().state.open)).toBe(false);
+    await expect.poll(draws).toEqual(closed);
+
+    await page.keyboard.down('e');
+    await page.waitForFunction(() => stage().state.open);
+    await page.keyboard.up('e');
+    await expect.poll(draws).toEqual([closed[1]]);
+    await page.keyboard.press('r');
+    await expect.poll(draws).toEqual(closed);
+  } finally {
+    await page.close();
+  }
+});
+
 test.beforeEach(async ({ page }) => {
   await page.goto(gameUrl);
   await expect(page.locator('#scene-title')).toHaveText('荆棘小径');
