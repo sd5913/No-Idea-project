@@ -11,3 +11,4 @@
 ## 试玩修订
 
 - 冰雪世界 PT01 修订、开发测试进展、B5 回归结果与截图。[开发总结](playtest/playtest-01-development.md)
+- 音频设计取舍、C3.2 最终回归、构建差异与英文 PR 草案。 [音频开发与验收](playtest/audio-development.md)
