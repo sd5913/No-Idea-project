@@ -403,6 +403,14 @@ test.describe('正式版蒸汽井道', () => {
         VIEW_W, VIEW_H, player.x >= camera && player.x <= camera + VIEW_W && player.y - BODY >= 0
       ])).toEqual([1120, 528, true]);
 
+      await page.keyboard.down('a');
+      await page.waitForFunction(() => player.x - stage().start === 362);
+      await page.keyboard.press('Space');
+      await page.waitForFunction(() => player.y < 90);
+      expect(await page.evaluate(() => player.x - stage().start)).toBe(362);
+      await page.waitForFunction(() => player.y === 136);
+      await page.keyboard.up('a');
+
       await page.keyboard.down('d');
       await page.waitForFunction(() => player.y === 176 && player.grounded);
       await page.waitForFunction(() => player.x - stage().start >= 775 && stage().id === 'i10');
@@ -479,6 +487,10 @@ test.describe('正式版蒸汽井道', () => {
       expect(await inView()).toBe(true);
       await page.waitForFunction(() => player.y === 136);
       expect(await inView()).toBe(true);
+
+      await hold(moveLeft);
+      await page.waitForFunction(() => player.x - stage().start === 362 && player.y === 136);
+      await release();
 
       await hold(moveRight);
       await page.waitForFunction(() => player.x - stage().start >= 492);

@@ -55,6 +55,17 @@ function newGame({ formal = false } = {}) {
       keys.delete(key);
       assert.ok(done(), '未到达目标站位');
     }
+
+    function rideSteamShaft() {
+      const s = enter('i10');
+      walkUntil('d', () => player.x - s.start >= 395);
+      ticks(18);
+      cast('fire', 100);
+      cast('water', 78);
+      ticks(135);
+      assert.equal(player.y, 136);
+      return s;
+    }
   `, context);
   return code => runInContext(code, context);
 }
@@ -574,10 +585,96 @@ test('过早离开蒸汽可退回低顶通道，两侧贴壁不穿模也能重�
     assert.ok(player.y > 176 && player.vy < 0);
     ticks(70);
     assert.equal(player.y, 136);
-    walkUntil('a', () => x() <= 275);
-    ticks(30);
-    assert.equal(player.y, 176);
+    keys.add('a');
+    ticks(96);
+    assert.equal(x(), 350 + HALF);
+    assert.equal(player.y, 136);
+    const column = s.state.lifts.get('steam-well');
+    ticks(Math.ceil((column.until - s.time) / STEP) + 1);
+    assert.ok(!isLiftOn(s, 'steam-well'));
+    walkUntil('a', () => x() <= 338);
+    ticks(36);
+    assert.equal(player.y, 425);
     assert.ok(player.grounded && !checkpointDelay);
+    walkUntil('d', () => x() >= 395);
+    ticks(18);
+    cast('water', 78);
+    ticks(135);
+    assert.equal(player.y, 136);
+  `);
+});
+
+test('井口冰崖挡住井汽起跳和平雪地全高跳跃，草不能在左壁生成藤蔓', () => {
+  newGame({ formal: true })(`
+    const s = rideSteamShaft();
+    const x = () => player.x - s.start;
+    function jumpLeft() {
+      let highest = player.y;
+      keys.add('a');
+      requestJump();
+      for (let tick = 0; tick < 105; tick++) {
+        advance(STEP);
+        highest = Math.min(highest, player.y);
+        assert.ok(x() >= 350 + HALF);
+      }
+      keys.delete('a');
+      assert.equal(x(), 350 + HALF);
+      return highest;
+    }
+
+    assert.ok(jumpLeft() < 62);
+    arm('grass');
+    assert.ok(startCast({ x: s.start + 349, y: 120 }));
+    assert.equal(channel.target.kind, 'air');
+    ticks(80);
+    stopCast();
+    keys.add('w');
+    ticks(30);
+    keys.delete('w');
+    assert.equal(s.state.plants.size, 0);
+    assert.equal(player.climbing, false);
+
+    walkUntil('d', () => x() >= 486);
+    ticks(32);
+    assert.ok(player.grounded && player.y === 176);
+    assert.ok(jumpLeft() < 76);
+    assert.equal(checkpointDelay, 0);
+  `);
+});
+
+test('雪面地火与水形成的高蒸汽可把角色抬出画面，冰崖仍限制向左通过', () => {
+  newGame({ formal: true })(`
+    const s = rideSteamShaft();
+    const x = () => player.x - s.start;
+    const west = s.solidBlocks[0];
+    assert.deepEqual([west.x, west.y, west.w, west.h], [200, -112, 150, 447]);
+    walkUntil('d', () => x() >= 484);
+    ticks(35);
+    assert.ok(player.grounded && player.y === 176);
+
+    const atSnow = { x: s.start + 471, y: 170 };
+    cast('fire', 80, atSnow);
+    cast('water', 88, atSnow);
+    const surfaceSteam = [...s.state.lifts.values()].find(column => column.id !== 'steam-well');
+    assert.equal(surfaceSteam.top, 8);
+    ticks(110);
+    walkUntil('a', () => x() <= 447);
+    ticks(28);
+    assert.equal(player.y, 8);
+    requestJump();
+    keys.add('a');
+    let highest = player.y;
+    let blockedAboveView = false;
+    for (let tick = 0; tick < 110; tick++) {
+      advance(STEP);
+      highest = Math.min(highest, player.y);
+      blockedAboveView ||= x() === 350 + HALF && player.y < 0;
+      assert.ok(x() >= 350 + HALF);
+    }
+    keys.delete('a');
+    assert.ok(blockedAboveView);
+    assert.ok(highest < -66 && highest > west.y);
+    assert.equal(checkpointDelay, 0);
   `);
 });
 
