@@ -66,14 +66,27 @@ function requestedSfx(page) {
 async function recordGameSounds(page) {
   await page.evaluate(() => {
     const audio = ElementalJourneyWeb.audio;
-    const playSfx = audio.playSfx;
+    const { playSfx, startLoop } = audio;
     audioTrace.gameRequests = [];
+    audioTrace.gameLoopRequests = [];
     audio.playSfx = id => {
       audioTrace.gameRequests.push(id);
       return playSfx(id);
     };
+    audio.startLoop = (id, ...args) => {
+      audioTrace.gameLoopRequests.push(id);
+      return startLoop(id, ...args);
+    };
   });
   return () => page.evaluate(() => audioTrace.gameRequests);
+}
+
+function waitForSustainedCast(page, element) {
+  return page.waitForFunction(el => channel?.el === el && gameTime - channel.startedAt >= .2, element);
+}
+
+function waitForCastEnd(page) {
+  return page.waitForFunction(() => !channel && !castHeld);
 }
 
 test('file:// 的真实 BGM 在可信交互后播放，跨菜单、世界和重试保持同一循环实例', async ({ page }) => {
@@ -146,7 +159,7 @@ test('file:// 使用真实媒体播放单发与循环音效，并在结束或停
   const firstManual = await page.evaluate(() => audioTrace.media.length);
   expect(await page.evaluate(async () => {
     const audio = ElementalJourneyWeb.audio;
-    return [await audio.playSfx('SFX_01'), await audio.startLoop('SFX_16', 'cast'), await audio.startLoop('SFX_16', 'cast')];
+    return [await audio.playSfx('SFX_01'), await audio.startLoop('SFX_27', 'steam'), await audio.startLoop('SFX_27', 'steam')];
   })).toEqual([true, true, false]);
   await page.waitForFunction(index => {
     const [oneShot, loop] = audioTrace.media.slice(index);
@@ -233,6 +246,114 @@ test('键盘与触屏共用元素切换音效，重复选择和加载关卡时�
   }
 });
 
+test('file:// 的 E 键和鼠标施法保持静默，暂停、失去捕获、重试和失焦仍结束施法', async ({ page }) => {
+  const errors = await traceAudio(page);
+  await page.goto(offlinePage);
+  const gameSounds = await recordGameSounds(page);
+  await page.locator('#start').click();
+  await page.evaluate(() => { player.x = stage().start + 193; });
+  await page.keyboard.press('e');
+  await waitForCastEnd(page);
+  expect(await gameSounds()).toEqual(['SFX_01']);
+  await page.keyboard.down('e');
+  await page.keyboard.down('e');
+  await waitForSustainedCast(page, 'fire');
+  expect(await page.evaluate(() => channel.target.id)).toBe('thicket');
+  expect(await gameSounds()).toEqual(['SFX_01']);
+  await page.keyboard.press('m');
+  await expect(page.locator('#map')).toBeVisible();
+  await waitForCastEnd(page);
+  await page.keyboard.up('e');
+  await page.keyboard.press('e');
+  expect(await gameSounds()).toEqual(['SFX_01', 'SFX_01']);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !paused);
+
+  await page.keyboard.press('2');
+  const canvas = page.locator('#game');
+  await canvas.evaluate(element => {
+    element.addEventListener('gotpointercapture', event => {
+      audioTrace.capturedPointer = event.pointerId;
+    }, { once: true });
+  });
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + box.width * .37, box.y + box.height * .67);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .38, box.y + box.height * .67);
+  await page.waitForFunction(() => audioTrace.capturedPointer !== undefined);
+  await waitForSustainedCast(page, 'water');
+  expect(await page.evaluate(() => channel.target.kind)).toBe('air');
+  expect(await gameSounds()).toEqual(['SFX_01', 'SFX_01', 'SFX_01', 'SFX_02']);
+  await canvas.evaluate(element => {
+    element.addEventListener('lostpointercapture', () => { audioTrace.castStoppedOnLoss = channel === null; }, { once: true });
+    element.releasePointerCapture(audioTrace.capturedPointer);
+  });
+  await page.mouse.move(box.x + box.width * .39, box.y + box.height * .67);
+  await page.waitForFunction(() => audioTrace.castStoppedOnLoss === true);
+  await waitForCastEnd(page);
+  await page.mouse.up();
+
+  await page.keyboard.down('e');
+  await waitForSustainedCast(page, 'water');
+  await page.keyboard.press('r');
+  await waitForCastEnd(page);
+  expect(await page.evaluate(() => player.x - stage().start)).toBe(83);
+  await page.keyboard.up('e');
+  await page.keyboard.down('e');
+  await waitForSustainedCast(page, 'water');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await waitForCastEnd(page);
+  await page.keyboard.up('e');
+  expect(await gameSounds()).toEqual(['SFX_01', 'SFX_01', 'SFX_01', 'SFX_02', 'SFX_01']);
+  expect(await page.evaluate(() => audioTrace.gameLoopRequests)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('触屏 Cast 与直接触按画布仍可持续施法，取消与松手全程静默', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const errors = await traceAudio(page);
+    await page.goto(offlinePage);
+    const gameSounds = await recordGameSounds(page);
+    await page.locator('#start').tap();
+    const input = await page.context().newCDPSession(page);
+    let touching = false;
+    const hold = async (x, y) => {
+      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      touching = true;
+    };
+    const release = async type => {
+      if (!touching) return;
+      await input.send('Input.dispatchTouchEvent', { type, touchPoints: [] });
+      touching = false;
+    };
+    try {
+      await page.locator('[data-element="earth"]').tap();
+      const cast = await page.locator('#touch-cast').boundingBox();
+      await hold(cast.x + cast.width / 2, cast.y + cast.height / 2);
+      await waitForSustainedCast(page, 'earth');
+      expect(await gameSounds()).toEqual(['SFX_01', 'SFX_02']);
+      await release('touchCancel');
+      await waitForCastEnd(page);
+
+      await page.locator('[data-element="grass"]').tap();
+      const canvas = await page.locator('#game').boundingBox();
+      await hold(canvas.x + canvas.width * .37, canvas.y + canvas.height * .67);
+      await waitForSustainedCast(page, 'grass');
+      await release('touchEnd');
+      await waitForCastEnd(page);
+      expect(await gameSounds()).toEqual(['SFX_01', 'SFX_02', 'SFX_02']);
+      expect(await page.evaluate(() => audioTrace.gameLoopRequests)).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally {
+      await release('touchEnd');
+      await input.detach();
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test('最终宝物只播放胜利音，结算暂停期间自然播完', async ({ page }) => {
   const errors = await traceAudio(page);
   await page.goto(offlinePage);
@@ -251,11 +372,14 @@ test('最终宝物只播放胜利音，结算暂停期间自然播完', async ({
   expect(errors).toEqual([]);
 });
 
-test('localhost 下 22 个活动 WAV 可解码，移动音效仅在实际起跳时播放', async ({ page }) => {
+test('localhost 可解码 17 个活动 WAV，蒸汽循环支持取消延迟加载与重播', async ({ page }) => {
   const errors = await traceAudio(page);
+  const retiredSfx = manifest.sfx.filter(asset => asset.integrationStatus === 'retired');
+  const retiredFiles = new Set(retiredSfx.map(asset => asset.file.split('/').at(-1)));
   const retiredRequests = [];
   page.on('request', request => {
-    if (/\/(sfx_footstep|sfx_land)\.wav$/.test(request.url())) retiredRequests.push(request.url());
+    const filename = new URL(request.url()).pathname.split('/').at(-1);
+    if (retiredFiles.has(filename)) retiredRequests.push(request.url());
   });
   const project = '/No-Idea-project/';
   const mimeTypes = {
@@ -275,28 +399,44 @@ test('localhost 下 22 个活动 WAV 可解码，移动音效仅在实际起跳�
     }
   });
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+  let releaseSteam;
+  const steamGate = new Promise(resolve => { releaseSteam = resolve; });
   try {
+    await page.route('**/sfx_steam_loop.wav', async route => {
+      await steamGate;
+      await route.continue();
+    }, { times: 1 });
     await page.goto(`http://127.0.0.1:${server.address().port}${project}index.html`);
     await page.locator('#start').click();
     await page.waitForFunction(() => audioTrace.contexts[0]?.state === 'running' &&
       audioTrace.bgm[0]?.currentTime > .02 && (audioTrace.playedFiles.includes('sfx_ui_click.wav') ||
         audioTrace.bufferSources.some(source => Math.abs(source.duration - .09) < .001)));
+    const pendingSteam = page.waitForRequest('**/sfx_steam_loop.wav');
+    await page.evaluate(() => {
+      audioTrace.steamPlayback = ElementalJourneyWeb.audio.startLoop('SFX_27', 'steam');
+    });
+    await pendingSteam;
+    await page.evaluate(() => ElementalJourneyWeb.audio.stopLoop('steam'));
+    releaseSteam();
+    expect(await page.evaluate(() => audioTrace.steamPlayback)).toBe(false);
     const activeSfx = manifest.sfx.filter(asset => asset.integrationStatus !== 'retired');
     const decoded = await page.evaluate(async ids => Promise.all(ids.map(async id => {
       const buffer = await ElementalJourneyWeb.audio.load(id);
       return [id, buffer?.duration, buffer?.numberOfChannels];
     })), activeSfx.map(asset => asset.id));
-    expect(decoded).toHaveLength(22);
+    expect(decoded).toHaveLength(17);
     decoded.forEach(([id, duration, channels], index) => {
       expect(channels, id).toBe(1);
       expect(duration, id).toBeCloseTo(activeSfx[index].technical.durationSeconds, 3);
     });
-    expect(await page.evaluate(async () => {
+    expect(await page.evaluate(() => audioTrace.bufferSources.filter(source => source.looping))).toEqual([]);
+    expect(retiredSfx).toHaveLength(7);
+    expect(await page.evaluate(async ids => {
       const audio = ElementalJourneyWeb.audio;
-      return Promise.all(['SFX_03', 'SFX_05'].map(async id => [
+      return Promise.all(ids.map(async id => [
         await audio.load(id), await audio.playSfx(id), await audio.startLoop(id),
       ]));
-    })).toEqual([[null, false, false], [null, false, false]]);
+    }, retiredSfx.map(asset => asset.id))).toEqual(retiredSfx.map(() => [null, false, false]));
     const firstManual = await page.evaluate(() => audioTrace.bufferSources.length);
     expect(await page.evaluate(async () => {
       const audio = ElementalJourneyWeb.audio;
@@ -308,6 +448,8 @@ test('localhost 下 22 个活动 WAV 可解码，移动音效仅在实际起跳�
     expect(await page.evaluate(index => [audioTrace.contexts.length, audioTrace.mediaSources.length,
       audioTrace.bgm.length, audioTrace.bufferSources.slice(index).map(source => source.looping)], firstManual))
       .toEqual([1, 1, 1, [false, true]]);
+    expect(await page.evaluate(() => audioTrace.bufferSources.filter(source => source.looping)))
+      .toEqual([{ duration: 1.4, looping: true, ended: true }]);
 
     await page.locator('#map-open').click();
     await page.locator('#map [data-world="ice"]').click();
@@ -331,6 +473,7 @@ test('localhost 下 22 个活动 WAV 可解码，移动音效仅在实际起跳�
     expect(retiredRequests).toEqual([]);
     expect(errors).toEqual([]);
   } finally {
+    releaseSteam();
     await page.close();
     await new Promise(resolve => server.close(resolve));
   }

@@ -173,7 +173,7 @@
         "peakDbfs": -10.0,
         "sha256": "76adf6bcba1867dac29c376dd3822849ea486b3f112c31876d2d02addf4b3cf9"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "retired"
     },
     {
       "id": "SFX_07",
@@ -197,7 +197,7 @@
         "peakDbfs": -10.0,
         "sha256": "2908205c7f43caeb3007655c46c8e1921cec495bd712965cfd9d4a8816282d6d"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "retired"
     },
     {
       "id": "SFX_08",
@@ -221,7 +221,7 @@
         "peakDbfs": -10.0,
         "sha256": "016a75f208a7902ea25b85a62c100fa6c0fb95b646615227356ed0d175b293d2"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "retired"
     },
     {
       "id": "SFX_09",
@@ -245,7 +245,7 @@
         "peakDbfs": -10.0,
         "sha256": "d88bba8b2a36b80ad9cb8873b340a695dce265d7e4a9b60787247b33db8e9eb1"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "retired"
     },
     {
       "id": "SFX_10",
@@ -391,7 +391,7 @@
         "loopStartSample": 0,
         "loopEndSampleExclusive": 28800
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "retired"
     },
     {
       "id": "SFX_17",

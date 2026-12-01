@@ -208,7 +208,7 @@
         return false;
       }
       voice.playing = true;
-      if (media.loop) fadeMedia(voice, 1);
+      if (media.loop) fadeMedia(voice, voice.volume);
       return true;
     }
 
@@ -222,14 +222,14 @@
         source.connect(gain);
         gain.connect(sfxGain);
         gain.gain.setValueAtTime(0, context.currentTime);
-        gain.gain.linearRampToValueAtTime(1, context.currentTime + fadeSeconds);
+        gain.gain.linearRampToValueAtTime(voice.volume, context.currentTime + fadeSeconds);
       } else source.connect(sfxGain);
       source.start();
       voice.playing = true;
       return true;
     }
 
-    async function playVoice(id, identity) {
+    async function playVoice(id, identity, volume = 1) {
       const asset = sounds.get(id);
       const looping = identity !== null;
       if (!unlocked || asset?.playback !== (looping ? 'loop' : 'one-shot')) return false;
@@ -241,7 +241,7 @@
         if (loops.size >= maxLoops) return false;
       }
       if (voices.size >= maxVoices) return false;
-      const voice = { identity, level: looping ? 0 : 1, playing: false, stopping: false };
+      const voice = { identity, volume, level: looping ? 0 : 1, playing: false, stopping: false };
       voices.add(voice);
       if (looping) loops.set(identity, voice);
       try {
@@ -283,7 +283,8 @@
     return {
       unlock, load, startBgm, stopBgm,
       playSfx: id => playVoice(id, null),
-      startLoop: (id, identity = id) => identity === null ? Promise.resolve(false) : playVoice(id, identity),
+      startLoop: (id, identity = id, volume = 1) =>
+        identity === null || !isVolume(volume) ? Promise.resolve(false) : playVoice(id, identity, volume),
       stopLoop,
       stopAllLoops: () => { for (const identity of loops.keys()) stopLoop(identity); },
       getPreferences: () => ({ ...preferences }),

@@ -29,9 +29,12 @@ function newGame({ formal = false, recordSounds = false } = {}) {
     context.window = context;
     if (recordSounds) runInContext(`
       const soundIds = [];
+      const loopEvents = [];
       globalThis.createElementalJourneyAudio = () => ({
         unlock: () => true,
         playSfx: id => soundIds.push(id),
+        startLoop: (id, identity, volume) => loopEvents.push(['start', id, identity, volume]),
+        stopLoop: identity => loopEvents.push(['stop', identity]),
       });
     `, context);
     frontend.runInContext(context);
@@ -76,6 +79,148 @@ function newGame({ formal = false, recordSounds = false } = {}) {
   `, context);
   return code => runInContext(code, context);
 }
+
+test('四元素自由施法可完成，短按阶段与持续施法均静默', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    enter('j03');
+    assert.equal(startCast(), false);
+    assert.equal(castHeld, true);
+    stopCast();
+    for (const [element, kind, castEffect] of [
+      ['fire', 'groundElement', s => s.state.fires.size === 1],
+      ['water', 'air', s => s.state.lifts.size === 0],
+      ['earth', 'groundElement', s => [...s.state.surfaces.values()].some(item => item.kind === 'earthWall')],
+      ['grass', 'groundElement', s => s.state.plants.size === 1],
+    ]) {
+      const s = enter('j03');
+      arm(element);
+      assert.equal(startCast({ x: s.start + 160, y: FLOOR - 6 }), true);
+      assert.equal(channel.target.kind, kind, element);
+      const durationTicks = Math.ceil(channel.duration / STEP) + 1;
+      assert.equal(startCast(), false);
+      ticks(8);
+      assert.ok(channel && channel.t > 0, element);
+      assert.deepEqual(soundIds, [], element);
+      assert.deepEqual(loopEvents, [], element);
+      ticks(durationTicks);
+      assert.equal(channel, null, element);
+      assert.ok(effects.some(effect => effect.el === element) && castEffect(s), element);
+      assert.deepEqual(soundIds, [], element);
+      assert.deepEqual(loopEvents, [], element);
+      stopCast();
+    }
+    paused = true;
+    assert.equal(startCast(), false);
+    paused = false;
+    checkpointDelay = gameTime + .44;
+    assert.equal(startCast(), false);
+    checkpointDelay = 0;
+    finished = true;
+    assert.equal(startCast(), false);
+    assert.equal(channel, null);
+    assert.deepEqual(soundIds, []);
+    assert.deepEqual(loopEvents, []);
+  `);
+});
+
+test('目标施法从开始到机关生效均静默，完成后按住不重启', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('j01');
+    player.x = s.start + 193;
+    arm('fire');
+    assert.equal(startCast(), true);
+    assert.equal(channel.target.id, 'thicket');
+    assert.deepEqual(soundIds, []);
+    ticks(35);
+    assert.ok(reaction(s, 'thicket', 'fire') > 0 && !s.state.burned.has('thicket'));
+    assert.equal(startCast(), false);
+    assert.deepEqual(loopEvents, []);
+    ticks(100);
+    assert.ok(s.state.burned.has('thicket'));
+    assert.equal(reaction(s, 'thicket', 'fire'), 1);
+    assert.equal(channel, null);
+    assert.equal(castHeld, true);
+    assert.equal(startCast(), false);
+    stopCast();
+    assert.deepEqual(soundIds, []);
+    assert.deepEqual(loopEvents, []);
+  `);
+});
+
+test('短按松手和续施均静默，反应进度保留', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('j01');
+    player.x = s.start + 193;
+    arm('fire');
+    assert.equal(startCast(), true);
+    ticks(8);
+    const progress = reaction(s, 'thicket', 'fire');
+    assert.ok(progress > 0);
+    stopCast();
+    ticks(25);
+    assert.equal(reaction(s, 'thicket', 'fire'), progress);
+    assert.equal(startCast(), true);
+    assert.equal(channel.t, progress);
+    stopCast();
+
+    s.state.work.set('thicket:fire', .98);
+    assert.equal(startCast(), true);
+    ticks(14);
+    assert.ok(s.state.burned.has('thicket'));
+    assert.equal(channel, null);
+    assert.deepEqual(soundIds, []);
+    assert.deepEqual(loopEvents, []);
+  `);
+});
+
+test('施法仍会在松手、切换元素、目标失效和超距时结束', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const gesture = { isTrusted: true };
+    for (const [label, cancel, held, approvedSounds = []] of [
+      ['release', stopCast, false],
+      ['switch', () => { arm('water', gesture); arm('water', gesture); }, true, ['SFX_02']],
+      ['invalid', s => { s.state.burned.add('thicket'); ticks(1); }, true],
+      ['range', s => { player.x = s.start + 18; ticks(1); }, true],
+    ]) {
+      const s = enter('j01');
+      player.x = s.start + 193;
+      arm('fire');
+      assert.equal(startCast(), true, label);
+      ticks(20);
+      const progress = reaction(s, 'thicket', 'fire');
+      cancel(s);
+      assert.equal(channel, null, label);
+      assert.equal(castHeld, held, label);
+      if (held) assert.equal(startCast(), false, label);
+      stopCast();
+      ticks(25);
+      assert.equal(reaction(s, 'thicket', 'fire'), progress, label);
+      assert.deepEqual(soundIds.splice(0), approvedSounds, label);
+      assert.deepEqual(loopEvents, [], label);
+    }
+  `);
+});
+
+test('失败、复位、换房和胜利会结束施法并仅触发获准的音效', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    for (const [cancel, sounds] of [
+      [() => fail('test'), ['SFX_12']],
+      [() => placePlayer(levelIndex), []],
+      [() => crossRoom(levelIndex + 1), []],
+      [finishJourney, ['SFX_14']],
+    ]) {
+      enter('j01');
+      arm('water');
+      assert.ok(startCast());
+      ticks(20);
+      cancel();
+      assert.equal(channel, null);
+      assert.equal(castHeld, false);
+      assert.deepEqual(soundIds.splice(0), sounds);
+      assert.deepEqual(loopEvents, []);
+    }
+  `);
+});
 
 test('站立、行走、全速跑动、贴墙和暂停均保持静默', () => {
   newGame({ formal: true, recordSounds: true })(`
