@@ -183,6 +183,17 @@
       "pivotUnits": "normalized"
     },
     {
+      "id": "cave-entry-ice",
+      "path": "sprites/cave-entry-ice.png",
+      "width": 117,
+      "height": 163,
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      },
+      "pivotUnits": "normalized"
+    },
+    {
       "id": "dark-chamber",
       "path": "sprites/dark-chamber.png",
       "width": 834,

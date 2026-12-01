@@ -16,6 +16,7 @@
     nextWorldStart += data[id].world.width;
   }
   const roomImages = new Map();
+  const surfaceMargins = new WeakMap();
   const textures = new Map();
   const worldSprites = new Map([...data.levels.demoWorldOrder, 'effects'].map(id => {
     const entries = data[id].manifest.sprites;
@@ -228,7 +229,84 @@
     }
   }
 
-  function drawRoom(ctx, scene) {
+  function surfaceMargin(scene, image) {
+    const join = scene.surfaceJoin;
+    if (!join) return;
+    let margin = surfaceMargins.get(scene);
+    if (margin) return margin;
+
+    const top = scene.index === join.leftIndex;
+    const neighbor = roomImages.get(levels[join.leftIndex + (top ? 1 : 0)].id);
+    const height = join.rightY - join.leftY;
+    if (!available(neighbor) || height <= 0 || height >= neighbor.naturalHeight) return;
+    const width = image.naturalWidth;
+    const depth = Math.min(64, image.naturalHeight);
+    margin = document.createElement('canvas');
+    margin.width = width;
+    margin.height = height;
+    const ctx = margin.getContext('2d');
+
+    // Reflect a shallow strip beyond the source bounds to keep the projected sky and rock textured.
+    ctx.save();
+    ctx.translate(0, height);
+    ctx.scale(1, -1);
+    ctx.drawImage(image, 0, top ? 0 : image.naturalHeight - depth, width, depth, 0, 0, width, height);
+    ctx.restore();
+    if (!top) {
+      if (scene.pit) {
+        // Extend the ravine haze from above the crystals so the reflection cannot repeat them.
+        const [pitStart, pitEnd] = scene.pit;
+        const pitWidth = pitEnd - pitStart;
+        ctx.drawImage(image, pitStart, join.rightY + 24, pitWidth, 16, pitStart, 0, pitWidth, height);
+        const rimMist = ctx.createLinearGradient(0, 0, 0, 64);
+        rimMist.addColorStop(0, '#56697c');
+        rimMist.addColorStop(1, '#56697c00');
+        ctx.fillStyle = rimMist;
+        ctx.fillRect(pitStart, 0, pitWidth, Math.min(64, height));
+      }
+      const mist = ctx.createLinearGradient(0, 0, 0, height);
+      mist.addColorStop(0, '#56697c00');
+      mist.addColorStop(1, '#56697ccc');
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // At the seam, continue the actual opposite rows. Taper towards our reflection and the source edge.
+    const edgeWidth = Math.min(160, width, neighbor.naturalWidth);
+    const edge = document.createElement('canvas');
+    edge.width = edgeWidth;
+    edge.height = height;
+    const edgeContext = edge.getContext('2d');
+    edgeContext.save();
+    edgeContext.translate(edgeWidth, 0);
+    edgeContext.scale(-1, 1);
+    edgeContext.drawImage(neighbor, top ? 0 : neighbor.naturalWidth - edgeWidth, top ? 0 : neighbor.naturalHeight - height,
+      edgeWidth, height, 0, 0, edgeWidth, height);
+    edgeContext.restore();
+
+    const mask = document.createElement('canvas');
+    mask.width = edgeWidth;
+    mask.height = height;
+    const maskContext = mask.getContext('2d');
+    const alpha = maskContext.createImageData(edgeWidth, height);
+    for (let y = 0; y < height; y++) {
+      const distance = top ? height - 1 - y : y;
+      const band = Math.min(edgeWidth, 24 + (edgeWidth - 24) * Math.min(1, distance / 64));
+      for (let offset = 0; offset < band; offset++) {
+        const column = top ? edgeWidth - 1 - offset : offset;
+        const weight = 1 - offset / band;
+        alpha.data[(y * edgeWidth + column) * 4 + 3] = 255 * weight ** 2 * (3 - 2 * weight);
+      }
+    }
+    maskContext.putImageData(alpha, 0, 0);
+    edgeContext.globalCompositeOperation = 'destination-in';
+    edgeContext.drawImage(mask, 0, 0);
+    ctx.drawImage(edge, top ? width - edgeWidth : 0, 0);
+    surfaceMargins.set(scene, margin);
+    return margin;
+  }
+
+  function drawRoom(ctx, scene, offsetY) {
     const background = roomImages.get(scene.id);
     const backdropReady = available(background);
     // Both rooms must round their shared edge to the same canvas pixel.
@@ -237,10 +315,26 @@
     const right = Math.round(origin + scene.width * scale);
     const x = (left - origin) / scale;
     const width = (right - left) / scale;
-    if (backdropReady) ctx.drawImage(background, x, 0, width, VIEW_H);
-    else {
+    if (backdropReady) {
+      const margin = offsetY === 0 ? null : surfaceMargin(scene, background);
+      if (margin) ctx.drawImage(margin, x, offsetY > 0 ? -margin.height : VIEW_H, width, margin.height);
+      else if (offsetY > 0) ctx.drawImage(background, 0, 0, background.naturalWidth, 1, x, -offsetY, width, offsetY);
+      ctx.drawImage(background, x, 0, width, VIEW_H);
+      if (offsetY < 0 && (!margin || scene.pit)) {
+        // Fade the ravine into its projection margin, or cover a room still waiting for its neighbour.
+        const [mistStart, mistEnd] = margin ? scene.pit : [0, scene.width];
+        const mistTop = VIEW_H - Math.min(64, -offsetY);
+        const mist = ctx.createLinearGradient(0, mistTop, 0, VIEW_H);
+        mist.addColorStop(0, '#56697c00');
+        mist.addColorStop(1, '#56697c');
+        ctx.fillStyle = mist;
+        // Overlap the ravine margin so fractional projection cannot expose the crystal bases at the edge.
+        ctx.fillRect(x + mistStart * width / scene.width, mistTop, (mistEnd - mistStart) * width / scene.width,
+          VIEW_H - mistTop + (margin ? 2 : -offsetY));
+      }
+    } else {
       ctx.fillStyle = palettes[scene.chapter].sky[0];
-      ctx.fillRect(x, 0, width, VIEW_H);
+      ctx.fillRect(x, -Math.max(0, offsetY), width, VIEW_H + Math.abs(offsetY));
     }
     const pack = worldId(scene);
     const room = roomData.get(scene.id);
@@ -266,10 +360,14 @@
         return drawn;
       },
       drawSteam(column) {
-        const drift = reducedMotion ? 0 : Math.sin(renderTime * 8 + column.x) * 4;
+        const fitWell = scene.id === 'i10' && column.id === 'steam-well';
         const height = column.y - column.top;
+        const opacity = Math.min(.93, (column.until - scene.time) * 1.5);
+        if (fitWell) return drawEffect(ctx, 'steam',
+          column.x - column.width / 2, column.top, column.width, height, opacity);
+        const drift = reducedMotion ? 0 : Math.sin(renderTime * 8 + column.x) * 4;
         return drawEffect(ctx, 'steam', column.x - column.width * .5 + drift,
-          column.top - 11, column.width, height + 12, Math.min(.93, (column.until - scene.time) * 1.5));
+          column.top - 11, column.width, height + 12, opacity);
       },
       drawJet(f) {
         const stone = scene.state.surfaces.get(f.id);
@@ -341,6 +439,23 @@
             return place(position.asset, { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h });
           }
           case 'gate':
+            if (scene.id === 'i05' && f.id === 'cave-entry') {
+              const ice = slot('cave-entry-ice');
+              // Draw an entire state or let the procedural fallback draw it.
+              if (!available(prepareSprite(pack, position?.asset)) ||
+                  (!state.open && !available(prepareSprite(pack, ice?.asset)))) return false;
+              if (!state.open) {
+                const { x, y, width, height } = ice.bounds;
+                const progress = reaction(scene, f.id, 'fire');
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(x, y + height * progress, width, height * (1 - progress));
+                ctx.clip();
+                place(ice.asset, ice.bounds);
+                ctx.restore();
+              }
+              return place(position.asset, position.bounds);
+            }
             if (state.open) return place(object.openState.asset, object.openState.bounds);
             if (reaction(scene, f.id, 'fire') > .04) {
               const bounds = position.bounds;
@@ -351,10 +466,7 @@
             break;
           case 'icicles': {
             if (state.melted) return drawEffect(ctx, 'meltwater', f.x - 44, FLOOR - 5, 88, 8);
-            const elapsed = state.dropAt === undefined ? 0 : scene.time - state.dropAt;
-            const bounds = position.bounds;
-            const progress = reaction(scene, f.id, 'fire');
-            return place(position.asset, { ...bounds, y: bounds.y + 1380 * elapsed ** 2, height: bounds.height * (1 - progress * .93) });
+            return place(position.asset, icicleSpriteBounds(scene, f, position.bounds));
           }
           case 'windWall':
           case 'snowWall': {
@@ -645,8 +757,22 @@
     worldEnd: scene => worldStarts.get(worldId(scene)) + data[worldId(scene)].world.width,
     applyGeometry(scene) {
       const room = roomData.get(scene.id);
-      scene.ground = room.collision.ground.map(({ x, y, width }) => [x, y, width]);
+      scene.ground = room.collision.ground.map(({ x, y, width, solid }) => solid ? [x, y, width, solid] : [x, y, width]);
+      if (room.collision.solids) {
+        scene.solidBlocks = room.collision.solids.map(({ x, y, width: w, height: h }) => ({ x, y, w, h }));
+      }
+      if (room.exit.surfaceJoin) scene.surfaceExit = room.exit.next;
       if (scene.vine && room.vine) scene.vine = { ...scene.vine, ...room.vine };
+      if (scene.id === 'i06') {
+        const object = room.objects.find(item => item.id === 'icicles');
+        const feature = scene.features.find(item => item.id === object.id);
+        const { bounds } = room.placements.find(item => item.owner === object.id);
+        feature.autoRange = object.autoRange;
+        feature.icicleShape = { ...object.pointerShape, bounds };
+      }
+      if (scene.id === 'i10') {
+        scene.wellLift = room.objects.find(item => item.id === 'steam-well').activatedLift;
+      }
     },
     drawDarkGate,
     spellFlash: drawSpellFlash,

@@ -10,6 +10,13 @@ const readJson = async file => JSON.parse(await readFile(resolve(root, file), 'u
 const catalog = await readJson('assets/catalog.json');
 const browser = await chromium.launch();
 
+function seamRowOffset(left, right) {
+  if (!left?.exit?.surfaceJoin || left.exit.next !== right.id) return 0;
+  const leftGround = left.collision.ground.find(({ x, width }) => x + width === left.width);
+  const rightGround = right.collision.ground.find(({ x }) => x === 0);
+  return leftGround && rightGround ? rightGround.y - leftGround.y : 0;
+}
+
 try {
   const page = await browser.newPage();
   const pngSources = files => Promise.all(files.map(async file =>
@@ -44,15 +51,19 @@ try {
       if (!webp.startsWith('data:image/webp;base64,')) throw new Error('This browser cannot encode WebP');
       return webp.split(',')[1];
     };
-    window.blendRoomEdges = (left, right) => {
+    window.blendRoomEdges = (left, right, rowOffset) => {
       // The two textures use independent scenery and tile variants. Fade their
-      // shared edge without moving either scene's ground or object coordinates.
+      // shared edge in source rows that align when the game projects the rooms.
       const width = 24;
+      const leftY = Math.max(0, -rowOffset);
+      const rightY = Math.max(0, rowOffset);
+      const height = Math.min(left.height - leftY, right.height - rightY);
+      if (height <= 0) return;
       const leftContext = left.getContext('2d');
       const rightContext = right.getContext('2d');
-      const end = leftContext.getImageData(left.width - width, 0, width, left.height);
-      const start = rightContext.getImageData(0, 0, width, right.height);
-      for (let y = 0; y < left.height; y++) {
+      const end = leftContext.getImageData(left.width - width, leftY, width, height);
+      const start = rightContext.getImageData(0, rightY, width, height);
+      for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           const tail = (y * width + width - 1 - x) * 4;
           const head = (y * width + x) * 4;
@@ -66,8 +77,8 @@ try {
           }
         }
       }
-      leftContext.putImageData(end, left.width - width, 0);
-      rightContext.putImageData(start, 0, 0);
+      leftContext.putImageData(end, left.width - width, leftY);
+      rightContext.putImageData(start, 0, rightY);
     };
   });
 
@@ -87,14 +98,15 @@ try {
       for (const room of world.levels) {
         const files = world.staticRenderOrder.filter(layer => room.layers[layer]).map(layer => base + room.layers[layer]);
         const sources = await pngSources(files);
-        const encoded = await page.evaluate(async ({ sources, width }) => {
+        const rowOffset = seamRowOffset(previousRoom, room);
+        const encoded = await page.evaluate(async ({ sources, width, rowOffset }) => {
           const current = await window.composeTexture(sources, width);
           const previous = window.previousTexture;
           window.previousTexture = current;
           if (!previous) return null;
-          window.blendRoomEdges(previous, current);
+          window.blendRoomEdges(previous, current, rowOffset);
           return window.encodeTexture(previous, .86);
-        }, { sources, width: room.width });
+        }, { sources, width: room.width, rowOffset });
         if (previousRoom) await save(pkg.id + '/' + previousRoom.id + '.webp', encoded);
         previousRoom = room;
       }
