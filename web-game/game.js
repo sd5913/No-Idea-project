@@ -2,6 +2,7 @@
   'use strict';
 
   const data = JSON.parse(document.getElementById('game-data').textContent);
+  const audio = globalThis.createElementalJourneyAudio?.(data.audio);
   const get = id => document.getElementById(id);
   const imageUrl = (pack, file) => data[pack].base + file;
   const worldsById = new Map(data.levels.worlds.map(world => [world.id, world]));
@@ -686,7 +687,11 @@
     }
     paused = true;
     arm(game.elements.initialSelection);
-    get('start').addEventListener('click', () => {
+    function activateAudio(event) {
+      if (audio?.unlock(event)) void audio.startBgm();
+    }
+    get('start').addEventListener('click', event => {
+      activateAudio(event);
       homeView.hidden = true;
       get('play').hidden = false;
       loadScene(stage());
@@ -694,7 +699,10 @@
       resizeCanvas();
       focusGame();
     });
-    get('home-guide').addEventListener('click', () => openDialog(guideDialog));
+    get('home-guide').addEventListener('click', event => {
+      activateAudio(event);
+      openDialog(guideDialog);
+    });
     guideDialog.addEventListener('close', () => {
       if (!homeView.hidden) {
         paused = true;
@@ -752,6 +760,7 @@
   }));
 
   window.ElementalJourneyWeb = {
+    audio,
     atHome: () => !get('home').hidden,
     worldStart: scene => worldStarts.get(worldId(scene)),
     worldEnd: scene => worldStarts.get(worldId(scene)) + data[worldId(scene)].world.width,

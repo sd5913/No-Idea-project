@@ -15,7 +15,9 @@
 | --- | --- | --- | --- |
 | `BGM_01` | Shared Theme | [bgm/bgm_shared_theme.mp3](bgm/bgm_shared_theme.mp3) | Modern Chiptune / Pixel Game |
 
-计划用于主菜单、丛林（Jungle）、冰雪（Ice）、火山（Volcano）和世界转场。接入时启用循环，并在切换场景时保留播放位置。曲尾到曲头的衔接待试听验证。
+本地音频测试构建可在主菜单、丛林、冰雪、火山和转场之间共用一个循环播放实例。打开暂停弹窗、重试或切换静音时保留播放位置。
+
+本地 Chromium 实测原曲回绕成功。双声道播放采样显示曲尾至曲头约 5.39 秒低于 −60 dBFS，整曲循环会有可察觉的停顿。设备试听仍待验收。
 
 文件大小用 `stat` 核对，音频参数来自 `afinfo`。
 
@@ -37,21 +39,29 @@ C1.2 交付的 P0 V1 和 Batch 2 V1 已由用户试听批准。两批共 24 个�
 
 清单使用正斜杠书写包内相对路径，保留文件名大小写。校验器支持 `.mp3`、`.ogg` 和 `.wav`。
 
-## 正式版接入建议
+## 构建
 
-- 在游戏层维护一个共享 BGM 播放实例并启用循环。主页、房间和世界转场共用该实例，切换时保留播放位置，避免重复创建或叠加播放。
-- 通过开始按钮或音频开关的用户交互请求播放，并处理浏览器拒绝自动播放的情况。
-- 按游戏事件触发 SFX，并提供独立音量和静音控制。音频加载或播放失败时，让游戏继续运行。
-- 为持续施法和蒸汽的循环声设置启停条件，试听时先测试 30–80 ms 的淡入淡出。同一反应优先使用专用音效，通用确认声作为后备。 [循环与触发规则](sfx/README.md#c2-播放要求)
+| 命令（仓库根目录） | 生成目录 | 音频 |
+| --- | --- | --- |
+| `node scripts/build-pages.mjs` | `_site/` | 24 个已批准 SFX，生成清单中的 `bgm` 为空 |
+| `node scripts/build-pages.mjs --local-audio` | `_site-audio/` | 24 个 SFX 和原 `BGM_01`，仅供本地试听 |
 
-在仓库根目录运行 `node scripts/build-pages.mjs`，正式版生成到 `_site/`。构建器将音频清单随游戏数据嵌入 `_site/index.html`，当前素材复制范围为 PNG 和 WebP。C2 发布接入时将获准发布的音频按清单复制到 `_site/assets/audio/`，保留包内相对路径。
+构建器按清单复制音频到对应输出的 `assets/audio/`。`_site-audio/` 由 Git 忽略，Pages 发布使用 `_site/`。分开生成输出目录也保留了此前的本地试听版本。Pages 的打包规则仅适用于发布产物，GitHub 仓库历史中的 MP3 访问仍需单独核查授权。
 
-## 当前状态
+## 本地试听
 
-| 工作 | 状态 |
-| --- | --- |
-| BGM 资产准备 | Shared Theme 已登记并核对规格，公开分发授权待核实 |
-| SFX 资产准备 | 24 个 WAV 已试听批准、校验并登记 |
-| 运行时播放 | 清单标记为 `not-integrated`，待 C2 接入 |
-| 游戏内验收 | 实际触发时机、BGM 混音和设备兼容性待验证 |
-| 发布打包 | 音频文件待 C2 接入 |
+运行本地音频构建命令后，打开 `_site-audio/index.html`。也可在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory _site-audio`，在浏览器访问 `http://127.0.0.1:8000/`。点击 **Start** 或 **Game Guide** 解锁播放。BGM 会在这些操作后开始。浏览器拒播或素材加载失败时，游戏照常运行。
+
+点击后，打开浏览器开发者工具的控制台，用同一个管理器试听单发和循环音效。
+
+```js
+const audio = ElementalJourneyWeb.audio;
+await audio.playSfx('SFX_01');
+await audio.startLoop('SFX_16', 'audition');
+// 试听循环后执行下列操作。
+audio.stopLoop('audition');
+```
+
+`startBgm()` 和 `stopBgm()` 启停同一个 BGM 实例，继续播放时保留进度。`stopAllLoops()` 清理循环声。`setBgmVolume()`、`setSfxVolume()` 接受 0–1，`setMuted()` 接受布尔值。默认 BGM 35%、SFX 65%、全局静音关闭，本地存储可用时会保存这些偏好。
+
+HTTP 和 HTTPS 优先使用 Web Audio 分组增益。直接打开文件时使用媒体元素，音量、自动播放和偏好保存能力取决于浏览器。C2.1 的 SFX 可通过接口试听，游戏事件绑定、实际混音和实体移动设备验收仍待后续。 [SFX 文件与循环规则](sfx/README.md)

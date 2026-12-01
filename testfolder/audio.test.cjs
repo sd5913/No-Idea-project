@@ -1,0 +1,271 @@
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
+const { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { test } = require('node:test');
+const { createAudioManager } = require('../web-game/audio.js');
+const manifest = require('../assets/audio/audio-manifest.json');
+
+const pack = { base: 'assets/audio/', manifest };
+const gesture = { isTrusted: true };
+
+function fakeBrowser({ baseURI = 'http://localhost/No-Idea-project/index.html', stored = null } = {}) {
+  const media = [], contexts = [], sources = [], buses = [], requests = [];
+  const state = { stored, rejectPlay: false, rejectDecode: false };
+  function node() {
+    return {
+      connect(destination) { this.destination = destination; },
+      disconnect() { this.disconnected = true; },
+    };
+  }
+  const runtime = {
+    document: { baseURI }, navigator: { userActivation: { isActive: true } },
+    localStorage: {
+      getItem() { return state.stored; },
+      setItem(key, value) { state.stored = value; },
+    },
+    Audio: class {
+      constructor() {
+        Object.assign(this, { paused: true, currentTime: 0, volume: 1, plays: 0 });
+        media.push(this);
+      }
+      async play() {
+        this.plays++;
+        if (state.rejectPlay) throw new Error('Playback rejected');
+        this.paused = false;
+      }
+      pause() { this.paused = true; }
+      removeAttribute(name) { delete this[name]; }
+      load() {}
+    },
+    AudioContext: class {
+      constructor() {
+        Object.assign(this, { state: 'suspended', currentTime: 10, destination: {} });
+        contexts.push(this);
+      }
+      async resume() { this.state = 'running'; }
+      createGain() {
+        const automation = [];
+        const record = (value, time) => automation.push([value, time]);
+        const gain = {
+          value: 1, automation, setValueAtTime: record, linearRampToValueAtTime: record, cancelAndHoldAtTime() {},
+        };
+        const bus = { ...node(), gain };
+        buses.push(bus);
+        return bus;
+      }
+      createMediaElementSource() { return node(); }
+      async decodeAudioData() {
+        if (state.rejectDecode) throw new Error('Decode failed');
+        return {};
+      }
+      createBufferSource() {
+        const source = {
+          ...node(), start() { this.started = true; }, stop(time) { this.stopAt = time; },
+        };
+        sources.push(source);
+        return source;
+      }
+    },
+    async fetch(url) {
+      requests.push(url.href);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) };
+    },
+  };
+  return { runtime, state, media, contexts, sources, buses, requests };
+}
+
+test('音频解锁需要可信用户交互，BGM 启停沿用同一个媒体实例和播放位置', async () => {
+  const { runtime, media, contexts } = fakeBrowser();
+  const audio = createAudioManager(pack, runtime);
+  assert.equal(audio.unlock({ isTrusted: false }), false);
+  runtime.navigator.userActivation.isActive = false;
+  assert.equal(audio.unlock(gesture), false);
+  assert.equal(await audio.startBgm(), false);
+  assert.equal(await audio.playSfx('SFX_01'), false);
+  assert.equal(media.length + contexts.length, 0);
+  runtime.navigator.userActivation.isActive = true;
+  assert.equal(audio.unlock(gesture), true);
+  assert.deepEqual(await Promise.all([audio.startBgm(), audio.startBgm()]), [true, true]);
+  const [bgm] = media;
+  assert.equal(bgm.src, 'http://localhost/No-Idea-project/assets/audio/bgm/bgm_shared_theme.mp3');
+  assert.equal(bgm.loop, true);
+  assert.equal(bgm.plays, 1);
+  bgm.currentTime = 19;
+  audio.stopBgm();
+  assert.equal(bgm.paused, true);
+  audio.unlock(gesture);
+  assert.equal(await audio.startBgm(), true);
+  assert.equal(bgm.currentTime, 19);
+  assert.equal(media.length, 1);
+  assert.equal(contexts.length, 1);
+});
+
+test('BGM 拒播可恢复，公开清单缺少 BGM 时保持静默', async () => {
+  const { runtime, state, media } = fakeBrowser();
+  const audio = createAudioManager(pack, runtime);
+  audio.unlock(gesture);
+  state.rejectPlay = true;
+  assert.equal(await audio.startBgm(), false);
+  state.rejectPlay = false;
+  assert.equal(await audio.startBgm(), true);
+  const publicAudio = createAudioManager({ ...pack, manifest: { ...manifest, bgm: [] } }, runtime);
+  publicAudio.unlock(gesture);
+  assert.equal(await publicAudio.startBgm(), false);
+  assert.equal(media.length, 1);
+});
+
+test('音量与静音偏好分组生效且可恢复，损坏偏好使用默认值', async () => {
+  const { runtime, media, buses } = fakeBrowser({ stored: '{"bgmVolume":1.7,"sfxVolume":0.4,"muted":"false"}' });
+  const audio = createAudioManager(pack, runtime);
+  assert.deepEqual(audio.getPreferences(), { bgmVolume: .35, sfxVolume: .4, muted: false });
+  audio.unlock(gesture);
+  await audio.startBgm();
+  media[0].currentTime = 7;
+  audio.setBgmVolume(.22);
+  audio.setSfxVolume(.5);
+  audio.setMuted(true);
+  assert.deepEqual(buses.map(bus => bus.gain.value), [0, 0]);
+  assert.equal(media[0].paused, false);
+  audio.setMuted(false);
+  audio.setSfxVolume(NaN);
+  assert.deepEqual(buses.map(bus => bus.gain.value), [.22, .5]);
+  assert.deepEqual(createAudioManager(pack, runtime).getPreferences(), { bgmVolume: .22, sfxVolume: .5, muted: false });
+  assert.equal(media[0].currentTime, 7);
+});
+
+test('存储访问受限与音频 API 缺失时保持可用', async () => {
+  const { runtime } = fakeBrowser();
+  Object.defineProperty(runtime, 'localStorage', { get() { throw new Error('Storage disabled'); } });
+  delete runtime.Audio;
+  delete runtime.AudioContext;
+  const audio = createAudioManager(pack, runtime);
+  assert.deepEqual(audio.getPreferences(), { bgmVolume: .35, sfxVolume: .65, muted: false });
+  audio.setMuted(true);
+  assert.equal(audio.getPreferences().muted, true);
+  audio.unlock(gesture);
+  assert.equal(await audio.startBgm(), false);
+  assert.equal(await audio.playSfx('SFX_01'), false);
+  assert.equal(await audio.playSfx('SFX_missing'), false);
+});
+
+test('单发音效共用解码缓存，到达并发上限后在播放结束时回收声部', async () => {
+  const { runtime, sources, requests } = fakeBrowser();
+  const audio = createAudioManager(pack, runtime);
+  audio.unlock(gesture);
+  const results = await Promise.all(Array.from({ length: 9 }, () => audio.playSfx('SFX_01')));
+  assert.deepEqual(results, [true, true, true, true, true, true, true, true, false]);
+  assert.deepEqual(requests, ['http://localhost/No-Idea-project/assets/audio/sfx/sfx_ui_click.wav']);
+  assert(sources.every(source => source.started && !source.loop));
+  sources[0].onended();
+  assert.equal(sources[0].disconnected, true);
+  assert.equal(await audio.playSfx('SFX_01'), true);
+  assert.equal(await audio.playSfx('SFX_16'), false);
+  assert.equal(await audio.startLoop('SFX_01'), false);
+});
+
+test('循环按身份去重，限制并发并在约 50 ms 淡出后清理', async () => {
+  const { runtime, sources, buses } = fakeBrowser();
+  const audio = createAudioManager(pack, runtime);
+  audio.unlock(gesture);
+  assert.deepEqual(await Promise.all([
+    audio.startLoop('SFX_16', 'cast'), audio.startLoop('SFX_16', 'cast'),
+    audio.startLoop('SFX_27', 'steam'), audio.startLoop('SFX_27', 'another-steam'),
+  ]), [true, false, true, false]);
+  assert(sources.every(source => source.loop));
+  assert.deepEqual(buses[2].gain.automation, [[0, 10], [1, 10.05]]);
+  audio.stopLoop('cast');
+  assert.equal(sources[0].stopAt, 10.05);
+  assert.deepEqual(buses[2].gain.automation.at(-1), [0, 10.05]);
+  sources[0].onended();
+  assert(sources[0].disconnected && buses[2].disconnected);
+  audio.stopAllLoops();
+  assert.equal(sources[1].stopAt, 10.05);
+  sources[1].onended();
+  assert.equal(await audio.startLoop('SFX_27', 'steam'), true);
+});
+
+test('解码期间停止循环会取消旧声部，新一轮启动保持独立', async () => {
+  const { runtime, sources } = fakeBrowser();
+  let resolveFetch;
+  runtime.fetch = () => new Promise(resolve => { resolveFetch = resolve; });
+  const audio = createAudioManager(pack, runtime);
+  audio.unlock(gesture);
+  const cancelled = audio.startLoop('SFX_16', 'cast');
+  audio.stopAllLoops();
+  const restarted = audio.startLoop('SFX_16', 'cast');
+  resolveFetch({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) });
+  assert.deepEqual(await Promise.all([cancelled, restarted]), [false, true]);
+  assert.equal(sources.length, 1);
+});
+
+test('本地文件使用媒体音量与静音，解码和媒体加载失败可安全清理', async () => {
+  const file = fakeBrowser({ baseURI: 'file:///offline/index.html' });
+  const audio = createAudioManager(pack, file.runtime);
+  audio.unlock(gesture);
+  assert.equal(await audio.startBgm(), true);
+  assert.equal(await audio.playSfx('SFX_01'), true);
+  assert.equal(file.contexts.length + file.requests.length, 0);
+  assert.deepEqual(file.media.map(media => media.volume), [.35, .65]);
+  audio.setSfxVolume(.3);
+  audio.setMuted(true);
+  assert.deepEqual(file.media.map(media => [media.volume, media.muted]), [[.35, true], [.3, true]]);
+  assert(file.media.every(media => !media.paused));
+  file.media[1].onended();
+  assert.equal(file.media[1].src, undefined);
+
+  const http = fakeBrowser();
+  http.state.rejectDecode = http.state.rejectPlay = true;
+  const fallback = createAudioManager(pack, http.runtime);
+  fallback.unlock(gesture);
+  assert.equal(await fallback.startLoop('SFX_27', 'steam'), false);
+  assert.equal(http.media[0].src, undefined);
+  http.state.rejectPlay = false;
+  assert.equal(await fallback.startLoop('SFX_27', 'steam'), true);
+  fallback.stopAllLoops();
+  await new Promise(resolve => setTimeout(resolve, 80));
+  assert.equal(http.media[1].src, undefined);
+});
+
+test('公开构建打包 24 个获准音效，本地构建独立包含 BGM，文件哈希与源一致', t => {
+  const repo = join(__dirname, '..');
+  const workspace = mkdtempSync(join(tmpdir(), 'elemental-audio-build-'));
+  t.after(() => rmSync(workspace, { recursive: true, force: true }));
+  for (const directory of ['assets', 'web-game', 'analytics']) {
+    symlinkSync(join(repo, directory), join(workspace, directory), 'dir');
+  }
+  mkdirSync(join(workspace, 'scripts'));
+  const script = join(workspace, 'scripts/build-pages.mjs');
+  copyFileSync(join(repo, 'scripts/build-pages.mjs'), script);
+  const build = (...args) => execFileSync(process.execPath, [script, ...args], {
+    env: { ...process.env, PLAYTEST_API_URL: '' },
+  });
+  const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+  function checkBuild(directory, includeTheme) {
+    const output = join(workspace, directory);
+    const html = readFileSync(join(output, 'index.html'), 'utf8');
+    const data = JSON.parse(html.match(/<script id="game-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+    assert.deepEqual(data.audio, { ...pack, manifest: { ...manifest, bgm: includeTheme ? manifest.bgm : [] } });
+    assert(html.indexOf('src="audio.js"') < html.indexOf('src="game.js"'));
+    const audioDirectory = join(output, data.audio.base);
+    const entries = [...manifest.sfx, ...(includeTheme ? manifest.bgm : [])];
+    const files = readdirSync(audioDirectory, { recursive: true, withFileTypes: true })
+      .filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name)).sort();
+    assert.equal(manifest.sfx.length, 24);
+    assert.deepEqual(files, entries.map(entry => join(audioDirectory, entry.file)).sort());
+    for (const entry of entries) {
+      const sourceHash = hash(join(repo, pack.base, entry.file));
+      assert.equal(hash(join(audioDirectory, entry.file)), sourceHash, entry.id);
+      if (entry.category === 'sfx') assert.equal(sourceHash, entry.technical.sha256, entry.id);
+    }
+  }
+  build('--local-audio');
+  const staleDir = join(workspace, '_site/assets/audio/bgm');
+  mkdirSync(staleDir, { recursive: true });
+  copyFileSync(join(repo, pack.base, manifest.bgm[0].file), join(staleDir, 'bgm_shared_theme.mp3'));
+  build();
+  checkBuild('_site', false);
+  checkBuild('_site-audio', true);
+});
