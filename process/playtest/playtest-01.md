@@ -86,15 +86,43 @@ The playtest aimed to identify issues in visual interaction feedback, casting us
 
 The suggested priorities are recommendations for team review.
 
-| ID | Level | Identified issue | Suggested priority | Implementation status | Related Issue / PR | Retest |
+| ID | Level | Identified issue | Suggested priority | Implementation status | Implementation commits | Independent player retest |
 | --- | --- | --- | --- | --- | --- | --- |
-| PT01-01 | Ice 04 | Gate scaling and overlap during melting | High | Pending | — | Pending |
-| PT01-02 | Ice 05 | Short Fire-to-icicle interaction range | High | Pending | — | Pending |
-| PT01-03 | Ice 08 | Vertical shaft and surface exit structure | Medium–High | Pending | — | Pending |
+| PT01-01 | Ice 04 / `i05` | Gate scaling and overlap during melting | High | Completed | `df5dbbd` | Pending |
+| PT01-02 | Ice 05 / `i06` | Short Fire-to-icicle interaction range | High | Completed | `6d85cbb` | Pending |
+| PT01-03 | Ice 08 / `i10` | Vertical shaft and surface exit structure | Medium–High | Completed | `d41d422`, `edcc4f3`, `02cbdeb` | Pending |
 
-## 4. Next steps and retesting
+## 4. Implementation and verification
 
-Review the three proposals and implement the agreed revisions in a separate gameplay change. Run technical checks and retest the affected rooms with players. After verification, record the implementation, related Issue or PR links, tested version, session date, outcomes and remaining limitations here.
+Automated technical verification passed on the formal offline build at `02cbdeb`. The developer manual results reflect the user's B4.4 approval of the final formal game. Physical mobile device verification is pending for all three rooms. The test counts and screenshot provenance are recorded in the [development summary](playtest-01-development.md).
+
+### PT01-01 — Icebound Cave Gate
+
+**Root cause.** The renderer scaled the original ice-and-arch image during melting while drawing a second, larger arch behind it. That made the stone frame appear to change size.
+
+**Implemented.** The room uses one fixed stone arch and a separate ice sprite. Only the ice is clipped as Fire progresses. The 1.48-second melt retains progress when casting stops, and the gate blocks movement until melting completes. Retry restores the obstruction. The room data, sprite manifest, initial object layer, room map, continuous Ice map, overview and offline asset preview were synchronised.
+
+**Verification.** Automated checks passed for the fixed arch bounds, interrupted and resumed melting, the collision release, passage to `i06` and retry. Developer manual gameplay verification passed. Independent players still need to verify that they can tell what melts and when the gate is safe to enter. [Gate evidence](playtest-01-development.md#pt01-01-cave-gate)
+
+### PT01-02 — Icicle Blockade
+
+**Root cause.** Keyboard auto-targeting used a 182 px limit against a fixed anchor. Pointer hit detection used a separate 94 px radius around the same anchor. The visible tip at room coordinates `(369, 406)` was about 98.4 px from the anchor at `(415, 319)`, so it missed the old hit region.
+
+**Implemented.** This room's automatic Fire range increased from 182 to 205 px. Mouse and direct touch use the icicle silhouette with 5 px edge tolerance and the existing 290 px cast reach. The outline and beam aim follow the sprite during melting and falling. The 1.32-second melt, falling hazard and PNG/WebP artwork were retained. The targeting code, room data and embedded preview data were updated.
+
+**Verification.** Automated checks passed for keyboard range limits, mouse and simulated touch targeting, tip and empty-space detection, melt continuation, safe passage, the falling hazard and retry. The snowdrift and ground-Fire regression checks also passed. Developer manual gameplay verification passed. Independent players still need to assess the range in normal play and the ease of tapping a tip on physical hardware. [Icicle evidence](playtest-01-development.md#pt01-02-icicle-blockade)
+
+### PT01-03 — Steam Shaft
+
+**Root cause.** The well sat next to a short raised shelf with lower ground beyond it. The old lift and terrain lacked a clear shaft and a continuous surface exit. The first flat-surface prototype also let the player return over the left ceiling.
+
+**Implemented.** The final room has an underground passage, a solid left ice cliff, a 115 px shaft, a nine-second steam lift to `y=136` and a 394 px flat snowy surface at `y=176`. The route keeps Fire followed by Water, and the bidirectional link to `i12` converts a 249 px elevation difference. The approved background, terrain and scenery were integrated with the existing well and steam. The room map, Ice map, overview and panorama were synchronised, and the affected WebPs and runtime projection now align the snow line across the elevation change.
+
+**Verification.** Automated checks passed for terrain Alpha against collision, well and steam rendering, lift activation, cliff blocking, the surface landing, both directions across the seam and retry. The route passed with keyboard and simulated narrow-screen touch. Developer manual gameplay verification passed. Independent players still need to show whether they can discover the route without a verbal explanation. [Steam Shaft evidence](playtest-01-development.md#pt01-03-steam-shaft)
+
+### Follow-up retesting
+
+During the next independent player session, record the build, device, browser, observed interactions and any help needed. Check direct touch and the narrow-screen route on a physical mobile device. Record the new outcomes separately from the 30 November 2026 session.
 
 ## 5. Testing limitations
 
