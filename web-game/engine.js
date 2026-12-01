@@ -22,8 +22,10 @@ function surface(s, id, x, y, w, options = {}) {
 }
 
 function lift(s, vent, top, seconds, width = 76) {
+  const wasActive = isLiftOn(s, vent.id);
   const item = { id: vent.id, x: vent.x, y: vent.y + 5, top, width, until: s.time + seconds };
   s.state.lifts.set(vent.id, item);
+  if (!wasActive) playReaction(s, 'SFX_11');
   return item;
 }
 
@@ -69,6 +71,7 @@ function avalanche(s, p) {
   if (state.reinforced && front <= 493) {
     state.stopped = true;
     state.stoppedAt = s.time;
+    playReaction(s, 'SFX_10');
     say('挡雪墙拦住了雪崩。');
     return;
   }
@@ -113,6 +116,7 @@ function settleBridge(s) {
   const motion = s.state.bridgeMotion;
   if (!motion?.landing || s.time < motion.start + motion.duration || s.state.bridgeDown) return;
   s.state.bridgeDown = true;
+  playReaction(s, 'SFX_10');
   say('木桥落稳了。');
 }
 
@@ -132,6 +136,7 @@ function burnBramble(s, f) {
   if (!f.available(s)) return;
   s.state.burned.add(f.id);
   s.state.residue.set(f.id, { kind: 'ash', x: f.x - f.w / 2, y: FLOOR, w: f.w, until: s.time + 5 });
+  playReaction(s, 'SFX_18');
 }
 
 function brambleBlocks(s) {
@@ -258,6 +263,7 @@ const iceLevels = [
       feature('drift', 'mound', 365, 383, '雪堆', ['fire'], s => {
         s.state.melted = true;
         s.state.meltTime = s.time;
+        playReaction(s, 'SFX_17');
         say('雪堆融化了。');
       }, {
         duration: 1.52, autoRange: 116, range: 140, radius: 15, persistent: true,
@@ -294,8 +300,9 @@ const iceLevels = [
       feature('windWall', 'wind-wall', 0, 378, '挡风墙', ['earth'], (s, f) => {
         s.state.deflected++;
         s.state.wall = { x: f.x, time: s.time };
-        addEarthWall(s, 'wind-wall', f.x, FLOOR);
+        const wallCreated = addEarthWall(s, 'wind-wall', f.x, FLOOR);
         s.state.calmUntil = s.time + 2;
+        if (!wallCreated) playReaction(s, 'SFX_10');
         say(s.state.deflected === 1 ? '挡住了第一阵风。' : '第二阵风停了。');
       }, {
         duration: .78,
@@ -311,6 +318,7 @@ const iceLevels = [
     features: [
       feature('gate', 'cave-entry', 476, 351, '冰封洞门', ['fire'], s => {
         s.state.open = true;
+        playReaction(s, 'SFX_17');
         say('洞门的冰层融化了。');
       }, { duration: 1.48, persistent: true, autoRange: 135, available: s => !s.state.open })
     ],
@@ -325,13 +333,17 @@ const iceLevels = [
       feature('icicles', 'icicles', 415, 319, '低垂冰锥', ['fire'], s => {
         s.state.melted = true;
         s.state.meltTime = s.time;
+        playReaction(s, 'SFX_17');
         say('冰锥化成了水。');
       }, { w: 236, duration: 1.32, persistent: true, autoRange: 205, available: s => !s.state.melted })
     ],
     update(s, p) {
       if (s.state.melted) return;
       const x = p.x - s.start;
-      if (s.state.dropAt === undefined && x > 309 && x < 528) s.state.dropAt = s.time;
+      if (s.state.dropAt === undefined && x > 309 && x < 528) {
+        s.state.dropAt = s.time;
+        playReaction(s, 'SFX_24');
+      }
       if (s.state.dropAt !== undefined && s.time - s.state.dropAt >= .31 && x > 309 && x < 537)
         fail('被掉落的冰锥砸中了，回到本关起点。');
     }
@@ -346,6 +358,7 @@ const iceLevels = [
       return feature('torch', id, x, 343, '火把', ['fire'], s => {
         s.state[id] = true;
         s.state.litAt ??= gameTime;
+        playReaction(s, 'SFX_18');
         say('火光照亮了冰洞。');
       }, { duration: .7, persistent: true, autoRange: 146, available: s => !s.state[id] });
     })
@@ -376,6 +389,7 @@ const iceLevels = [
     features: [
       feature('well', 'heat-well', 416, 411, '冰井', ['fire'], s => {
         s.state.heated = true;
+        playReaction(s, 'SFX_18');
         say('井口开始发热。');
       }, { duration: .82, available: s => !s.state.heated }),
       feature('wellWater', 'steam-well', 416, 411, '加热的井口', ['water'], (s, f) => {
@@ -425,11 +439,18 @@ const iceLevels = [
   }
 ];
 
+function coolLava(s, id, x, y, width, options) {
+  // A flowing cast places a new stone upstream after the previous stone has moved clear.
+  const createsStone = options.flow || !s.state.surfaces.has(id);
+  surface(s, id, x, y, width, { kind: 'magmaStone', ...options });
+  if (createsStone) playReaction(s, 'SFX_23');
+}
+
 function lavaFallPoint(order, x, y, threshold) {
   const id = `flow-${order}`;
   return feature('flowPoint', id, x, y, '流动岩浆', ['water'], (s, f) => {
-    surface(s, id, f.x - 108, f.y - 11, 114, {
-      kind: 'magmaStone', until: s.time + 6.8, life: 6.8, flow: { dx: -12, dy: 18 }
+    coolLava(s, id, f.x - 108, f.y - 11, 114, {
+      until: s.time + 6.8, life: 6.8, flow: { dx: -12, dy: 18 }
     });
     say('凝固的岩浆沿着岩壁滑落。');
   }, {
@@ -449,7 +470,7 @@ const fireLevels = [
     ground: [[0, 425, 269], [547, 425, 293]], pit: [269, 547, 'lava', 452],
     features: [
       feature('lavaPoint', 'first-lava', 402, 449, '岩浆', ['water'], s => {
-        surface(s, 'first-stone', 348, 441, 118, { kind: 'magmaStone', until: s.time + 9, life: 9, bob: 441 });
+        coolLava(s, 'first-stone', 348, 441, 118, { until: s.time + 9, life: 9, bob: 441 });
         say('凝固的岩浆浮在熔岩表面。');
       }, { autoRange: 202, radius: 90 })
     ],
@@ -475,16 +496,19 @@ const fireLevels = [
         const length = right - left;
         const drop = FLOOR - y;
         moveBridge(s, { x: left + Math.sqrt(length ** 2 - drop ** 2), y, angle: -Math.asin(drop / length) }, .6);
+        playReaction(s, 'SFX_18');
         say('近绳断了，桥板的近端落在左岸。');
       }, { autoRange: 198, duration: .65, available: s => !s.state.near && !s.state.jammed }),
       feature('rope', 'far-rope', 611, 273, '远侧绳索', ['fire'], s => {
         if (!s.state.near) {
           s.state.jammed = true;
           moveBridge(s, { x: 477, y: 564, angle: 1.05 }, .66);
+          playReaction(s, 'SFX_18');
           return say('桥卡住了。按 R 重试。', 'danger');
         }
         s.state.far = true;
         moveBridge(s, { x: 620, y: FLOOR, angle: 0 }, .68, true, -.18);
+        playReaction(s, 'SFX_18');
       }, { range: 426, autoRange: 405, duration: .65, available: s => !s.state.far && !s.state.jammed })
     ],
     update: settleBridge
@@ -519,22 +543,25 @@ const fireLevels = [
       if (el === 'earth') {
         if (sealed.delete(f.id)) {
           s.state.plugUntil.delete(f.id);
+          playReaction(s, 'SFX_10');
           return say('喷口重新打开了。', 'info');
         }
         sealed.add(f.id);
         s.state.plugUntil.set(f.id, s.time + ELEMENT_LIFE.earth);
         s.state.surfaces.delete(f.id);
+        playReaction(s, 'SFX_20');
         return say('喷口被堵住，其他喷口的喷流变强了。');
       }
       if (sealed.delete(f.id)) {
         s.state.plugUntil.delete(f.id);
+        playReaction(s, 'SFX_22');
         return say('堵口的泥土被水冲散了。');
       }
       if (s.state.surfaces.has(f.id)) return;
       const begins = s.time + 1.5;
       const high = 42 + sealed.size * 55;
-      surface(s, f.id, f.x - 58, 386, 116, {
-        kind: 'magmaStone', until: begins + 5.5, life: 8, riseAt: begins, rise: high
+      coolLava(s, f.id, f.x - 58, 386, 116, {
+        until: begins + 5.5, life: 8, riseAt: begins, rise: high
       });
       say('喷口上凝出了一块岩石。');
     }, { autoRange: 114, range: 226 }))
@@ -572,13 +599,14 @@ const fireLevels = [
     ropes: { left: 417, right: 656, y: 349, nearY: 433, final: true },
     features: [
       feature('lavaPoint', 'last-lava', 369, 449, '岩浆踏石', ['water'], s => {
-        surface(s, 'last-stone', 313, 435, 117, { kind: 'magmaStone', until: s.time + 11, life: 11, bob: 435 });
+        coolLava(s, 'last-stone', 313, 435, 117, { until: s.time + 11, life: 11, bob: 435 });
         say('踏石浮在岩浆上。');
       }, { autoRange: 180, available: s => !s.state.bridgeDown }),
       feature('rope', 'last-rope', 485, 264, '短桥绳索', ['fire'], s => {
         s.state.cut = true;
         const drop = FLOOR - s.ropes.nearY;
         moveBridge(s, { x: 656, y: FLOOR, angle: Math.asin(drop / (s.ropes.right - s.ropes.left)) }, .72, true);
+        playReaction(s, 'SFX_18');
       }, {
         duration: .43, autoRange: 230,
         available: s => !s.state.cut && s.state.stood && player.x - s.start >= 306
@@ -684,6 +712,7 @@ let gateFeedback = -10;
 let castHeld = false;
 let channel = null;
 let travel = null;
+let audioFocused = true;
 
 const stage = () => levels[levelIndex];
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -693,6 +722,10 @@ const across = (x, item, pad = HALF - 3) => x + pad > item.x && x - pad < item.x
 
 function say(text, tone = 'success', duration = 3.35) {
   notice = { text: webEdition ? webEdition.message(text) : text, tone, until: gameTime + duration };
+}
+
+function playReaction(s, id) {
+  if (s === stage() && audioFocused && !paused && !checkpointDelay && !finished) webEdition?.playSfx?.(id);
 }
 
 function arm(el, event) {
@@ -833,6 +866,7 @@ function addGroundFire(s, x, y) {
   const old = [...s.state.fires.values()].find(item => Math.abs(item.x - x) < 31 && Math.abs(item.y - y) < 8);
   const id = old?.id || `ember-${++s.state.fireCount}`;
   s.state.fires.set(id, { id, x, y, born: s.time, until: s.time + ELEMENT_LIFE.fire });
+  if (!old) playReaction(s, 'SFX_18');
 }
 
 function addGrowth(s, id, x, y, options = {}) {
@@ -842,6 +876,8 @@ function addGrowth(s, id, x, y, options = {}) {
     born: old?.born ?? s.time, until: s.time + ELEMENT_LIFE.grass, ...options
   };
   s.state.plants.set(id, plant);
+  const reshapedBridge = plant.kind === 'bridge' && old && (old.x1 !== plant.x1 || old.w !== plant.w);
+  if (!old || old.burnAt !== undefined || reshapedBridge) playReaction(s, 'SFX_19');
   return plant;
 }
 
@@ -862,14 +898,18 @@ function removeGrowth(s, plant, burned = false) {
 function igniteGrowth(s, plant) {
   if (plant.burnAt !== undefined) return;
   plant.burnAt = s.time;
+  playReaction(s, 'SFX_18');
   say('草木被火点燃了。');
 }
 
 function addEarthWall(s, id, x, base) {
+  const created = s.state.surfaces.get(id)?.kind !== 'earthWall';
   s.state.work.delete(`soften-${id}:water`);
   surface(s, id, x - 33, base - 88, 66, {
     kind: 'earthWall', h: 88, base, wall: true, born: s.time, until: s.time + ELEMENT_LIFE.earth
   });
+  if (created) playReaction(s, 'SFX_20');
+  return created;
 }
 
 function earthWallShape(s, item) {
@@ -884,6 +924,7 @@ function isLooseEarth(item) {
 }
 
 function hardenEarth(s, item) {
+  const wasLoose = s.state.surfaces.get(item.id) === item && isLooseEarth(item);
   const shape = item.kind === 'earthWall' ? earthWallShape(s, item) : item;
   surface(s, item.id, shape.x, shape.y, shape.w, {
     kind: 'hardenedStone', h: shape.h, wall: item.wall
@@ -891,6 +932,7 @@ function hardenEarth(s, item) {
   s.state.work.delete(`soften-${item.id}:water`);
   s.state.work.delete(`harden-${item.id}:fire`);
   if (item.id === 'avalanche-wall') s.state.reinforced = true;
+  if (wasLoose) playReaction(s, 'SFX_21');
   say('松土烧成了坚实的石头。');
 }
 
@@ -909,6 +951,7 @@ function removeLooseEarth(s, id, residue) {
     kind: residue, x: item.x, y: residue === 'mud' ? item.base ?? item.y : item.y,
     w: item.w, born: s.time, until: s.time + (residue === 'mud' ? 2 : .55)
   });
+  if (residue === 'mud' && isLooseEarth(item)) playReaction(s, 'SFX_22');
 }
 
 function cliffFaces(s) {
@@ -2965,7 +3008,12 @@ window.addEventListener('keyup', event => {
   keys.delete(key);
   if (key === 'e') stopCast();
 });
-window.addEventListener('blur', () => { keys.clear(); stopCast(); });
+window.addEventListener('blur', () => {
+  keys.clear();
+  stopCast();
+  audioFocused = false;
+});
+window.addEventListener('focus', () => { audioFocused = true; });
 document.addEventListener('visibilitychange', () => {
   lastFrame = 0;
   if (document.hidden) { keys.clear(); stopCast(); }

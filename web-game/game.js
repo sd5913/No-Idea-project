@@ -3,8 +3,9 @@
 
   const data = JSON.parse(document.getElementById('game-data').textContent);
   const audio = globalThis.createElementalJourneyAudio?.(data.audio);
+
   function playSfx(id) {
-    void audio?.playSfx(id);
+    try { void Promise.resolve(audio?.playSfx(id)).catch(() => {}); } catch {}
   }
 
   function playInputSound(id, event) {

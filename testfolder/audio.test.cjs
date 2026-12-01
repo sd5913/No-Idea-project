@@ -10,7 +10,12 @@ const manifest = require('../assets/audio/audio-manifest.json');
 
 const pack = { base: 'assets/audio/', manifest };
 const gesture = { isTrusted: true };
-const retiredIds = ['SFX_03', 'SFX_05', 'SFX_06', 'SFX_07', 'SFX_08', 'SFX_09', 'SFX_16'];
+const retiredIds = ['SFX_03', 'SFX_05', 'SFX_06', 'SFX_07', 'SFX_08', 'SFX_09', 'SFX_16', 'SFX_27'];
+const loopId = 'test-loop';
+const loopPack = {
+  base: pack.base,
+  manifest: { bgm: [], sfx: [{ id: loopId, file: 'test-loop.wav', playback: 'loop' }] },
+};
 
 function fakeBrowser({ baseURI = 'http://localhost/No-Idea-project/index.html', stored = null } = {}) {
   const media = [], contexts = [], sources = [], buses = [], requests = [];
@@ -163,11 +168,10 @@ test('单发音效共用解码缓存，到达并发上限后在播放结束时�
   sources[0].onended();
   assert.equal(sources[0].disconnected, true);
   assert.equal(await audio.playSfx('SFX_01'), true);
-  assert.equal(await audio.playSfx('SFX_27'), false);
   assert.equal(await audio.startLoop('SFX_01'), false);
 });
 
-test('源清单中的七个归档音效无法注册、预加载或播放', async () => {
+test('源清单中的八个归档音效无法注册、预加载或播放', async () => {
   const { runtime, media, sources, requests } = fakeBrowser();
   const audio = createAudioManager(pack, runtime);
   assert.equal(audio.unlock(gesture), true);
@@ -181,18 +185,19 @@ test('源清单中的七个归档音效无法注册、预加载或播放', async
 
 test('循环按身份去重，限制并发并在约 50 ms 淡出后清理', async () => {
   const { runtime, sources, buses } = fakeBrowser();
-  const audio = createAudioManager(pack, runtime);
+  const audio = createAudioManager(loopPack, runtime);
   audio.unlock(gesture);
-  assert.equal(await audio.startLoop('SFX_27', 'invalid-gain', 1.1), false);
+  assert.equal(await audio.playSfx(loopId), false);
+  assert.equal(await audio.startLoop(loopId, 'invalid-gain', 1.1), false);
   assert.deepEqual(await Promise.all([
-    audio.startLoop('SFX_27', 'first-steam', .4), audio.startLoop('SFX_27', 'first-steam', .4),
-    audio.startLoop('SFX_27', 'second-steam'), audio.startLoop('SFX_27', 'third-steam'),
+    audio.startLoop(loopId, 'first', .4), audio.startLoop(loopId, 'first', .4),
+    audio.startLoop(loopId, 'second'), audio.startLoop(loopId, 'third'),
   ]), [true, false, true, false]);
   assert(sources.every(source => source.loop));
   assert.deepEqual(buses[2].gain.automation, [[0, 10], [.4, 10.05]]);
   assert.deepEqual(buses[3].gain.automation, [[0, 10], [1, 10.05]]);
   assert.equal(buses[1].gain.value, .65);
-  audio.stopLoop('first-steam');
+  audio.stopLoop('first');
   assert.equal(sources[0].stopAt, 10.05);
   assert.deepEqual(buses[2].gain.automation.at(-1), [0, 10.05]);
   sources[0].onended();
@@ -200,39 +205,39 @@ test('循环按身份去重，限制并发并在约 50 ms 淡出后清理', asyn
   audio.stopAllLoops();
   assert.equal(sources[1].stopAt, 10.05);
   sources[1].onended();
-  assert.equal(await audio.startLoop('SFX_27', 'second-steam'), true);
+  assert.equal(await audio.startLoop(loopId, 'second'), true);
 });
 
 test('解码期间停止循环会取消旧声部，新一轮启动保持独立', async () => {
   const { runtime, sources } = fakeBrowser();
   let resolveFetch;
   runtime.fetch = () => new Promise(resolve => { resolveFetch = resolve; });
-  const audio = createAudioManager(pack, runtime);
+  const audio = createAudioManager(loopPack, runtime);
   audio.unlock(gesture);
-  const cancelled = audio.startLoop('SFX_27', 'steam', .4);
-  audio.stopLoop('steam');
-  const restarted = audio.startLoop('SFX_27', 'steam', .4);
+  const cancelled = audio.startLoop(loopId, 'fixture', .4);
+  audio.stopLoop('fixture');
+  const restarted = audio.startLoop(loopId, 'fixture', .4);
   resolveFetch({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) });
   assert.deepEqual(await Promise.all([cancelled, restarted]), [false, true]);
   assert.equal(sources.length, 1);
 });
 
-test('离线蒸汽循环叠乘相对增益，取消加载中的媒体会释放声部', async () => {
+test('离线循环叠乘相对增益，取消加载中的媒体会释放声部', async () => {
   const { runtime, media } = fakeBrowser({ baseURI: 'file:///offline/index.html' });
-  const audio = createAudioManager(pack, runtime);
+  const audio = createAudioManager(loopPack, runtime);
   audio.unlock(gesture);
-  assert.equal(await audio.startLoop('SFX_27', 'steam', .4), true);
+  assert.equal(await audio.startLoop(loopId, 'fixture', .4), true);
   assert.equal(media[0].volume, 0);
   await new Promise(resolve => setTimeout(resolve, 80));
   assert.equal(media[0].volume, .65 * .4);
-  audio.stopLoop('steam');
+  audio.stopLoop('fixture');
   await new Promise(resolve => setTimeout(resolve, 80));
   assert.equal(media[0].src, undefined);
 
   let resolvePlay;
   runtime.Audio.prototype.play = () => new Promise(resolve => { resolvePlay = resolve; });
-  const cancelled = audio.startLoop('SFX_27', 'steam', .4);
-  audio.stopLoop('steam');
+  const cancelled = audio.startLoop(loopId, 'fixture', .4);
+  audio.stopLoop('fixture');
   assert.equal(media[1].src, undefined);
   resolvePlay();
   assert.equal(await cancelled, false);
@@ -256,18 +261,18 @@ test('本地文件使用媒体音量与静音，解码和媒体加载失败可�
 
   const http = fakeBrowser();
   http.state.rejectDecode = http.state.rejectPlay = true;
-  const fallback = createAudioManager(pack, http.runtime);
+  const fallback = createAudioManager(loopPack, http.runtime);
   fallback.unlock(gesture);
-  assert.equal(await fallback.startLoop('SFX_27', 'steam'), false);
+  assert.equal(await fallback.startLoop(loopId), false);
   assert.equal(http.media[0].src, undefined);
   http.state.rejectPlay = false;
-  assert.equal(await fallback.startLoop('SFX_27', 'steam'), true);
+  assert.equal(await fallback.startLoop(loopId), true);
   fallback.stopAllLoops();
   await new Promise(resolve => setTimeout(resolve, 80));
   assert.equal(http.media[1].src, undefined);
 });
 
-test('两种构建均打包 17 个活动音效并清除七个归档文件，BGM 仅用于本地构建', t => {
+test('两种构建均打包 16 个单发音效并清除八个归档文件，BGM 仅用于本地构建', t => {
   const repo = join(__dirname, '..');
   const workspace = mkdtempSync(join(tmpdir(), 'elemental-audio-build-'));
   t.after(() => rmSync(workspace, { recursive: true, force: true }));
@@ -287,11 +292,11 @@ test('两种构建均打包 17 个活动音效并清除七个归档文件，BGM 
     assert.equal(hash(join(repo, pack.base, sound.file)), sound.technical.sha256, sound.id);
   }
   const sfx = manifest.sfx.filter(sound => sound.integrationStatus !== 'retired');
-  assert.equal(sfx.length, 17);
-  assert.deepEqual(sfx.filter(sound => sound.integrationStatus === 'integrated').map(sound => sound.id),
-    ['SFX_01', 'SFX_02', 'SFX_04', 'SFX_12', 'SFX_13', 'SFX_14']);
-  assert.deepEqual(sfx.filter(sound => sound.integrationStatus === 'not-integrated').map(sound => sound.id),
-    ['SFX_10', 'SFX_11', 'SFX_17', 'SFX_18', 'SFX_19', 'SFX_20', 'SFX_21', 'SFX_22', 'SFX_23', 'SFX_24', 'SFX_27']);
+  assert.deepEqual(sfx.map(sound => sound.id),
+    ['SFX_01', 'SFX_02', 'SFX_04', 'SFX_10', 'SFX_11', 'SFX_12', 'SFX_13', 'SFX_14',
+      'SFX_17', 'SFX_18', 'SFX_19', 'SFX_20', 'SFX_21', 'SFX_22', 'SFX_23', 'SFX_24']);
+  assert.ok(sfx.every(sound => sound.integrationStatus === 'integrated' && sound.playback === 'one-shot'));
+  assert.deepEqual(manifest.bgm.map(sound => [sound.id, sound.playback]), [['BGM_01', 'loop']]);
   function checkBuild(directory, includeTheme) {
     const output = join(workspace, directory);
     const html = readFileSync(join(output, 'index.html'), 'utf8');

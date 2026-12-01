@@ -59,6 +59,17 @@ function newGame({ formal = false, recordSounds = false } = {}) {
       stopCast();
     }
 
+    function castFeature(s, element, id) {
+      arm(element);
+      const target = worldTargets(s).find(item => item.id === id && item.accepts.includes(element));
+      assert.ok(target, id);
+      const point = castAim(s, target);
+      assert.ok(startCast({ x: s.start + point.x, y: point.y }), id);
+      assert.equal(channel.target.id, id);
+      ticks(Math.ceil(channel.duration / STEP) + 1);
+      stopCast();
+    }
+
     function walkUntil(key, done) {
       keys.add(key);
       for (let tick = 0; tick < 600 && !done(); tick++) advance(STEP);
@@ -80,17 +91,17 @@ function newGame({ formal = false, recordSounds = false } = {}) {
   return code => runInContext(code, context);
 }
 
-test('四元素自由施法可完成，短按阶段与持续施法均静默', () => {
+test('四元素施法过程静默，仅实际自由施法结果发声', () => {
   newGame({ formal: true, recordSounds: true })(`
     enter('j03');
     assert.equal(startCast(), false);
     assert.equal(castHeld, true);
     stopCast();
-    for (const [element, kind, castEffect] of [
-      ['fire', 'groundElement', s => s.state.fires.size === 1],
-      ['water', 'air', s => s.state.lifts.size === 0],
-      ['earth', 'groundElement', s => [...s.state.surfaces.values()].some(item => item.kind === 'earthWall')],
-      ['grass', 'groundElement', s => s.state.plants.size === 1],
+    for (const [element, kind, sound, castEffect] of [
+      ['fire', 'groundElement', ['SFX_18'], s => s.state.fires.size === 1],
+      ['water', 'air', [], s => s.state.lifts.size === 0],
+      ['earth', 'groundElement', ['SFX_20'], s => [...s.state.surfaces.values()].some(item => item.kind === 'earthWall')],
+      ['grass', 'groundElement', ['SFX_19'], s => s.state.plants.size === 1],
     ]) {
       const s = enter('j03');
       arm(element);
@@ -105,7 +116,7 @@ test('四元素自由施法可完成，短按阶段与持续施法均静默', ()
       ticks(durationTicks);
       assert.equal(channel, null, element);
       assert.ok(effects.some(effect => effect.el === element) && castEffect(s), element);
-      assert.deepEqual(soundIds, [], element);
+      assert.deepEqual(soundIds.splice(0), sound, element);
       assert.deepEqual(loopEvents, [], element);
       stopCast();
     }
@@ -123,7 +134,7 @@ test('四元素自由施法可完成，短按阶段与持续施法均静默', ()
   `);
 });
 
-test('目标施法从开始到机关生效均静默，完成后按住不重启', () => {
+test('枯藤烧毁时发声一次，施法开始和按住不触发音效', () => {
   newGame({ formal: true, recordSounds: true })(`
     const s = enter('j01');
     player.x = s.start + 193;
@@ -134,6 +145,7 @@ test('目标施法从开始到机关生效均静默，完成后按住不重启',
     ticks(35);
     assert.ok(reaction(s, 'thicket', 'fire') > 0 && !s.state.burned.has('thicket'));
     assert.equal(startCast(), false);
+    assert.deepEqual(soundIds, []);
     assert.deepEqual(loopEvents, []);
     ticks(100);
     assert.ok(s.state.burned.has('thicket'));
@@ -142,12 +154,13 @@ test('目标施法从开始到机关生效均静默，完成后按住不重启',
     assert.equal(castHeld, true);
     assert.equal(startCast(), false);
     stopCast();
-    assert.deepEqual(soundIds, []);
+    ticks(60);
+    assert.deepEqual(soundIds, ['SFX_18']);
     assert.deepEqual(loopEvents, []);
   `);
 });
 
-test('短按松手和续施均静默，反应进度保留', () => {
+test('短按松手保留反应进度，续施完成时发声', () => {
   newGame({ formal: true, recordSounds: true })(`
     const s = enter('j01');
     player.x = s.start + 193;
@@ -162,13 +175,14 @@ test('短按松手和续施均静默，反应进度保留', () => {
     assert.equal(startCast(), true);
     assert.equal(channel.t, progress);
     stopCast();
+    assert.deepEqual(soundIds, []);
 
     s.state.work.set('thicket:fire', .98);
     assert.equal(startCast(), true);
     ticks(14);
     assert.ok(s.state.burned.has('thicket'));
     assert.equal(channel, null);
-    assert.deepEqual(soundIds, []);
+    assert.deepEqual(soundIds, ['SFX_18']);
     assert.deepEqual(loopEvents, []);
   `);
 });
@@ -217,6 +231,267 @@ test('失败、复位、换房和胜利会结束施法并仅触发获准的音�
       assert.equal(channel, null);
       assert.equal(castHeld, false);
       assert.deepEqual(soundIds.splice(0), sounds);
+      assert.deepEqual(loopEvents, []);
+    }
+  `);
+});
+
+test('地火、草木和土墙续时静默，角色占位时拒绝立墙', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    for (const [element, collection, id] of [
+      ['fire', 'fires', 'SFX_18'], ['grass', 'plants', 'SFX_19'], ['earth', 'surfaces', 'SFX_20'],
+    ]) {
+      const s = enter('j03');
+      const point = { x: s.start + 160, y: FLOOR };
+      cast(element, 115, point);
+      const objects = s.state[collection];
+      assert.equal(objects.size, 1, element);
+      const [key, original] = [...objects][0];
+      cast(element, 115, point);
+      assert.equal(objects.size, 1, element);
+      assert.ok(objects.get(key).until > original.until, element);
+      assert.deepEqual(soundIds.splice(0), [id], element);
+    }
+    const s = enter('j03');
+    cast('earth', 115, { x: s.start + 100, y: FLOOR });
+    assert.equal(s.state.surfaces.size, 0);
+    assert.deepEqual(soundIds, []);
+  `);
+});
+
+test('雪堆、冰门与冰锥只在完全融开时播放融冰声', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    for (const [room, target, localX, flag] of [
+      ['i01', 'mound', 210, 'melted'], ['i05', 'cave-entry', 390, 'open'], ['i06', 'icicles', 230, 'melted'],
+    ]) {
+      const s = enter(room);
+      player.x = s.start + localX;
+      arm('fire');
+      assert.ok(startCast(), room);
+      assert.equal(channel.target.id, target, room);
+      ticks(60);
+      assert.ok(!s.state[flag], room);
+      assert.deepEqual(soundIds, [], room);
+      ticks(150);
+      assert.ok(s.state[flag], room);
+      assert.ok(!worldTargets(s).some(item => item.id === target), room);
+      stopCast();
+      cast('water', 80, { x: player.x, y: player.y - 250 });
+      assert.deepEqual(soundIds.splice(0), ['SFX_17'], room);
+    }
+  `);
+});
+
+test('播种、搭桥与点燃分别反馈，藤桥续时及销毁静默', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('j05');
+    player.x = s.start + 150;
+    cast('grass', 90, { x: s.start + 222, y: FLOOR });
+    cast('water', 75);
+    const bridge = s.state.plants.get('spanning-vine');
+    assert.ok(bridge);
+    const firstExpiry = bridge.until;
+    cast('water', 75);
+    ticks(120);
+    assert.equal(s.state.plants.get('spanning-vine'), bridge);
+    assert.ok(bridge.until > firstExpiry);
+    assert.deepEqual(soundIds, ['SFX_19', 'SFX_19']);
+    castFeature(s, 'fire', 'spanning-vine');
+    assert.ok(bridge.burnAt !== undefined);
+    ticks(110);
+    assert.ok(!s.state.surfaces.has('spanning-vine'));
+    assert.deepEqual(soundIds, ['SFX_19', 'SFX_19', 'SFX_18']);
+  `);
+});
+
+test('挡风和雪崩反馈只在各自的状态改变时发生', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const gust = enter('i03');
+    cast('earth', 100);
+    assert.equal(gust.state.deflected, 1);
+    assert.deepEqual(soundIds, ['SFX_20']);
+    ticks(260);
+    cast('earth', 100);
+    assert.equal(gust.state.deflected, 2);
+    assert.deepEqual(soundIds.splice(0), ['SFX_20', 'SFX_10']);
+
+    const slope = enter('i14');
+    player.x = slope.start + 240;
+    cast('earth', 115);
+    cast('fire', 100);
+    assert.ok(slope.state.reinforced && !slope.state.stopped);
+    assert.deepEqual(soundIds, ['SFX_20', 'SFX_21']);
+    ticks(130);
+    assert.ok(slope.state.stopped);
+    assert.deepEqual(soundIds, ['SFX_20', 'SFX_21', 'SFX_10']);
+  `);
+});
+
+test('绳索烧断只播点燃声，桥实际落稳才播通用反馈', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('v03');
+    player.x = s.start + 240;
+    castFeature(s, 'fire', 'near-rope');
+    castFeature(s, 'fire', 'far-rope');
+    assert.ok(!s.state.bridgeDown);
+    assert.deepEqual(soundIds, ['SFX_18', 'SFX_18']);
+    ticks(125);
+    assert.ok(s.state.bridgeDown);
+    assert.deepEqual(soundIds, ['SFX_18', 'SFX_18', 'SFX_10']);
+  `);
+});
+
+test('松土硬化和水冲散各发声一次，硬化后的无效施法及自然到期静默', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const creek = enter('j02');
+    player.x = creek.start + 225;
+    castFeature(creek, 'fire', 'harden-stone-a');
+    assert.equal(creek.state.surfaces.get('stone-a').kind, 'hardenedStone');
+    cast('fire', 110, { x: creek.start + 365, y: 400 });
+    castFeature(creek, 'water', 'soften-stone-b');
+    assert.ok(!creek.state.surfaces.has('stone-b'));
+    assert.deepEqual(soundIds.splice(0), ['SFX_21', 'SFX_22']);
+
+    const s = enter('j03');
+    cast('earth', 110, { x: s.start + 160, y: FLOOR });
+    const wall = [...s.state.surfaces.values()][0];
+    s.time = wall.until;
+    ticks(5);
+    assert.ok(!s.state.surfaces.has(wall.id));
+    assert.deepEqual(soundIds, ['SFX_20']);
+  `);
+});
+
+test('喷口封堵、土解封、水冲散与凝石有各自反馈，踏石升起和封堵到期静默', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('v06');
+    player.x = s.start + 146;
+    castFeature(s, 'earth', 'jet-0');
+    assert.ok(s.state.sealed.has('jet-0'));
+    castFeature(s, 'earth', 'jet-0');
+    assert.ok(!s.state.sealed.has('jet-0'));
+    castFeature(s, 'earth', 'jet-0');
+    castFeature(s, 'water', 'jet-0');
+    assert.ok(!s.state.sealed.has('jet-0'));
+    castFeature(s, 'water', 'jet-0');
+    const stone = s.state.surfaces.get('jet-0');
+    assert.equal(stone.kind, 'magmaStone');
+    castFeature(s, 'water', 'jet-0');
+    ticks(260);
+    assert.ok(stone.y < 386);
+    assert.deepEqual(soundIds.splice(0), ['SFX_20', 'SFX_10', 'SFX_20', 'SFX_22', 'SFX_23']);
+    castFeature(s, 'earth', 'jet-1');
+    s.time = s.state.plugUntil.get('jet-1');
+    ticks(2);
+    assert.ok(!s.state.sealed.has('jet-1'));
+    assert.deepEqual(soundIds, ['SFX_20']);
+  `);
+});
+
+test('岩浆新踏石发声，续时、浮动与下滑静默，滑开后可再凝出新石', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const pond = enter('v01');
+    player.x = pond.start + 225;
+    castFeature(pond, 'water', 'first-lava');
+    const firstExpiry = pond.state.surfaces.get('first-stone').until;
+    castFeature(pond, 'water', 'first-lava');
+    ticks(100);
+    assert.ok(pond.state.surfaces.get('first-stone').until > firstExpiry);
+    assert.deepEqual(soundIds.splice(0), ['SFX_23']);
+
+    const flow = enter('v04');
+    player.x = flow.start + 258;
+    castFeature(flow, 'water', 'flow-1');
+    const old = flow.state.surfaces.get('flow-1');
+    ticks(400);
+    assert.ok(old.y > 422);
+    assert.deepEqual(soundIds, ['SFX_23']);
+    castFeature(flow, 'water', 'flow-1');
+    assert.notEqual(flow.state.surfaces.get('flow-1'), old);
+    assert.deepEqual(soundIds, ['SFX_23', 'SFX_23']);
+  `);
+});
+
+test('新汽柱只播一次启动音，靠近、续时和暂停恢复保持静默', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('v02');
+    player.x = s.start + 240;
+    castFeature(s, 'water', 'first-vent');
+    assert.deepEqual(soundIds, ['SFX_11']);
+    assert.deepEqual(loopEvents, []);
+    player.x = s.start + 300;
+    ticks(1);
+    const expiry = s.state.lifts.get('first-vent').until;
+    castFeature(s, 'water', 'first-vent');
+    const refreshed = s.state.lifts.get('first-vent');
+    assert.ok(refreshed.until > expiry);
+    paused = true;
+    const before = s.time;
+    ticks(30);
+    assert.equal(s.time, before);
+    paused = false;
+    ticks(30);
+    assert.equal(s.state.lifts.get('first-vent'), refreshed);
+    s.time = refreshed.until;
+    ticks(2);
+    assert.ok(!s.state.lifts.has('first-vent'));
+    assert.deepEqual(soundIds, ['SFX_11']);
+    castFeature(s, 'water', 'first-vent');
+    assert.ok(isLiftOn(s, 'first-vent'));
+    assert.deepEqual(soundIds, ['SFX_11', 'SFX_11']);
+    assert.deepEqual(loopEvents, []);
+  `);
+});
+
+test('两根汽柱均可抬升角色，在其间移动保持静默', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('v02');
+    lift(s, { id: 'front', x: 220, y: 420 }, 290, 10, 80);
+    lift(s, { id: 'back', x: 360, y: 420 }, 290, 10, 80);
+    walkUntil('d', () => player.x - s.start >= 216 && player.y < FLOOR - 20);
+    assert.ok(player.x - s.start < 260);
+    walkUntil('d', () => player.x - s.start >= 360);
+    ticks(140);
+    assert.ok(isLiftOn(s, 'front') && isLiftOn(s, 'back'));
+    assert.ok(player.x - s.start < 400);
+    assert.equal(player.y, 290);
+    assert.deepEqual(soundIds, ['SFX_11', 'SFX_11']);
+    assert.deepEqual(loopEvents, []);
+  `);
+});
+
+test('汽柱附近的重试、换房、失败与胜利均无声部循环', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    for (const [transition, sounds] of [
+      [() => placePlayer(levelIndex), ['SFX_11']],
+      [() => { player.x = stage().end + 2; ticks(1); }, ['SFX_11']],
+      [() => fail('test'), ['SFX_11', 'SFX_12']],
+      [finishJourney, ['SFX_11', 'SFX_14']],
+    ]) {
+      const s = enter('j03');
+      lift(s, { id: 'steam', x: 153, y: 420 }, 250, 10, 80);
+      ticks(1);
+      transition();
+      ticks(5);
+      assert.deepEqual(soundIds.splice(0), sounds);
+      assert.deepEqual(loopEvents, []);
+    }
+  `);
+});
+
+test('蒸汽生成音抛错或被拒播后仍可正常搭乘', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const audio = ElementalJourneyWeb.audio;
+    for (const reject of [() => { throw new Error('audio failed'); }, () => Promise.reject(new Error('audio rejected'))]) {
+      audio.playSfx = id => { soundIds.push(id); return reject(); };
+      const s = enter('v02');
+      player.x = s.start + 300;
+      castFeature(s, 'water', 'first-vent');
+      assert.ok(isLiftOn(s, 'first-vent'));
+      player.x = s.start + 391;
+      ticks(120);
+      assert.equal(player.y, 218);
+      assert.deepEqual(soundIds.splice(0), ['SFX_11']);
       assert.deepEqual(loopEvents, []);
     }
   `);
@@ -310,7 +585,7 @@ test('实际起跳发声一次，空中无效输入、下落、落地和走坡�
   `);
 });
 
-test('允许从藤蔓和汽流顶端起跳时各发声一次，攀爬与搭乘期间静默', () => {
+test('从藤蔓和汽流顶端实际起跳各发声一次，攀爬与搭乘无移动音效', () => {
   newGame({ formal: true, recordSounds: true })(`
     const s = enter('i10');
     walkUntil('d', () => player.x - s.start >= 395);
@@ -322,19 +597,21 @@ test('允许从藤蔓和汽流顶端起跳时各发声一次，攀爬与搭乘�
     ticks(44);
     keys.delete('w');
     assert.ok(player.climbing && !player.grounded);
-    assert.deepEqual(soundIds, []);
+    assert.deepEqual(soundIds, ['SFX_19']);
     requestJump();
     ticks(1);
     assert.ok(player.vy < 0 && !player.climbing);
-    assert.deepEqual(soundIds, ['SFX_04']);
+    assert.deepEqual(soundIds, ['SFX_19', 'SFX_04']);
 
     soundIds.length = 0;
     rideSteamShaft();
-    assert.deepEqual(soundIds, []);
+    assert.deepEqual(soundIds, ['SFX_18', 'SFX_11']);
+    assert.deepEqual(loopEvents, []);
     requestJump();
     ticks(1);
     assert.ok(player.liftLock > 0 && player.vy < 0);
-    assert.deepEqual(soundIds, ['SFX_04']);
+    assert.deepEqual(soundIds, ['SFX_18', 'SFX_11', 'SFX_04']);
+    assert.deepEqual(loopEvents, []);
   `);
 });
 
@@ -365,16 +642,22 @@ test('丛林荆棘、坠冰与岩浆各触发一次失败音，自动重生静�
         ticks(1);
       } else if (id === 'i06') {
         player.x = s.start + 310;
-        ticks(39);
+        ticks(1);
+        assert.deepEqual(soundIds, ['SFX_24']);
+        ticks(37);
+        assert.equal(checkpointDelay, 0);
+        assert.deepEqual(soundIds, ['SFX_24']);
+        ticks(1);
       } else {
         Object.assign(player, { x: s.start + s.pit[0] + 25, y: s.pit[3] + 5, grounded: false });
         ticks(1);
       }
       assert.ok(checkpointDelay > gameTime, id);
-      assert.deepEqual(soundIds, ['SFX_12']);
+      const expected = id === 'i06' ? ['SFX_24', 'SFX_12'] : ['SFX_12'];
+      assert.deepEqual(soundIds, expected);
       ticks(120);
       assert.equal(player.x, s.start + 83);
-      assert.deepEqual(soundIds, ['SFX_12']);
+      assert.deepEqual(soundIds, expected);
       soundIds.length = 0;
     }
   `);
