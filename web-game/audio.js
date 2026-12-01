@@ -2,7 +2,7 @@
   'use strict';
 
   const preferenceKey = 'elemental-journey.audio.v1';
-  const defaults = { bgmVolume: .35, sfxVolume: .65, muted: false };
+  const defaults = { bgmVolume: .60, sfxVolume: .65, muted: false };
   const fadeSeconds = .05;
   const maxVoices = 8;
   const maxLoops = 2;
@@ -55,6 +55,7 @@
     let bgm;
     let bgmSource;
     let bgmRequest;
+    let mediaVolumeAdjustable;
 
     function applyVoiceLevel(voice) {
       mediaLevel(voice.media, preferences.sfxVolume * voice.level, preferences.muted || preferences.sfxVolume === 0);
@@ -67,11 +68,32 @@
       for (const voice of voices) applyVoiceLevel(voice);
     }
 
+    function applyAndSavePreferences() {
+      applyPreferences();
+      try { runtime.localStorage?.setItem(preferenceKey, JSON.stringify(preferences)); } catch {}
+    }
+
     function setPreference(key, value) {
       if (preferences[key] === value) return;
       preferences[key] = value;
-      applyPreferences();
-      try { runtime.localStorage?.setItem(preferenceKey, JSON.stringify(preferences)); } catch {}
+      applyAndSavePreferences();
+    }
+
+    function getVolumeSupport() {
+      if (mediaVolumeAdjustable === undefined) {
+        // An unloaded probe avoids changing the level of anything already playing.
+        try {
+          const probe = new runtime.Audio();
+          probe.volume = .5;
+          mediaVolumeAdjustable = probe.volume === .5;
+        } catch { mediaVolumeAdjustable = false; }
+      }
+      return {
+        hasBgm: Boolean(theme),
+        bgmVolumeAdjustable: Boolean(theme) && (Boolean(bgmSource) || mediaVolumeAdjustable),
+        sfxUsesWebAudio: Boolean(sfxGain),
+        mediaVolumeAdjustable,
+      };
     }
 
     function initializeContext() {
@@ -288,9 +310,14 @@
       stopLoop,
       stopAllLoops: () => { for (const identity of loops.keys()) stopLoop(identity); },
       getPreferences: () => ({ ...preferences }),
+      getVolumeSupport,
       setBgmVolume: value => { if (isVolume(value)) setPreference('bgmVolume', value); },
       setSfxVolume: value => { if (isVolume(value)) setPreference('sfxVolume', value); },
       setMuted: value => { if (typeof value === 'boolean') setPreference('muted', value); },
+      resetPreferences() {
+        Object.assign(preferences, defaults);
+        applyAndSavePreferences();
+      },
     };
   }
 

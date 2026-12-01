@@ -40,6 +40,21 @@ kbd { font: .78em 'IBM Plex Mono', monospace; color: #e2d5b7; border: 1px solid 
 }
 .home-button:hover { background-image: var(--hover); }
 .home-button:active { background-image: var(--pressed); }
+.home-audio {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px;
+  padding: 0 14px; border: 1px solid var(--line); border-radius: 5px;
+  background: #10201de0; color: #f3e8ce; font-size: .875rem; font-weight: 600;
+}
+.home-audio:hover { background: #393b2d; }
+.speaker-icon { position: relative; display: inline-block; width: 18px; height: 18px; color: var(--gold); }
+.speaker-icon::before {
+  content: ''; position: absolute; inset: 2px 7px 2px 0; background: currentColor;
+  clip-path: polygon(0 30%, 36% 30%, 100% 0, 100% 100%, 36% 70%, 0 70%);
+}
+.speaker-icon::after {
+  content: ''; position: absolute; inset: 3px 0 3px 12px;
+  border-right: 2px solid currentColor; border-radius: 0 100% 100% 0;
+}
 
 #play { min-height: 100svh; background: #111c18; display: grid; grid-template-rows: 1fr auto; }
 #view { min-width: 0; position: relative; display: grid; place-items: center; overflow: hidden; isolation: isolate; }
@@ -77,6 +92,7 @@ kbd { font: .78em 'IBM Plex Mono', monospace; color: #e2d5b7; border: 1px solid 
   background-color: #10201de0; font-size: .84rem;
 }
 .hud-tools button:hover, dialog button:hover, .touch-controls button:active { background-color: #393b2d; }
+#audio-open { display: grid; place-items: center; width: 44px; padding: 0; }
 .hud-tools img, .world-row img { width: 19px; height: 19px; vertical-align: middle; margin-right: 4px; }
 .timing, .toast {
   position: absolute; background: #111e18eb; border: 1px solid var(--line); border-radius: 5px;
@@ -131,23 +147,49 @@ dialog p { margin-top: 6px; color: #e1d8bd; }
 #win { text-align: center; }
 #win-gem { width: 100px; height: 100px; object-fit: contain; }
 .win-actions { display: flex; justify-content: center; gap: 8px; }
+#audio-settings { width: min(390px, calc(100% - 28px)); padding: clamp(18px, 5vw, 25px); }
+#audio-settings header { padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.audio-level { display: grid; grid-template-columns: 1fr auto; align-items: baseline; margin-bottom: 8px; }
+.audio-level label, .audio-mute { font-weight: 600; }
+.audio-value { color: var(--gold); font-variant-numeric: tabular-nums; }
+.audio-level input {
+  grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--gold); cursor: pointer;
+}
+#audio-settings .audio-note { grid-column: 1 / -1; margin: 0 0 4px; font-size: .84rem; }
+.audio-mute { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; cursor: pointer; }
+.audio-mute input { width: 18px; height: 18px; margin: 0; accent-color: var(--gold); cursor: pointer; }
+#audio-settings input:focus-visible { outline: 2px solid #ffe3a6; outline-offset: 2px; border-radius: 4px; }
+.audio-actions {
+  display: flex; justify-content: space-between; gap: 8px; margin-top: 8px;
+  padding-top: 14px; border-top: 1px solid var(--line);
+}
+.audio-actions button { min-height: 44px; padding: 5px 16px; }
+#audio-done { background: var(--gold); color: #17251f; font-weight: 700; min-width: 92px; }
+#audio-done:hover { background: #efdaab; }
 @media (pointer: coarse), (max-width: 700px) {
   .touch-controls { display: flex; }
   .keyboard-controls { display: none; }
   #game { width: 100%; }
+  #audio-open { min-height: 44px; }
 }
-@media (max-width: 640px) {
-  #home { align-items: end; padding-bottom: max(40px, 10svh); background-position: center, center, 83% center; }
-  .home-button { width: 162px; min-height: 49px; padding-left: 18px; }
-  #element-strip { margin: 12px 0; }
-  #view { align-content: center; padding-top: 91px; }
-  .hud-tools { top: 48px; right: auto; left: 0; padding: 0 8px; background: none; justify-content: start; }
+@media (max-width: 800px) {
+  #view { align-content: center; padding-top: 96px; }
+  .hud-tools { top: 48px; left: 0; padding: 0 8px; background: none; justify-content: start; align-items: center; }
   .hud-tools button { padding-inline: 7px; min-height: 34px; }
   .hud-tools button img, .hud-tools kbd { display: none; }
   .room-heading { padding: 9px 12px; }
   #world-icon { width: 26px; height: 26px; }
   .timing { top: 10px; right: 8px; min-width: auto; }
+}
+@media (max-width: 640px) {
+  #home { align-items: end; padding-bottom: max(40px, 10svh); background-position: center, center, 83% center; }
+  .home-button { width: 162px; min-height: 49px; padding-left: 18px; }
+  #element-strip { margin: 12px 0; }
   .game-controls { align-content: center; gap: 4px; }
   #guide dl { grid-template-columns: 1fr; gap: 4px; }
   #guide dd { margin-bottom: 7px; }
+}
+@media (max-width: 370px) {
+  #fullscreen { display: grid; place-items: center; font-size: 0; }
+  .hud-tools #fullscreen img { display: block; margin: 0; }
 }

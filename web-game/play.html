@@ -6,6 +6,9 @@
       <button class="home-button" id="start" type="button">Start</button>
       <button class="home-button" id="home-guide" type="button">Game Guide</button>
     </div>
+    <button class="home-audio" id="home-audio" type="button" aria-haspopup="dialog" aria-controls="audio-settings">
+      <span class="speaker-icon" aria-hidden="true"></span>Audio Settings
+    </button>
   </div>
 </section>
 
@@ -25,6 +28,8 @@
       <button id="retry" type="button">Retry <kbd>R</kbd></button>
       <button id="hint-open" type="button">Hint <kbd>H</kbd></button>
       <button id="guide-open" type="button">Guide</button>
+      <button id="audio-open" type="button" aria-label="Audio Settings" title="Audio Settings"
+        aria-haspopup="dialog" aria-controls="audio-settings"><span class="speaker-icon" aria-hidden="true"></span></button>
       <button id="fullscreen" type="button" hidden>Fullscreen</button>
     </nav>
     <div id="timing" class="timing" hidden><span id="timing-text"></span><span class="timing-bar"><i></i></span></div>
@@ -76,6 +81,27 @@
   </header>
   <h3 id="hint-subtitle"></h3>
   <p id="hint-copy"></p>
+</dialog>
+
+<dialog id="audio-settings" aria-labelledby="audio-settings-title">
+  <header><h2 id="audio-settings-title">Audio Settings</h2></header>
+  <div class="audio-level">
+    <label for="audio-music">Background Music</label>
+    <span id="audio-music-value" class="audio-value" aria-hidden="true"></span>
+    <input id="audio-music" type="range" min="0" max="100" step="1" aria-describedby="audio-music-note" autofocus>
+    <p id="audio-music-note" class="audio-note" hidden></p>
+  </div>
+  <div class="audio-level">
+    <label for="audio-effects">Sound Effects</label>
+    <span id="audio-effects-value" class="audio-value" aria-hidden="true"></span>
+    <input id="audio-effects" type="range" min="0" max="100" step="1" aria-describedby="audio-effects-note">
+    <p id="audio-effects-note" class="audio-note" hidden></p>
+  </div>
+  <label class="audio-mute"><input id="audio-mute" type="checkbox"> Mute All</label>
+  <form class="audio-actions" method="dialog">
+    <button id="audio-reset" type="button">Reset</button>
+    <button id="audio-done" type="submit">Done</button>
+  </form>
 </dialog>
 
 <dialog id="win" aria-labelledby="win-title">

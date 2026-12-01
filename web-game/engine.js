@@ -2752,7 +2752,9 @@ const mapDialog = byId('map');
 const guideDialog = byId('guide');
 const hintDialog = byId('hint');
 const winDialog = byId('win');
+const audioSettingsDialog = byId('audio-settings');
 const dialogs = [mapDialog, guideDialog, hintDialog, winDialog];
+if (audioSettingsDialog) dialogs.push(audioSettingsDialog);
 const routePoints = [];
 const elementButtons = new Map();
 
@@ -2824,7 +2826,7 @@ for (const dialog of dialogs) {
   dialog.addEventListener('cancel', playClose);
   dialog.querySelector('form[method="dialog"] button[type="submit"]')?.addEventListener('click', playClose);
   dialog.addEventListener('close', () => {
-    paused = dialogs.some(item => item.open);
+    paused = Boolean(webEdition?.atHome()) || dialogs.some(item => item.open);
     if (!paused) focusGame();
   });
 }

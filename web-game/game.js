@@ -660,6 +660,72 @@
     panel.append(entries, node('p', '', copy.controls.touch));
   }
 
+  function setupAudioSettings(activateAudio) {
+    const openers = [get('home-audio'), get('audio-open')];
+    if (!audio) {
+      for (const button of openers) button.hidden = true;
+      return;
+    }
+    const music = get('audio-music');
+    const effects = get('audio-effects');
+    const mute = get('audio-mute');
+
+    function showVolume(input, volume) {
+      const percent = Math.round(volume * 100);
+      input.value = percent;
+      input.setAttribute('aria-valuetext', percent + '%');
+      get(input.id + '-value').textContent = percent + '%';
+    }
+
+    function showNote(input, message) {
+      const note = get(input.id + '-note');
+      note.textContent = message;
+      note.hidden = !message;
+    }
+
+    function refresh() {
+      const { bgmVolume, sfxVolume, muted } = audio.getPreferences();
+      showVolume(music, bgmVolume);
+      showVolume(effects, sfxVolume);
+      mute.checked = muted;
+    }
+
+    for (const button of openers) button.addEventListener('click', event => {
+      activateAudio(event);
+      refresh();
+      const support = audio.getVolumeSupport();
+      let musicNote = '';
+      if (!support.hasBgm) musicNote = 'Background music is unavailable in this build. You can still set a music preference.';
+      else if (!support.bgmVolumeAdjustable) musicNote = 'Use your device volume for music. Mute and 0% still work.';
+      showNote(music, musicNote);
+      let effectsNote = '';
+      if (!support.mediaVolumeAdjustable) effectsNote = support.sfxUsesWebAudio
+        ? 'If sound effects use media playback, use your device volume. Mute and 0% still work.'
+        : 'Use your device volume for sound effects. Mute and 0% still work.';
+      showNote(effects, effectsNote);
+      openDialog(audioSettingsDialog, event);
+    });
+    music.addEventListener('input', () => {
+      audio.setBgmVolume(Number(music.value) / 100);
+      refresh();
+    });
+    effects.addEventListener('input', () => {
+      audio.setSfxVolume(Number(effects.value) / 100);
+      refresh();
+    });
+    mute.addEventListener('change', () => {
+      audio.setMuted(mute.checked);
+      refresh();
+    });
+    get('audio-reset').addEventListener('click', () => {
+      audio.resetPreferences();
+      refresh();
+    });
+    audioSettingsDialog.addEventListener('close', () => {
+      if (!get('home').hidden && !dialogs.some(dialog => dialog.open)) get('home-audio').focus({ preventScroll: true });
+    });
+  }
+
   function init() {
     const home = data.home.manifest;
     const game = data.game.manifest;
@@ -708,6 +774,7 @@
     function activateAudio(event) {
       if (audio?.unlock(event)) void audio.startBgm();
     }
+    setupAudioSettings(activateAudio);
     get('start').addEventListener('click', event => {
       activateAudio(event);
       homeView.hidden = true;
@@ -723,10 +790,7 @@
       openDialog(guideDialog, event);
     });
     guideDialog.addEventListener('close', () => {
-      if (!homeView.hidden) {
-        paused = true;
-        get('home-guide').focus();
-      }
+      if (!homeView.hidden) get('home-guide').focus();
     });
   }
 

@@ -126,7 +126,7 @@ test('BGM 拒播可恢复，公开清单缺少 BGM 时保持静默', async () =>
 test('音量与静音偏好分组生效且可恢复，损坏偏好使用默认值', async () => {
   const { runtime, media, buses } = fakeBrowser({ stored: '{"bgmVolume":1.7,"sfxVolume":0.4,"muted":"false"}' });
   const audio = createAudioManager(pack, runtime);
-  assert.deepEqual(audio.getPreferences(), { bgmVolume: .35, sfxVolume: .4, muted: false });
+  assert.deepEqual(audio.getPreferences(), { bgmVolume: .6, sfxVolume: .4, muted: false });
   audio.unlock(gesture);
   await audio.startBgm();
   media[0].currentTime = 7;
@@ -142,15 +142,43 @@ test('音量与静音偏好分组生效且可恢复，损坏偏好使用默认�
   assert.equal(media[0].currentTime, 7);
 });
 
+test('保留原来保存的 35% 音量，Reset 同时恢复分组增益和持久化偏好', async () => {
+  const original = { bgmVolume: .35, sfxVolume: .8, muted: true };
+  const { runtime, state, buses, media } = fakeBrowser({ stored: JSON.stringify(original) });
+  const audio = createAudioManager(pack, runtime);
+  assert.deepEqual(audio.getPreferences(), original);
+  audio.unlock(gesture);
+  await audio.startBgm();
+  media[0].currentTime = 19;
+  audio.setMuted(false);
+  assert.deepEqual(buses.map(bus => bus.gain.value), [.35, .8]);
+  audio.setBgmVolume(0);
+  assert.deepEqual(buses.map(bus => bus.gain.value), [0, .8]);
+  audio.setBgmVolume(1);
+  audio.setSfxVolume(0);
+  assert.deepEqual(buses.map(bus => bus.gain.value), [1, 0]);
+  audio.setMuted(true);
+  audio.resetPreferences();
+  const restored = { bgmVolume: .6, sfxVolume: .65, muted: false };
+  assert.deepEqual(audio.getPreferences(), restored);
+  assert.deepEqual(JSON.parse(state.stored), restored);
+  assert.deepEqual(buses.map(bus => bus.gain.value), [.6, .65]);
+  assert.deepEqual(media.map(({ currentTime, plays, paused }) => [currentTime, plays, paused]), [[19, 1, false]]);
+});
+
 test('存储访问受限与音频 API 缺失时保持可用', async () => {
   const { runtime } = fakeBrowser();
   Object.defineProperty(runtime, 'localStorage', { get() { throw new Error('Storage disabled'); } });
   delete runtime.Audio;
   delete runtime.AudioContext;
   const audio = createAudioManager(pack, runtime);
-  assert.deepEqual(audio.getPreferences(), { bgmVolume: .35, sfxVolume: .65, muted: false });
+  assert.deepEqual(audio.getPreferences(), { bgmVolume: .6, sfxVolume: .65, muted: false });
   audio.setMuted(true);
   assert.equal(audio.getPreferences().muted, true);
+  audio.setBgmVolume(1);
+  assert.equal(audio.getPreferences().bgmVolume, 1);
+  audio.resetPreferences();
+  assert.deepEqual(audio.getPreferences(), { bgmVolume: .6, sfxVolume: .65, muted: false });
   audio.unlock(gesture);
   assert.equal(await audio.startBgm(), false);
   assert.equal(await audio.playSfx('SFX_01'), false);
@@ -251,10 +279,10 @@ test('本地文件使用媒体音量与静音，解码和媒体加载失败可�
   assert.equal(await audio.startBgm(), true);
   assert.equal(await audio.playSfx('SFX_01'), true);
   assert.equal(file.contexts.length + file.requests.length, 0);
-  assert.deepEqual(file.media.map(media => media.volume), [.35, .65]);
+  assert.deepEqual(file.media.map(media => media.volume), [.6, .65]);
   audio.setSfxVolume(.3);
   audio.setMuted(true);
-  assert.deepEqual(file.media.map(media => [media.volume, media.muted]), [[.35, true], [.3, true]]);
+  assert.deepEqual(file.media.map(media => [media.volume, media.muted]), [[.6, true], [.3, true]]);
   assert(file.media.every(media => !media.paused));
   file.media[1].onended();
   assert.equal(file.media[1].src, undefined);
@@ -270,6 +298,33 @@ test('本地文件使用媒体音量与静音，解码和媒体加载失败可�
   fallback.stopAllLoops();
   await new Promise(resolve => setTimeout(resolve, 80));
   assert.equal(http.media[1].src, undefined);
+});
+
+test('媒体设备限制音量时检测回退能力，0% 和全局静音仍生效', async () => {
+  const { runtime, media, requests } = fakeBrowser({ baseURI: 'file:///game/index.html' });
+  runtime.Audio = class extends runtime.Audio {
+    get volume() { return 1; }
+    set volume(value) {}
+  };
+  const audio = createAudioManager(pack, runtime);
+  assert.deepEqual(audio.getVolumeSupport(), {
+    hasBgm: true, bgmVolumeAdjustable: false, sfxUsesWebAudio: false, mediaVolumeAdjustable: false,
+  });
+  assert.deepEqual(media.map(element => element.src), [undefined]);
+  assert.deepEqual(requests, []);
+  audio.unlock(gesture);
+  assert.equal(await audio.startBgm(), true);
+  assert.equal(await audio.playSfx('SFX_01'), true);
+  const [, bgm, sfx] = media;
+  audio.setBgmVolume(0);
+  assert.deepEqual([bgm.muted, sfx.muted], [true, false]);
+  audio.setBgmVolume(.4);
+  audio.setSfxVolume(0);
+  assert.deepEqual([bgm.muted, sfx.muted], [false, true]);
+  audio.setMuted(true);
+  assert.deepEqual([bgm.muted, sfx.muted, bgm.paused], [true, true, false]);
+  audio.setMuted(false);
+  assert.deepEqual([bgm.muted, sfx.muted, bgm.plays], [false, true, 1]);
 });
 
 test('两种构建均打包 16 个单发音效并清除八个归档文件，BGM 仅用于本地构建', t => {

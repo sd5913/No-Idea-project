@@ -1,6 +1,7 @@
 const { execFileSync } = require('node:child_process');
-const { readFile } = require('node:fs/promises');
+const { copyFile, mkdir, mkdtemp, readFile, rm, symlink } = require('node:fs/promises');
 const { createServer } = require('node:http');
+const { tmpdir } = require('node:os');
 const { extname, join, resolve, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
@@ -13,19 +14,45 @@ test.beforeAll(() => {
   execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs'), '--local-audio']);
 });
 
+async function serveBuild(directory) {
+  const project = '/No-Idea-project/';
+  const mimeTypes = {
+    '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
+    '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.png': 'image/png', '.webp': 'image/webp',
+  };
+  const server = createServer(async (request, response) => {
+    const pathname = new URL(request.url, 'http://localhost').pathname;
+    const file = resolve(directory, pathname.slice(project.length));
+    try {
+      if (!pathname.startsWith(project) || !file.startsWith(directory + sep)) throw new Error('Outside the test site');
+      const body = await readFile(file);
+      response.writeHead(200, { 'Content-Type': mimeTypes[extname(file)], 'Content-Length': body.length });
+      response.end(body);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}${project}index.html`,
+    close: () => new Promise(resolve => server.close(resolve)),
+  };
+}
+
 async function traceAudio(page, { rejectBgm = false, missingJump = false } = {}) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(({ rejectBgm, missingJump }) => {
     const trace = window.audioTrace = {
       media: [], bgm: [], requestedFiles: [], playedFiles: [], endedFiles: [],
-      contexts: [], mediaSources: [], bufferSources: [],
+      contexts: [], mediaSources: [], bufferSources: [], gains: [], mediaLevels: [],
     };
     const mediaPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (...args) {
       const file = this.src.split('/').at(-1);
       trace.media.push(this);
       trace.requestedFiles.push(file);
+      trace.mediaLevels.push({ file, volume: this.volume, muted: this.muted });
       if (file === 'bgm_shared_theme.mp3') {
         trace.bgm.push(this);
         if (rejectBgm) return Promise.reject(new DOMException('Test playback policy', 'NotAllowedError'));
@@ -41,6 +68,11 @@ async function traceAudio(page, { rejectBgm = false, missingJump = false } = {})
       constructor(...args) {
         super(...args);
         trace.contexts.push(this);
+      }
+      createGain() {
+        const gain = super.createGain();
+        trace.gains.push(gain);
+        return gain;
       }
       createMediaElementSource(media) {
         const source = super.createMediaElementSource(media);
@@ -61,6 +93,17 @@ async function traceAudio(page, { rejectBgm = false, missingJump = false } = {})
 
 function requestedSfx(page) {
   return page.evaluate(() => audioTrace.requestedFiles.filter(file => file.endsWith('.wav')));
+}
+
+function audioSettings(page) {
+  const dialog = page.getByRole('dialog', { name: 'Audio Settings' });
+  return {
+    dialog,
+    music: dialog.getByRole('slider', { name: 'Background Music' }),
+    effects: dialog.getByRole('slider', { name: 'Sound Effects' }),
+    mute: dialog.getByRole('checkbox', { name: 'Mute All' }),
+    done: dialog.getByRole('button', { name: 'Done' }),
+  };
 }
 
 async function recordGameSounds(page) {
@@ -132,6 +175,248 @@ test('file:// 的真实 BGM 在可信交互后播放，跨菜单、世界和重�
     return !music.seeking && music.currentTime > .02 && music.currentTime < 1;
   });
   expect(errors).toEqual([]);
+});
+
+test('本地文件的两处设置入口共用偏好，真实媒体响应调节、静音和重置', async ({ page }) => {
+  const errors = await traceAudio(page);
+  await page.goto(offlinePage);
+  const { dialog, music, effects, mute, done } = audioSettings(page);
+  const menu = page.getByRole('button', { name: 'Audio Settings', exact: true });
+  await menu.press('Enter');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#play')).toBeHidden();
+  await expect(music).toBeFocused();
+  expect(await music.evaluate(input => getComputedStyle(input).outlineStyle)).toBe('solid');
+  await expect(music).toHaveValue('60');
+  await expect(effects).toHaveValue('65');
+  await expect(mute).not.toBeChecked();
+  await page.waitForFunction(() => audioTrace.bgm[0]?.currentTime > .05 && audioTrace.playedFiles.includes('sfx_ui_click.wav'));
+
+  await music.press('Home');
+  await expect(music).toHaveAttribute('aria-valuetext', '0%');
+  await expect(page.locator('#audio-music-value')).toHaveText('0%');
+  expect(await page.evaluate(() => [audioTrace.bgm[0].volume, audioTrace.bgm[0].muted])).toEqual([0, true]);
+  expect(await requestedSfx(page)).toEqual(['sfx_ui_click.wav']);
+  expect(await page.evaluate(() => ElementalJourneyWeb.audio.playSfx('SFX_02'))).toBe(true);
+  expect(await page.evaluate(() => audioTrace.mediaLevels.at(-1))).toEqual({ file: 'sfx_element_select.wav', volume: .65, muted: false });
+
+  await music.press('End');
+  await effects.press('Home');
+  expect(await page.evaluate(() => [audioTrace.bgm[0].volume, audioTrace.bgm[0].muted])).toEqual([1, false]);
+  expect(await page.evaluate(() => ElementalJourneyWeb.audio.playSfx('SFX_02'))).toBe(true);
+  expect(await page.evaluate(() => audioTrace.mediaLevels.at(-1))).toEqual({ file: 'sfx_element_select.wav', volume: 0, muted: true });
+  await effects.press('End');
+  await effects.press('ArrowLeft');
+  await mute.check();
+  const mutedAt = await page.evaluate(() => audioTrace.bgm[0].currentTime);
+  await page.waitForFunction(at => audioTrace.bgm[0].muted && audioTrace.bgm[0].currentTime > at + .05, mutedAt);
+  await expect(music).toHaveValue('100');
+  await expect(effects).toHaveValue('99');
+  await mute.uncheck();
+  expect(await requestedSfx(page)).toEqual(['sfx_ui_click.wav', 'sfx_element_select.wav', 'sfx_element_select.wav']);
+  await done.click();
+  await expect(menu).toBeFocused();
+  expect(await page.evaluate(() => paused)).toBe(true);
+  expect(await page.evaluate(() => audioTrace.mediaLevels.at(-1))).toEqual({ file: 'sfx_ui_click.wav', volume: .99, muted: false });
+
+  await page.locator('#start').click();
+  await page.getByRole('button', { name: 'Audio Settings', exact: true }).click();
+  await expect(music).toHaveValue('100');
+  await expect(effects).toHaveValue('99');
+  expect(await page.evaluate(() => [audioTrace.bgm.length, audioTrace.contexts.length, audioTrace.bgm[0].paused])).toEqual([1, 0, false]);
+  await mute.check();
+  await page.reload();
+  await menu.click();
+  await expect(music).toHaveValue('100');
+  await expect(effects).toHaveValue('99');
+  await expect(mute).toBeChecked();
+  await dialog.getByRole('button', { name: 'Reset' }).click();
+  await expect(music).toHaveValue('60');
+  await expect(effects).toHaveValue('65');
+  await expect(mute).not.toBeChecked();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('elemental-journey.audio.v1'))))
+    .toEqual({ bgmVolume: .6, sfxVolume: .65, muted: false });
+  expect(errors).toEqual([]);
+});
+
+test('游戏内设置清理当前输入，拦截游戏快捷键和指针，Escape 恢复游戏和焦点', async ({ page }) => {
+  await page.goto(offlinePage);
+  await page.locator('#start').click();
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => player.x >= stage().start + 100);
+  await page.keyboard.down('e');
+  await page.waitForFunction(() => keys.has('d') && castHeld);
+  const hud = page.getByRole('button', { name: 'Audio Settings', exact: true });
+  const map = await page.locator('#map-open').boundingBox();
+  await hud.click();
+  await expect(audioSettings(page).dialog).toBeVisible();
+  expect(await page.evaluate(() => [paused, keys.size, castHeld, channel, player.jumpBuffer])).toEqual([true, 0, false, null, 0]);
+  const snapshot = () => page.evaluate(() => [gameTime, levelIndex, player.x, player.y, activeElement, keys.size, castHeld]);
+  const frozen = await snapshot();
+  for (const key of ['ArrowRight', 'ArrowUp', 'Space', 'e', '2', 'm', 'r', 'h', '?', 'Tab']) await page.keyboard.press(key);
+  await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+  await page.mouse.click(110, 430);
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+  expect(await snapshot()).toEqual(frozen);
+  await page.keyboard.up('e');
+  await page.keyboard.up('d');
+  await page.keyboard.press('Escape');
+  await expect(audioSettings(page).dialog).toBeHidden();
+  await expect(page.locator('#game')).toBeFocused();
+  await page.waitForFunction(t => !paused && gameTime > t, frozen[0]);
+  await page.keyboard.down('a');
+  await page.waitForFunction(x => player.x < x - 4, frozen[2]);
+  await page.keyboard.up('a');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => !player.grounded && player.y < FLOOR - 10);
+  await page.keyboard.press('m');
+  await expect(page.getByRole('dialog', { name: 'World Map' })).toBeVisible();
+});
+
+test('窄屏可触控设置，媒体与存储受限时仍可修改当前偏好，游戏输入保持隔离', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const errors = await traceAudio(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Storage denied', 'SecurityError'); } });
+      const volume = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
+      Object.defineProperty(HTMLMediaElement.prototype, 'volume', { ...volume, set() {} });
+    });
+    await page.goto(offlinePage);
+    const { dialog, music, effects, mute, done } = audioSettings(page);
+    await page.locator('#home-audio').tap();
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await expect(music).toHaveAccessibleDescription(/device volume for music/);
+    await expect(effects).toHaveAccessibleDescription(/device volume for sound effects/);
+    const slider = await effects.boundingBox();
+    expect(slider.height).toBeGreaterThanOrEqual(44);
+    await page.touchscreen.tap(slider.x + 4, slider.y + slider.height / 2);
+    await expect(effects).toHaveValue('0');
+    await mute.tap();
+    await expect(mute).toBeChecked();
+    await done.tap();
+    await page.locator('#start').tap();
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    const hud = page.getByRole('button', { name: 'Audio Settings', exact: true });
+    const scene = await page.locator('#game').boundingBox();
+    const commands = await page.locator('.hud-tools button:visible').evaluateAll(buttons =>
+      buttons.map(button => button.getBoundingClientRect().toJSON()));
+    expect(commands).toHaveLength(6);
+    expect(commands.every((rect, index) => rect.left >= 0 && rect.right <= 320 && rect.bottom <= scene.y &&
+      (index === 0 || rect.left >= commands[index - 1].right))).toBe(true);
+    expect((await hud.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    const targets = await Promise.all(['#touch-cast', '[data-hold="d"]', '[data-hold="w"]', '#map-open']
+      .map(selector => page.locator(selector).boundingBox()));
+    await hud.tap();
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await expect(effects).toHaveValue('0');
+    await expect(mute).toBeChecked();
+    const state = () => page.evaluate(() => [paused, gameTime, player.x, player.y, castHeld, keys.size, player.jumpBuffer]);
+    const frozen = await state();
+    for (const target of targets) await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+    expect(await state()).toEqual(frozen);
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await done.tap();
+    await page.waitForFunction(() => !paused);
+    await page.reload();
+    await page.locator('#home-audio').tap();
+    await expect(effects).toHaveValue('65');
+    await expect(mute).not.toBeChecked();
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+  }
+});
+
+test('HTTP 设置驱动两路 Web Audio 增益，BGM 保持连续，16 个单发音效可播放', async ({ page }) => {
+  const errors = await traceAudio(page);
+  const server = await serveBuild(site);
+  try {
+    await page.goto(server.url);
+    await page.locator('#home-audio').click();
+    const { music, effects, mute, dialog } = audioSettings(page);
+    await page.waitForFunction(() => audioTrace.contexts[0]?.state === 'running' && audioTrace.bgm[0]?.currentTime > .05);
+    const gains = () => page.evaluate(() => audioTrace.gains.map(node => Math.round(node.gain.value * 100)));
+    expect(await gains()).toEqual([60, 65]);
+    await music.press('Home');
+    expect(await gains()).toEqual([0, 65]);
+    await music.press('End');
+    await effects.press('Home');
+    expect(await gains()).toEqual([100, 0]);
+    await effects.press('ArrowRight');
+    await mute.check();
+    expect(await gains()).toEqual([0, 0]);
+    const mutedAt = await page.evaluate(() => audioTrace.bgm[0].currentTime);
+    await page.waitForFunction(at => audioTrace.bgm[0].currentTime > at + .05, mutedAt);
+    await mute.uncheck();
+    expect(await gains()).toEqual([100, 1]);
+    await dialog.getByRole('button', { name: 'Reset' }).click();
+    expect(await gains()).toEqual([60, 65]);
+    expect(await page.evaluate(() => [audioTrace.bgm.length, audioTrace.contexts.length, audioTrace.mediaSources.length,
+      audioTrace.bgm[0].paused, audioTrace.bgm[0].loop])).toEqual([1, 1, 1, false, true]);
+    const activeSfx = manifest.sfx.filter(sound => sound.integrationStatus === 'integrated');
+    expect(activeSfx).toHaveLength(16);
+    for (const sound of activeSfx) {
+      const index = await page.evaluate(async id => {
+        const next = audioTrace.bufferSources.length;
+        const played = await ElementalJourneyWeb.audio.playSfx(id);
+        return played && audioTrace.bufferSources.length === next + 1 ? next : -1;
+      }, sound.id);
+      expect(index, sound.id).toBeGreaterThanOrEqual(0);
+      await page.waitForFunction(i => audioTrace.bufferSources[i]?.ended, index);
+      expect(await page.evaluate(i => audioTrace.bufferSources[i].looping, index), sound.id).toBe(false);
+    }
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+    await server.close();
+  }
+});
+
+test('真实公开构建显示无 BGM，保留历史音乐偏好并可独立调节及播放 SFX', async ({ page }) => {
+  // Build in isolation so the other browser spec can generate its own _site concurrently.
+  const workspace = await mkdtemp(join(tmpdir(), 'elemental-public-audio-'));
+  let server;
+  try {
+    const repo = resolve(__dirname, '..');
+    await Promise.all(['assets', 'web-game', 'analytics']
+      .map(directory => symlink(join(repo, directory), join(workspace, directory), 'dir')));
+    await mkdir(join(workspace, 'scripts'));
+    const script = join(workspace, 'scripts', 'build-pages.mjs');
+    await copyFile(join(repo, 'scripts', 'build-pages.mjs'), script);
+    execFileSync(process.execPath, [script], { env: { ...process.env, PLAYTEST_API_URL: '' } });
+    server = await serveBuild(join(workspace, '_site'));
+    const errors = await traceAudio(page);
+    const mp3Requests = [];
+    page.on('request', request => { if (new URL(request.url()).pathname.endsWith('.mp3')) mp3Requests.push(request.url()); });
+    await page.goto(server.url);
+    await page.evaluate(() => localStorage.setItem('elemental-journey.audio.v1', JSON.stringify({ bgmVolume: .35, sfxVolume: .41, muted: false })));
+    await page.reload();
+    const { music, effects, done } = audioSettings(page);
+    await page.locator('#home-audio').click();
+    await expect(page.getByText('Background music is unavailable in this build.', { exact: false })).toBeVisible();
+    await expect(music).toHaveValue('35');
+    await expect(effects).toHaveValue('41');
+    await effects.press('End');
+    await expect(music).toHaveValue('35');
+    await music.press('ArrowRight');
+    await done.click();
+    await page.waitForFunction(() => audioTrace.bufferSources.some(source => Math.abs(source.duration - .09) < .001) ||
+      audioTrace.playedFiles.includes('sfx_ui_click.wav'));
+    await page.reload();
+    await page.locator('#home-audio').click();
+    await expect(music).toHaveValue('36');
+    await expect(effects).toHaveValue('100');
+    expect(await page.evaluate(() => audioTrace.bgm.length)).toBe(0);
+    expect(mp3Requests).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+    await server?.close();
+    await rm(workspace, { recursive: true, force: true });
+  }
 });
 
 test('BGM 拒播和跳跃文件缺失时游戏仍可操作，失败音频请求不会按帧重试', async ({ page }) => {
@@ -410,26 +695,9 @@ test('localhost 可解码 16 个活动 WAV，蒸汽生成时单播，续时、�
     const filename = new URL(request.url()).pathname.split('/').at(-1);
     if (retiredFiles.has(filename)) retiredRequests.push(request.url());
   });
-  const project = '/No-Idea-project/';
-  const mimeTypes = {
-    '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
-    '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.png': 'image/png', '.webp': 'image/webp',
-  };
-  const server = createServer(async (request, response) => {
-    const pathname = new URL(request.url, 'http://localhost').pathname;
-    const file = resolve(site, pathname.slice(project.length));
-    try {
-      if (!pathname.startsWith(project) || !file.startsWith(site + sep)) throw new Error('Outside the test site');
-      const body = await readFile(file);
-      response.writeHead(200, { 'Content-Type': mimeTypes[extname(file)], 'Content-Length': body.length });
-      response.end(body);
-    } catch {
-      response.writeHead(404).end();
-    }
-  });
-  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+  const server = await serveBuild(site);
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}${project}index.html`);
+    await page.goto(server.url);
     await page.locator('#start').click();
     await page.waitForFunction(() => audioTrace.contexts[0]?.state === 'running' &&
       audioTrace.bgm[0]?.currentTime > .02 && (audioTrace.playedFiles.includes('sfx_ui_click.wav') ||
@@ -511,6 +779,6 @@ test('localhost 可解码 16 个活动 WAV，蒸汽生成时单播，续时、�
     expect(errors).toEqual([]);
   } finally {
     await page.close();
-    await new Promise(resolve => server.close(resolve));
+    await server.close();
   }
 });
