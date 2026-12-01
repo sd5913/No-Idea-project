@@ -41,6 +41,7 @@ const data = Object.fromEntries(await Promise.all(catalog.packages.map(async pkg
     else if (value && typeof value === 'object') Object.values(value).forEach(findPngs);
   }
   if (pkg.group === 'audio') {
+    manifest.sfx = manifest.sfx.filter(sound => sound.integrationStatus !== 'retired');
     if (!localAudio) manifest.bgm = [];
     for (const sound of [...manifest.sfx, ...manifest.bgm]) audioFiles.add(dir + sound.file);
   } else if (pkg.world) {

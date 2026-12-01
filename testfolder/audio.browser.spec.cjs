@@ -63,6 +63,19 @@ function requestedSfx(page) {
   return page.evaluate(() => audioTrace.requestedFiles.filter(file => file.endsWith('.wav')));
 }
 
+async function recordGameSounds(page) {
+  await page.evaluate(() => {
+    const audio = ElementalJourneyWeb.audio;
+    const playSfx = audio.playSfx;
+    audioTrace.gameRequests = [];
+    audio.playSfx = id => {
+      audioTrace.gameRequests.push(id);
+      return playSfx(id);
+    };
+  });
+  return () => page.evaluate(() => audioTrace.gameRequests);
+}
+
 test('file:// 的真实 BGM 在可信交互后播放，跨菜单、世界和重试保持同一循环实例', async ({ page }) => {
   const errors = await traceAudio(page);
   await page.goto(offlinePage);
@@ -121,7 +134,7 @@ test('BGM 拒播和跳跃文件缺失时游戏仍可操作，失败音频请求�
   await page.waitForFunction(() => player.y < FLOOR - 20 && !player.grounded);
   await page.waitForFunction(() => player.grounded && player.y === FLOOR);
   expect(await page.evaluate(() => [audioTrace.bgm.length, audioTrace.bgm[0].paused])).toEqual([1, true]);
-  expect(await requestedSfx(page)).toEqual(['sfx_ui_click.wav', 'sfx_jump.wav', 'sfx_land.wav']);
+  expect(await requestedSfx(page)).toEqual(['sfx_ui_click.wav', 'sfx_jump.wav']);
   expect(await page.evaluate(() => audioTrace.playedFiles)).not.toContain('sfx_jump.wav');
   expect(errors).toEqual([]);
 });
@@ -149,13 +162,14 @@ test('file:// 使用真实媒体播放单发与循环音效，并在结束或停
   expect(errors).toEqual([]);
 });
 
-test('file:// 可信界面操作各播一次，自动开关与禁用按钮静默', async ({ page }) => {
+test('file:// 界面操作各请求一次音效，首击实际播放，自动开关与禁用按钮静默', async ({ page }) => {
   const errors = await traceAudio(page);
   await page.goto(offlinePage);
+  const gameSounds = await recordGameSounds(page);
   let accepted = 0;
   async function checkClick(action) {
     await action();
-    expect(await requestedSfx(page)).toEqual(Array(++accepted).fill('sfx_ui_click.wav'));
+    expect(await gameSounds()).toEqual(Array(++accepted).fill('SFX_01'));
   }
   const click = selector => () => page.locator(selector).click();
   const key = value => () => page.keyboard.press(value);
@@ -186,7 +200,7 @@ test('file:// 可信界面操作各播一次，自动开关与禁用按钮静默
   await page.evaluate(() => { document.querySelector('#retry').disabled = true; });
   const retry = await page.locator('#retry').boundingBox();
   await page.mouse.click(retry.x + retry.width / 2, retry.y + retry.height / 2);
-  expect(await requestedSfx(page)).toEqual(Array(accepted).fill('sfx_ui_click.wav'));
+  expect(await gameSounds()).toEqual(Array(accepted).fill('SFX_01'));
   expect(errors).toEqual([]);
 });
 
@@ -237,8 +251,12 @@ test('最终宝物只播放胜利音，结算暂停期间自然播完', async ({
   expect(errors).toEqual([]);
 });
 
-test('localhost 项目子目录使用真实 Web Audio，24 个 WAV 均可解码', async ({ page }) => {
+test('localhost 下 22 个活动 WAV 可解码，移动音效仅在实际起跳时播放', async ({ page }) => {
   const errors = await traceAudio(page);
+  const retiredRequests = [];
+  page.on('request', request => {
+    if (/\/(sfx_footstep|sfx_land)\.wav$/.test(request.url())) retiredRequests.push(request.url());
+  });
   const project = '/No-Idea-project/';
   const mimeTypes = {
     '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
@@ -263,14 +281,22 @@ test('localhost 项目子目录使用真实 Web Audio，24 个 WAV 均可解码'
     await page.waitForFunction(() => audioTrace.contexts[0]?.state === 'running' &&
       audioTrace.bgm[0]?.currentTime > .02 && (audioTrace.playedFiles.includes('sfx_ui_click.wav') ||
         audioTrace.bufferSources.some(source => Math.abs(source.duration - .09) < .001)));
+    const activeSfx = manifest.sfx.filter(asset => asset.integrationStatus !== 'retired');
     const decoded = await page.evaluate(async ids => Promise.all(ids.map(async id => {
       const buffer = await ElementalJourneyWeb.audio.load(id);
       return [id, buffer?.duration, buffer?.numberOfChannels];
-    })), manifest.sfx.map(asset => asset.id));
+    })), activeSfx.map(asset => asset.id));
+    expect(decoded).toHaveLength(22);
     decoded.forEach(([id, duration, channels], index) => {
       expect(channels, id).toBe(1);
-      expect(duration, id).toBeCloseTo(manifest.sfx[index].technical.durationSeconds, 3);
+      expect(duration, id).toBeCloseTo(activeSfx[index].technical.durationSeconds, 3);
     });
+    expect(await page.evaluate(async () => {
+      const audio = ElementalJourneyWeb.audio;
+      return Promise.all(['SFX_03', 'SFX_05'].map(async id => [
+        await audio.load(id), await audio.playSfx(id), await audio.startLoop(id),
+      ]));
+    })).toEqual([[null, false, false], [null, false, false]]);
     const firstManual = await page.evaluate(() => audioTrace.bufferSources.length);
     expect(await page.evaluate(async () => {
       const audio = ElementalJourneyWeb.audio;
@@ -286,11 +312,23 @@ test('localhost 项目子目录使用真实 Web Audio，24 个 WAV 均可解码'
     await page.locator('#map-open').click();
     await page.locator('#map [data-world="ice"]').click();
     await page.locator('#map [data-level="i10"]').click();
+    const gameSounds = await recordGameSounds(page);
     await page.keyboard.down('d');
-    await page.waitForFunction(() => audioTrace.bufferSources.filter(source => Math.abs(source.duration - .11) < .001).length >= 3);
+    await page.waitForFunction(() => player.x === stage().start + 465 - HALF);
+    const wallTime = await page.evaluate(() => gameTime);
+    await page.waitForFunction(time => gameTime >= time + .2 && player.x === stage().start + 465 - HALF, wallTime);
     await page.keyboard.up('d');
-    expect(await page.evaluate(() => audioTrace.bufferSources.filter(source => Math.abs(source.duration - .11) < .001)
-      .slice(0, 2).every(source => source.ended && !source.looping))).toBe(true);
+    expect(await gameSounds()).toEqual([]);
+    await page.keyboard.press('r');
+    expect(await page.evaluate(() => player.x - stage().start)).toBe(83);
+    expect(await gameSounds()).toEqual(['SFX_01']);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => player.y < FLOOR - 20 && !player.grounded);
+    expect(await gameSounds()).toEqual(['SFX_01', 'SFX_04']);
+    await page.waitForFunction(() => player.grounded && player.y === FLOOR && player.vy === 0 &&
+      audioTrace.bufferSources.some(source => Math.abs(source.duration - .18) < .001 && source.ended));
+    expect(await gameSounds()).toEqual(['SFX_01', 'SFX_04']);
+    expect(retiredRequests).toEqual([]);
     expect(errors).toEqual([]);
   } finally {
     await page.close();

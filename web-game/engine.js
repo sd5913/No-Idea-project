@@ -650,7 +650,6 @@ function remaining(s, until, length, label) {
 
 const STEP = 1 / 120;
 const RUN = 264;
-const FOOTSTEP_DISTANCE = 75;
 const GRAVITY = 1250;
 const JUMP = 507;
 const HALF = 12;
@@ -685,7 +684,6 @@ let gateFeedback = -10;
 let castHeld = false;
 let channel = null;
 let travel = null;
-let footstepDistance = 0;
 
 const stage = () => levels[levelIndex];
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -718,7 +716,6 @@ function setCurrent(index) {
   stageVersion++;
   gateFeedback = -10;
   notice = null;
-  footstepDistance = 0;
   stopCast();
 }
 
@@ -1273,9 +1270,7 @@ function advance(dt) {
   player.walk += Math.abs(player.vx) * dt * 0.068;
 
   const solids = collisionSurfaces(s);
-  const walkStep = player.vx * dt;
-  const horizontalStep = (player.vx + wind) * dt;
-  let x = local + horizontalStep;
+  let x = local + (player.vx + wind) * dt;
   if (s.id === 'i03' && wind && axis === 0) x = Math.max(0, x);
   for (const block of solids) {
     if (!block.wall || player.y <= block.y + (block.solid ? 0 : 5) || player.y - BODY >= block.y + block.h) continue;
@@ -1315,8 +1310,6 @@ function advance(dt) {
   const jumping = !halted && player.jumpBuffer > 0 && (player.coyote > 0 || player.climbing || liftTop) && !(up && vine);
   const beforeY = player.y;
   const wasGrounded = player.grounded;
-  const wasClimbing = player.climbing;
-  let landed = false;
   let riding = false;
   player.grounded = false;
   player.support = '';
@@ -1377,7 +1370,6 @@ function advance(dt) {
       }
     }
     if (landing) {
-      landed = !wasGrounded && !wasClimbing && !riding && player.vy > 0 && beforeY < top;
       player.y = top;
       player.vy = 0;
       player.grounded = true;
@@ -1402,7 +1394,6 @@ function advance(dt) {
     }
   }
 
-  if (landed) webEdition?.playSfx?.('SFX_05');
   if (player.x >= s.end && levelIndex < levels.length - 1) {
     cleared.add(levelIndex);
     reportPlaytest('level_clear', s);
@@ -1410,16 +1401,6 @@ function advance(dt) {
     if (s.transition) beginTravel(s.transition);
   } else if (player.x < s.start && levelIndex > 0) {
     crossRoom(levelIndex - 1);
-  }
-
-  const walking = wasGrounded && player.grounded && !jumping && !riding && !travel && stage() === s;
-  // The starting position is already corrected for platform motion. Apply the collision limit to the player's share of the step.
-  const distance = walking && horizontalStep && Math.sign(walkStep) === Math.sign(horizontalStep)
-    ? Math.abs(walkStep) * clamp((x - local) / horizontalStep, 0, 1) : 0;
-  footstepDistance = distance ? footstepDistance + distance : 0;
-  if (footstepDistance >= FOOTSTEP_DISTANCE) {
-    footstepDistance -= FOOTSTEP_DISTANCE;
-    webEdition?.playSfx?.('SFX_03');
   }
 }
 
@@ -2788,7 +2769,6 @@ function openDialog(dialog, event) {
   player.jumpBuffer = 0;
   stopCast();
   paused = true;
-  footstepDistance = 0;
   dialog.showModal();
   webEdition?.playUiClick?.(event);
 }

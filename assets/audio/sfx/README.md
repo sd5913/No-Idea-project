@@ -4,15 +4,13 @@ C1.2 的 P0 V1（14 个）与 Batch 2 V1（10 个）均已由用户试听批准�
 
 文件均为 48,000 Hz、16 位有符号 PCM、单声道 WAV，总计 908,256 字节。采样扫描未发现满幅削波。文件名遵循小写 `sfx_<事件>.wav` 约定，ID 的编号空缺沿用交付方案。
 
-## 登记文件
+## 活动音效
 
 | ID | 音效 | 文件 | 时长（秒） | 播放 |
 | --- | --- | --- | ---: | --- |
 | `SFX_01` | 界面点击 | [sfx_ui_click.wav](sfx_ui_click.wav) | 0.09 | 单发 |
 | `SFX_02` | 元素切换 | [sfx_element_select.wav](sfx_element_select.wav) | 0.12 | 单发 |
-| `SFX_03` | 脚步 | [sfx_footstep.wav](sfx_footstep.wav) | 0.11 | 单发 |
 | `SFX_04` | 跳跃 | [sfx_jump.wav](sfx_jump.wav) | 0.18 | 单发 |
-| `SFX_05` | 落地 | [sfx_land.wav](sfx_land.wav) | 0.16 | 单发 |
 | `SFX_06` | 火元素施法 | [sfx_cast_fire.wav](sfx_cast_fire.wav) | 0.23 | 单发 |
 | `SFX_07` | 水元素施法 | [sfx_cast_water.wav](sfx_cast_water.wav) | 0.23 | 单发 |
 | `SFX_08` | 土元素施法 | [sfx_cast_earth.wav](sfx_cast_earth.wav) | 0.25 | 单发 |
@@ -33,15 +31,17 @@ C1.2 的 P0 V1（14 个）与 Batch 2 V1（10 个）均已由用户试听批准�
 | `SFX_24` | 冰锥脱落 | [sfx_icicle_drop.wav](sfx_icicle_drop.wav) | 0.24 | 单发 |
 | `SFX_27` | 蒸汽持续循环 | [sfx_steam_loop.wav](sfx_steam_loop.wav) | 1.40 | 整段循环 |
 
+## 归档音效
+
+用户试玩后决定永久退役脚步声 `SFX_03`（C2.2A.1）和落地声 `SFX_05`（C2.2A.2）。后续版本仅在实际起跳时播放移动音效，走路、跑步、腾空移动和落地在所有地形上均保持静默。两项音效保留原 ID，以 `retired` 状态原位归档源 WAV。 [脚步源 WAV](sfx_footstep.wav) · [落地源 WAV](sfx_land.wav)
+
 ## 已接入的游戏事件
 
 | ID | 触发条件 |
 | --- | --- |
 | `SFX_01` | Start、指南、地图、提示、选择世界或关卡、返回、关闭及手动重试或重玩等成功操作各发声一次。 |
 | `SFX_02` | 键盘、鼠标或触屏输入实际切换当前元素时发声。 |
-| `SFX_03` | 双脚着地且由玩家移动时，每累计 75 世界像素发声一次。常速 264 px/s 时约每 0.28 秒一次，间隔待试玩确认。 |
 | `SFX_04` | 普通跳跃、允许的藤蔓跳跃和汽流顶端起跳实际执行时发声。 |
-| `SFX_05` | 角色从空中下落并被有效支撑面接住时发声。 |
 | `SFX_12` | 首次进入本次失败状态时发声，重生等待期间静默。 |
 | `SFX_13` | 本局首次收集丛林或冰原宝物时发声。 |
 | `SFX_14` | 最终宝物触发胜利时单独播放，在结算画面自然结束。 |

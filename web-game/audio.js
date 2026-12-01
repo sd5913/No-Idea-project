@@ -40,7 +40,9 @@
   function createAudioManager(pack, runtime = globalThis) {
     const base = pack?.base && new URL(pack.base, runtime.document.baseURI);
     const theme = pack?.manifest.bgm.find(asset => asset.id === 'BGM_01');
-    const sounds = new Map(pack?.manifest.sfx.map(asset => [asset.id, asset]));
+    const sounds = new Map(pack?.manifest.sfx
+      .filter(asset => asset.integrationStatus !== 'retired')
+      .map(asset => [asset.id, asset]));
     const preferences = readPreferences(runtime);
     const buffers = new Map();
     const voices = new Set();

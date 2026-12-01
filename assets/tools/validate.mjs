@@ -68,6 +68,10 @@ function validateAudio(base, manifest) {
       ids.add(id);
       assert(typeof name === 'string' && name.trim(), 'Missing audio asset name: ' + id);
       assert.equal(asset.category, category, 'Audio category: ' + id);
+      if (category === 'sfx') {
+        assert(['integrated', 'not-integrated', 'retired'].includes(asset.integrationStatus),
+          'Audio integration status: ' + id);
+      }
       assert(typeof file === 'string' && !/[:\\?#\0]/.test(file) &&
         file.split('/').every(part => part && part !== '.' && part !== '..'),
         'Expected a package-relative audio file: ' + id);

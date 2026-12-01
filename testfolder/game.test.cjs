@@ -28,11 +28,10 @@ function newGame({ formal = false, recordSounds = false } = {}) {
     context.document = { getElementById: () => ({ textContent: JSON.stringify(data) }) };
     context.window = context;
     if (recordSounds) runInContext(`
-      const soundEvents = [];
-      const soundIds = () => soundEvents.map(event => event.id);
+      const soundIds = [];
       globalThis.createElementalJourneyAudio = () => ({
         unlock: () => true,
-        playSfx: id => soundEvents.push({ id, x: player.x, time: gameTime }),
+        playSfx: id => soundIds.push(id),
       });
     `, context);
     frontend.runInContext(context);
@@ -78,98 +77,95 @@ function newGame({ formal = false, recordSounds = false } = {}) {
   return code => runInContext(code, context);
 }
 
-test('脚步按碰撞后的行走距离计数，站立、撞墙和暂停时静默', () => {
+test('站立、行走、全速跑动、贴墙和暂停均保持静默', () => {
   newGame({ formal: true, recordSounds: true })(`
     const s = enter('i10');
     const start = player.x;
     ticks(90);
-    assert.deepEqual(soundIds(), []);
+    assert.deepEqual(soundIds, []);
+    keys.add('d');
+    ticks(10);
+    assert.ok(player.x > start && player.grounded && player.vx > 0 && player.vx < RUN);
+    assert.deepEqual(soundIds, []);
     walkUntil('d', () => player.x >= start + 320);
-    assert.deepEqual(soundIds(), Array(4).fill('SFX_03'));
-    let x = start;
-    soundEvents.forEach(event => {
-      assert.ok(Math.abs(event.x - x - 75) < RUN * STEP);
-      x = event.x;
-    });
-    assert.ok(Math.abs(soundEvents[3].time - soundEvents[2].time - 75 / RUN) < STEP);
+    assert.equal(player.vx, RUN);
+    assert.ok(player.grounded && player.y === FLOOR && player.walk > 0);
+    assert.deepEqual(soundIds, []);
     walkUntil('d', () => player.x === s.start + 465 - HALF);
-    const count = soundEvents.length;
     keys.add('d');
     ticks(90);
     assert.equal(player.x, s.start + 465 - HALF);
-    assert.equal(soundEvents.length, count);
+    assert.equal(player.vx, 0);
+    assert.deepEqual(soundIds, []);
     keys.delete('d');
     keys.add('a');
     paused = true;
     ticks(90);
     assert.equal(player.x, s.start + 465 - HALF);
-    assert.equal(soundEvents.length, count);
+    assert.deepEqual(soundIds, []);
   `);
 });
 
-test('风、移动平台与过场位移不产生脚步，复位清除未满的一步', () => {
+test('风、移动平台与过场中仍可发生位移，全程保持静默', () => {
   newGame({ formal: true, recordSounds: true })(`
     const snow = enter('i03');
     snow.time = 5;
     player.x = snow.start + 550;
     const windStart = player.x;
     ticks(145);
-    assert.ok(windStart - player.x > 75 && player.grounded);
+    assert.ok(windStart - player.x > 100 && player.grounded);
     const creek = enter('j09');
     const plank = creek.state.surfaces.get('driftwood');
     const plankStart = creek.start + plank.x + 40;
     Object.assign(player, { x: plankStart, y: plank.y, support: 'j09:driftwood' });
     ticks(160);
-    assert.ok(player.x - plankStart > 75 && player.grounded);
+    assert.ok(player.x - plankStart > 100 && player.grounded);
     enter('j03');
     const walkStart = player.x;
     beginTravel('surface');
     keys.add('d');
     ticks(60);
-    assert.ok(travel && player.x - walkStart > 75);
-    assert.deepEqual(soundIds(), []);
-    for (const destination of ['j03', 'i10']) {
-      enter('j03');
-      keys.add('d');
-      ticks(32);
-      assert.ok(footstepDistance > 40 && footstepDistance < 75);
-      enter(destination);
-      keys.add('d');
-      ticks(32);
-      assert.deepEqual(soundIds(), []);
-    }
+    assert.ok(travel && player.x - walkStart > 100);
+    assert.deepEqual(soundIds, []);
   `);
 });
 
-test('实际起跳和下落各发声一次，空中无效跳跃及地面斜坡静默', () => {
+test('实际起跳发声一次，空中无效输入、下落、落地和走坡静默', () => {
   newGame({ formal: true, recordSounds: true })(`
     const s = enter('j03');
     ticks(1);
     keys.add('d');
     requestJump();
-    assert.deepEqual(soundIds(), []);
+    assert.deepEqual(soundIds, []);
     ticks(1);
     assert.ok(player.vy < 0 && !player.grounded);
-    assert.deepEqual(soundIds(), ['SFX_04']);
+    assert.deepEqual(soundIds, ['SFX_04']);
     ticks(16);
     requestJump();
     ticks(30);
     assert.ok(!player.grounded);
-    assert.deepEqual(soundIds(), ['SFX_04']);
+    assert.deepEqual(soundIds, ['SFX_04']);
     walkUntil('d', () => player.grounded);
     assert.equal(player.y, FLOOR);
-    assert.deepEqual(soundIds(), ['SFX_04', 'SFX_05']);
+    assert.equal(player.vy, 0);
+    assert.equal(player.support, 'ground');
+    assert.deepEqual(soundIds, ['SFX_04']);
 
     enter('j03');
+    Object.assign(player, { y: FLOOR - 90, grounded: false });
+    ticks(60);
+    assert.ok(player.grounded && player.y === FLOOR && player.vy === 0);
+    assert.deepEqual(soundIds, ['SFX_04']);
+
     surface(s, 'test-ramp', 83, FLOOR, 180, { ramp: -20 });
     keys.add('d');
     ticks(60);
     assert.ok(player.grounded && player.y < FLOOR);
-    assert.deepEqual(soundIds(), ['SFX_04', 'SFX_05', 'SFX_03']);
+    assert.deepEqual(soundIds, ['SFX_04']);
   `);
 });
 
-test('允许从藤蔓和汽流顶端起跳时各发声一次，攀爬与搭乘期间无脚步', () => {
+test('允许从藤蔓和汽流顶端起跳时各发声一次，攀爬与搭乘期间静默', () => {
   newGame({ formal: true, recordSounds: true })(`
     const s = enter('i10');
     walkUntil('d', () => player.x - s.start >= 395);
@@ -177,42 +173,40 @@ test('允许从藤蔓和汽流顶端起跳时各发声一次，攀爬与搭乘�
     cast('grass', 105);
     walkUntil('d', () => player.x - s.start >= 444);
     ticks(20);
-    soundEvents.length = 0;
     keys.add('w');
     ticks(44);
     keys.delete('w');
     assert.ok(player.climbing && !player.grounded);
-    assert.deepEqual(soundIds(), []);
+    assert.deepEqual(soundIds, []);
     requestJump();
     ticks(1);
     assert.ok(player.vy < 0 && !player.climbing);
-    assert.deepEqual(soundIds(), ['SFX_04']);
+    assert.deepEqual(soundIds, ['SFX_04']);
 
+    soundIds.length = 0;
     rideSteamShaft();
-    assert.deepEqual(soundIds().slice(1), Array(4).fill('SFX_03'));
-    soundEvents.length = 0;
+    assert.deepEqual(soundIds, []);
     requestJump();
     ticks(1);
     assert.ok(player.liftLock > 0 && player.vy < 0);
-    assert.deepEqual(soundIds(), ['SFX_04']);
+    assert.deepEqual(soundIds, ['SFX_04']);
   `);
 });
 
-test('在 i10 和 i12 间双向换房与出生点复位不会误播落地', () => {
+test('在 i10 和 i12 间跑动、双向换房与出生点复位均保持静默', () => {
   newGame({ formal: true, recordSounds: true })(`
     const cave = enter('i10');
-    Object.assign(player, { x: cave.end - 1, y: 176, vx: RUN });
-    keys.add('d');
-    ticks(1);
-    keys.delete('d');
+    Object.assign(player, { x: cave.end - 210, y: 176 });
+    walkUntil('d', () => stage() !== cave);
     const snow = stage();
     assert.equal(snow.id, 'i12');
-    assert.ok(player.grounded && player.y === FLOOR);
+    assert.ok(player.grounded && player.y === FLOOR && player.vx === RUN);
+    walkUntil('d', () => player.x - snow.start >= 95);
     walkUntil('a', () => stage() === cave);
     assert.ok(player.grounded && player.y === 176);
     enter('i10');
     ticks(30);
-    assert.deepEqual(soundIds(), []);
+    assert.deepEqual(soundIds, []);
   `);
 });
 
@@ -232,11 +226,11 @@ test('丛林荆棘、坠冰与岩浆各触发一次失败音，自动重生静�
         ticks(1);
       }
       assert.ok(checkpointDelay > gameTime, id);
-      assert.deepEqual(soundIds(), ['SFX_12']);
+      assert.deepEqual(soundIds, ['SFX_12']);
       ticks(120);
       assert.equal(player.x, s.start + 83);
-      assert.deepEqual(soundIds(), ['SFX_12']);
-      soundEvents.length = 0;
+      assert.deepEqual(soundIds, ['SFX_12']);
+      soundIds.length = 0;
     }
   `);
 });
@@ -253,7 +247,7 @@ test('普通宝物仅发声一次，最终宝物只播放一次胜利音', () =>
     assert.equal(treasures.size, 3);
     assert.ok(finished);
     finishJourney();
-    assert.deepEqual(soundIds(), ['SFX_13', 'SFX_13', 'SFX_14']);
+    assert.deepEqual(soundIds, ['SFX_13', 'SFX_13', 'SFX_14']);
   `);
 });
 

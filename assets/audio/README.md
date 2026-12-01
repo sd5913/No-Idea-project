@@ -5,7 +5,7 @@
 ## 目录
 
 - `bgm/` 存放背景音乐。
-- `sfx/` 存放已试听批准的音效。 [音效清单与播放要求](sfx/README.md)
+- `sfx/` 存放现用音效和永久归档的脚步、落地源 WAV。 [音效清单与播放要求](sfx/README.md)
 - `audio-manifest.json` 按 `bgm` 和 `sfx` 记录素材，文件路径相对本目录。 [音频清单](audio-manifest.json)
 - `README.md` 记录当前素材、制作来源和接入建议。
 
@@ -33,7 +33,9 @@
 
 C1.2 交付的 P0 V1 和 Batch 2 V1 已由用户试听批准。两批共 24 个原创程序合成音效，制作过程未使用第三方录音或现有乐曲采样。C1.3 导入了原始 WAV 并逐个核对 SHA-256 和 PCM 参数。交付规格为 48,000 Hz、16 位有符号 PCM、单声道，共 22 个单发音效和 2 个整段循环音效。 [音效文件及循环边界](sfx/README.md)
 
-C2.2A 已把 `SFX_01` 至 `SFX_05`、`SFX_12` 至 `SFX_14` 接入正式版。其余 16 个音效仍待接入游戏事件。 [音效触发条件](sfx/README.md#已接入的游戏事件)
+根据用户试玩，C2.2A.1 永久退役脚步声 `SFX_03`，C2.2A.2 永久退役落地声 `SFX_05`。两项均保留原 ID 和源 WAV。活动库共 22 项，其中 6 项已接入，16 项待接入游戏事件。 [音效触发条件](sfx/README.md#已接入的游戏事件)
+
+SFX 的 `integrationStatus` 值为 `integrated`（已接入）、`not-integrated`（待接入）或 `retired`（永久归档）。前两种状态的素材可注册并打包。归档条目保留在源清单中，运行时注册、预加载及两种构建均跳过该条目。
 
 ## 命名
 
@@ -45,8 +47,8 @@ C2.2A 已把 `SFX_01` 至 `SFX_05`、`SFX_12` 至 `SFX_14` 接入正式版。其
 
 | 命令（仓库根目录） | 生成目录 | 音频 |
 | --- | --- | --- |
-| `node scripts/build-pages.mjs` | `_site/` | 24 个已批准 SFX，生成清单中的 `bgm` 为空 |
-| `node scripts/build-pages.mjs --local-audio` | `_site-audio/` | 24 个 SFX 和原 `BGM_01`，仅供本地试听 |
+| `node scripts/build-pages.mjs` | `_site/` | 22 个活动 SFX，生成清单中的 `bgm` 为空 |
+| `node scripts/build-pages.mjs --local-audio` | `_site-audio/` | 22 个活动 SFX 和原 `BGM_01`，仅供本地试听 |
 
 构建器按清单复制音频到对应输出的 `assets/audio/`。`_site-audio/` 由 Git 忽略，Pages 发布使用 `_site/`。分开生成输出目录也保留了此前的本地试听版本。Pages 的打包规则仅适用于发布产物，GitHub 仓库历史中的 MP3 访问仍需单独核查授权。
 
@@ -66,4 +68,4 @@ audio.stopLoop('audition');
 
 `startBgm()` 和 `stopBgm()` 启停同一个 BGM 实例，继续播放时保留进度。`stopAllLoops()` 清理循环声。`setBgmVolume()`、`setSfxVolume()` 接受 0–1，`setMuted()` 接受布尔值。默认 BGM 35%、SFX 65%、全局静音关闭，本地存储可用时会保存这些偏好。
 
-HTTP 和 HTTPS 优先使用 Web Audio 分组增益。直接打开文件时使用媒体元素，音量、自动播放和偏好保存能力取决于浏览器。C2.2A 音效可直接在游戏里试听。用默认构建打开 `_site/index.html` 可试听音效，用本地音频构建可试听 BGM 与音效的混音。实体移动设备试听仍待验收。 [SFX 文件与循环规则](sfx/README.md)
+HTTP 和 HTTPS 优先使用 Web Audio 分组增益。直接打开文件时使用媒体元素，音量、自动播放和偏好保存能力取决于浏览器。六个已接入音效可直接在游戏里试听。用默认构建打开 `_site/index.html` 可试听音效，用本地音频构建可试听 BGM 与音效的混音。实体移动设备试听仍待验收。 [SFX 文件与循环规则](sfx/README.md)

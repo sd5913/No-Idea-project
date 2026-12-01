@@ -101,7 +101,7 @@
         "peakDbfs": -17.0,
         "sha256": "31cea6816b454abadc50974c932a29b5f008fe9c28ecf944f1427820d69a1069"
       },
-      "integrationStatus": "integrated"
+      "integrationStatus": "retired"
     },
     {
       "id": "SFX_04",
@@ -149,7 +149,7 @@
         "peakDbfs": -13.0,
         "sha256": "bb537d70eb8ca026d50e515c28ea32743553eda412f12799522234da714046c7"
       },
-      "integrationStatus": "integrated"
+      "integrationStatus": "retired"
     },
     {
       "id": "SFX_06",

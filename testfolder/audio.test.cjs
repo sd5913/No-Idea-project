@@ -3,13 +3,14 @@ const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join } = require('node:path');
+const { dirname, join } = require('node:path');
 const { test } = require('node:test');
 const { createAudioManager } = require('../web-game/audio.js');
 const manifest = require('../assets/audio/audio-manifest.json');
 
 const pack = { base: 'assets/audio/', manifest };
 const gesture = { isTrusted: true };
+const retiredIds = ['SFX_03', 'SFX_05'];
 
 function fakeBrowser({ baseURI = 'http://localhost/No-Idea-project/index.html', stored = null } = {}) {
   const media = [], contexts = [], sources = [], buses = [], requests = [];
@@ -166,6 +167,18 @@ test('单发音效共用解码缓存，到达并发上限后在播放结束时�
   assert.equal(await audio.startLoop('SFX_01'), false);
 });
 
+test('源清单中的归档脚步声和落地声无法注册、预加载或播放', async () => {
+  const { runtime, media, sources, requests } = fakeBrowser();
+  const audio = createAudioManager(pack, runtime);
+  assert.equal(audio.unlock(gesture), true);
+  for (const id of retiredIds) {
+    assert.equal(await audio.load(id), null, id);
+    assert.equal(await audio.playSfx(id), false, id);
+    assert.equal(await audio.startLoop(id), false, id);
+  }
+  assert.deepEqual([media.length, sources.length, requests.length], [0, 0, 0]);
+});
+
 test('循环按身份去重，限制并发并在约 50 ms 淡出后清理', async () => {
   const { runtime, sources, buses } = fakeBrowser();
   const audio = createAudioManager(pack, runtime);
@@ -229,7 +242,7 @@ test('本地文件使用媒体音量与静音，解码和媒体加载失败可�
   assert.equal(http.media[1].src, undefined);
 });
 
-test('公开构建打包 24 个获准音效，本地构建独立包含 BGM，文件哈希与源一致', t => {
+test('两种构建均打包 22 个活动音效并清除归档文件，BGM 仅用于本地构建', t => {
   const repo = join(__dirname, '..');
   const workspace = mkdtempSync(join(tmpdir(), 'elemental-audio-build-'));
   t.after(() => rmSync(workspace, { recursive: true, force: true }));
@@ -243,17 +256,26 @@ test('公开构建打包 24 个获准音效，本地构建独立包含 BGM，文
     env: { ...process.env, PLAYTEST_API_URL: '' },
   });
   const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+  const archived = manifest.sfx.filter(sound => sound.integrationStatus === 'retired');
+  assert.deepEqual(archived.map(sound => sound.id), retiredIds);
+  for (const sound of archived) {
+    assert.equal(hash(join(repo, pack.base, sound.file)), sound.technical.sha256, sound.id);
+  }
+  const sfx = manifest.sfx.filter(sound => sound.integrationStatus !== 'retired');
+  assert.equal(sfx.length, 22);
+  for (const id of ['SFX_01', 'SFX_02', 'SFX_04', 'SFX_12', 'SFX_13', 'SFX_14']) {
+    assert.equal(sfx.find(sound => sound.id === id)?.integrationStatus, 'integrated', id);
+  }
   function checkBuild(directory, includeTheme) {
     const output = join(workspace, directory);
     const html = readFileSync(join(output, 'index.html'), 'utf8');
     const data = JSON.parse(html.match(/<script id="game-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
-    assert.deepEqual(data.audio, { ...pack, manifest: { ...manifest, bgm: includeTheme ? manifest.bgm : [] } });
+    assert.deepEqual(data.audio, { ...pack, manifest: { ...manifest, sfx, bgm: includeTheme ? manifest.bgm : [] } });
     assert(html.indexOf('src="audio.js"') < html.indexOf('src="game.js"'));
     const audioDirectory = join(output, data.audio.base);
-    const entries = [...manifest.sfx, ...(includeTheme ? manifest.bgm : [])];
+    const entries = [...sfx, ...(includeTheme ? manifest.bgm : [])];
     const files = readdirSync(audioDirectory, { recursive: true, withFileTypes: true })
       .filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name)).sort();
-    assert.equal(manifest.sfx.length, 24);
     assert.deepEqual(files, entries.map(entry => join(audioDirectory, entry.file)).sort());
     for (const entry of entries) {
       const sourceHash = hash(join(repo, pack.base, entry.file));
@@ -261,10 +283,18 @@ test('公开构建打包 24 个获准音效，本地构建独立包含 BGM，文
       if (entry.category === 'sfx') assert.equal(sourceHash, entry.technical.sha256, entry.id);
     }
   }
+  const retiredFiles = archived.map(sound => sound.file);
+  for (const [directory, files] of [
+    ['_site-audio', retiredFiles],
+    ['_site', [...retiredFiles, manifest.bgm[0].file]],
+  ]) {
+    for (const file of files) {
+      const staleFile = join(workspace, directory, pack.base, file);
+      mkdirSync(dirname(staleFile), { recursive: true });
+      copyFileSync(join(repo, pack.base, file), staleFile);
+    }
+  }
   build('--local-audio');
-  const staleDir = join(workspace, '_site/assets/audio/bgm');
-  mkdirSync(staleDir, { recursive: true });
-  copyFileSync(join(repo, pack.base, manifest.bgm[0].file), join(staleDir, 'bgm_shared_theme.mp3'));
   build();
   checkBuild('_site', false);
   checkBuild('_site-audio', true);
