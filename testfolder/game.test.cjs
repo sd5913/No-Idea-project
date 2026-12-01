@@ -14,7 +14,7 @@ const frontend = new Script(readFileSync(join(__dirname, '../web-game/game.js'),
   filename: 'web-game/game.js',
 });
 
-function newGame({ formal = false } = {}) {
+function newGame({ formal = false, recordSounds = false } = {}) {
   const context = createContext({ assert });
   if (formal) {
     const readAsset = (...parts) => JSON.parse(readFileSync(join(__dirname, '../assets', ...parts), 'utf8'));
@@ -27,6 +27,14 @@ function newGame({ formal = false } = {}) {
     // Load the same world data and collision adapter as the offline browser build.
     context.document = { getElementById: () => ({ textContent: JSON.stringify(data) }) };
     context.window = context;
+    if (recordSounds) runInContext(`
+      const soundEvents = [];
+      const soundIds = () => soundEvents.map(event => event.id);
+      globalThis.createElementalJourneyAudio = () => ({
+        unlock: () => true,
+        playSfx: id => soundEvents.push({ id, x: player.x, time: gameTime }),
+      });
+    `, context);
     frontend.runInContext(context);
   }
   simulation.runInContext(context);
@@ -69,6 +77,185 @@ function newGame({ formal = false } = {}) {
   `, context);
   return code => runInContext(code, context);
 }
+
+test('脚步按碰撞后的行走距离计数，站立、撞墙和暂停时静默', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('i10');
+    const start = player.x;
+    ticks(90);
+    assert.deepEqual(soundIds(), []);
+    walkUntil('d', () => player.x >= start + 320);
+    assert.deepEqual(soundIds(), Array(4).fill('SFX_03'));
+    let x = start;
+    soundEvents.forEach(event => {
+      assert.ok(Math.abs(event.x - x - 75) < RUN * STEP);
+      x = event.x;
+    });
+    assert.ok(Math.abs(soundEvents[3].time - soundEvents[2].time - 75 / RUN) < STEP);
+    walkUntil('d', () => player.x === s.start + 465 - HALF);
+    const count = soundEvents.length;
+    keys.add('d');
+    ticks(90);
+    assert.equal(player.x, s.start + 465 - HALF);
+    assert.equal(soundEvents.length, count);
+    keys.delete('d');
+    keys.add('a');
+    paused = true;
+    ticks(90);
+    assert.equal(player.x, s.start + 465 - HALF);
+    assert.equal(soundEvents.length, count);
+  `);
+});
+
+test('风、移动平台与过场位移不产生脚步，复位清除未满的一步', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const snow = enter('i03');
+    snow.time = 5;
+    player.x = snow.start + 550;
+    const windStart = player.x;
+    ticks(145);
+    assert.ok(windStart - player.x > 75 && player.grounded);
+    const creek = enter('j09');
+    const plank = creek.state.surfaces.get('driftwood');
+    const plankStart = creek.start + plank.x + 40;
+    Object.assign(player, { x: plankStart, y: plank.y, support: 'j09:driftwood' });
+    ticks(160);
+    assert.ok(player.x - plankStart > 75 && player.grounded);
+    enter('j03');
+    const walkStart = player.x;
+    beginTravel('surface');
+    keys.add('d');
+    ticks(60);
+    assert.ok(travel && player.x - walkStart > 75);
+    assert.deepEqual(soundIds(), []);
+    for (const destination of ['j03', 'i10']) {
+      enter('j03');
+      keys.add('d');
+      ticks(32);
+      assert.ok(footstepDistance > 40 && footstepDistance < 75);
+      enter(destination);
+      keys.add('d');
+      ticks(32);
+      assert.deepEqual(soundIds(), []);
+    }
+  `);
+});
+
+test('实际起跳和下落各发声一次，空中无效跳跃及地面斜坡静默', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('j03');
+    ticks(1);
+    keys.add('d');
+    requestJump();
+    assert.deepEqual(soundIds(), []);
+    ticks(1);
+    assert.ok(player.vy < 0 && !player.grounded);
+    assert.deepEqual(soundIds(), ['SFX_04']);
+    ticks(16);
+    requestJump();
+    ticks(30);
+    assert.ok(!player.grounded);
+    assert.deepEqual(soundIds(), ['SFX_04']);
+    walkUntil('d', () => player.grounded);
+    assert.equal(player.y, FLOOR);
+    assert.deepEqual(soundIds(), ['SFX_04', 'SFX_05']);
+
+    enter('j03');
+    surface(s, 'test-ramp', 83, FLOOR, 180, { ramp: -20 });
+    keys.add('d');
+    ticks(60);
+    assert.ok(player.grounded && player.y < FLOOR);
+    assert.deepEqual(soundIds(), ['SFX_04', 'SFX_05', 'SFX_03']);
+  `);
+});
+
+test('允许从藤蔓和汽流顶端起跳时各发声一次，攀爬与搭乘期间无脚步', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const s = enter('i10');
+    walkUntil('d', () => player.x - s.start >= 395);
+    ticks(18);
+    cast('grass', 105);
+    walkUntil('d', () => player.x - s.start >= 444);
+    ticks(20);
+    soundEvents.length = 0;
+    keys.add('w');
+    ticks(44);
+    keys.delete('w');
+    assert.ok(player.climbing && !player.grounded);
+    assert.deepEqual(soundIds(), []);
+    requestJump();
+    ticks(1);
+    assert.ok(player.vy < 0 && !player.climbing);
+    assert.deepEqual(soundIds(), ['SFX_04']);
+
+    rideSteamShaft();
+    assert.deepEqual(soundIds().slice(1), Array(4).fill('SFX_03'));
+    soundEvents.length = 0;
+    requestJump();
+    ticks(1);
+    assert.ok(player.liftLock > 0 && player.vy < 0);
+    assert.deepEqual(soundIds(), ['SFX_04']);
+  `);
+});
+
+test('在 i10 和 i12 间双向换房与出生点复位不会误播落地', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    const cave = enter('i10');
+    Object.assign(player, { x: cave.end - 1, y: 176, vx: RUN });
+    keys.add('d');
+    ticks(1);
+    keys.delete('d');
+    const snow = stage();
+    assert.equal(snow.id, 'i12');
+    assert.ok(player.grounded && player.y === FLOOR);
+    walkUntil('a', () => stage() === cave);
+    assert.ok(player.grounded && player.y === 176);
+    enter('i10');
+    ticks(30);
+    assert.deepEqual(soundIds(), []);
+  `);
+});
+
+test('丛林荆棘、坠冰与岩浆各触发一次失败音，自动重生静默', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    for (const id of ['j01', 'i06', 'v01']) {
+      const s = enter(id);
+      if (id === 'j01') {
+        const thorns = collisionSurfaces(s).find(item => item.thorns);
+        Object.assign(player, { x: s.start + thorns.x + 25, y: thorns.y - 1, vy: 200, grounded: false });
+        ticks(1);
+      } else if (id === 'i06') {
+        player.x = s.start + 310;
+        ticks(39);
+      } else {
+        Object.assign(player, { x: s.start + s.pit[0] + 25, y: s.pit[3] + 5, grounded: false });
+        ticks(1);
+      }
+      assert.ok(checkpointDelay > gameTime, id);
+      assert.deepEqual(soundIds(), ['SFX_12']);
+      ticks(120);
+      assert.equal(player.x, s.start + 83);
+      assert.deepEqual(soundIds(), ['SFX_12']);
+      soundEvents.length = 0;
+    }
+  `);
+});
+
+test('普通宝物仅发声一次，最终宝物只播放一次胜利音', () => {
+  newGame({ formal: true, recordSounds: true })(`
+    for (const id of ['j10', 'i15', 'v09']) {
+      const s = enter(id);
+      const gem = s.features.find(item => item.kind === 'gem');
+      Object.assign(player, { x: s.start + gem.x, y: gem.y + 22 });
+      collectTreasure(s);
+      collectTreasure(s);
+    }
+    assert.equal(treasures.size, 3);
+    assert.ok(finished);
+    finishJourney();
+    assert.deepEqual(soundIds(), ['SFX_13', 'SFX_13', 'SFX_14']);
+  `);
+});
 
 test('地图数据包含三世界共 30 关，编号、ID 和世界坐标一致', () => {
   newGame()(`

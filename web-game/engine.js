@@ -650,6 +650,7 @@ function remaining(s, until, length, label) {
 
 const STEP = 1 / 120;
 const RUN = 264;
+const FOOTSTEP_DISTANCE = 75;
 const GRAVITY = 1250;
 const JUMP = 507;
 const HALF = 12;
@@ -684,6 +685,7 @@ let gateFeedback = -10;
 let castHeld = false;
 let channel = null;
 let travel = null;
+let footstepDistance = 0;
 
 const stage = () => levels[levelIndex];
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -695,12 +697,13 @@ function say(text, tone = 'success', duration = 3.35) {
   notice = { text: webEdition ? webEdition.message(text) : text, tone, until: gameTime + duration };
 }
 
-function arm(el) {
+function arm(el, event) {
   if (!elements[el] || el === activeElement) return;
   if (!equipped.includes(el)) equipped = equipped.length < 2 ? [...equipped, el] : [activeElement, el];
   activeElement = el;
   channel = null;
   controlsVersion++;
+  webEdition?.playInputSound?.('SFX_02', event);
 }
 
 function swapElement() {
@@ -715,6 +718,7 @@ function setCurrent(index) {
   stageVersion++;
   gateFeedback = -10;
   notice = null;
+  footstepDistance = 0;
   stopCast();
 }
 
@@ -752,9 +756,11 @@ function fail(message) {
   player.vx = 0;
   player.vy = 0;
   stopCast();
+  webEdition?.playSfx?.('SFX_12');
 }
 
 function finishJourney() {
+  const firstVictory = !finished;
   cleared.add(levelIndex);
   reportPlaytest('level_clear', stage());
   if (treasures.size === worlds.length && cleared.size === levels.length) {
@@ -765,6 +771,7 @@ function finishJourney() {
   player.vy = 0;
   stopCast();
   stageVersion++;
+  if (firstVictory) webEdition?.playSfx?.('SFX_14');
 }
 
 function closestCastPoint(s, f, x, y) {
@@ -1206,7 +1213,10 @@ function collectTreasure(s) {
   effects.push({ time: gameTime, x: s.start + gem.x, y: gem.y,
     el: s.world === 'jungle' ? 'grass' : s.world === 'ice' ? 'water' : 'fire', pickup: true });
   if (s.world === 'fire') finishJourney();
-  else say(`获得${gem.name}`);
+  else {
+    say(`获得${gem.name}`);
+    webEdition?.playSfx?.('SFX_13');
+  }
 }
 
 function chamberOpacity() {
@@ -1263,7 +1273,9 @@ function advance(dt) {
   player.walk += Math.abs(player.vx) * dt * 0.068;
 
   const solids = collisionSurfaces(s);
-  let x = local + (player.vx + wind) * dt;
+  const walkStep = player.vx * dt;
+  const horizontalStep = (player.vx + wind) * dt;
+  let x = local + horizontalStep;
   if (s.id === 'i03' && wind && axis === 0) x = Math.max(0, x);
   for (const block of solids) {
     if (!block.wall || player.y <= block.y + (block.solid ? 0 : 5) || player.y - BODY >= block.y + block.h) continue;
@@ -1303,6 +1315,8 @@ function advance(dt) {
   const jumping = !halted && player.jumpBuffer > 0 && (player.coyote > 0 || player.climbing || liftTop) && !(up && vine);
   const beforeY = player.y;
   const wasGrounded = player.grounded;
+  const wasClimbing = player.climbing;
+  let landed = false;
   let riding = false;
   player.grounded = false;
   player.support = '';
@@ -1319,6 +1333,7 @@ function advance(dt) {
       if (liftTop) player.liftLock = .22;
       player.coyote = 0;
       player.jumpBuffer = 0;
+      webEdition?.playSfx?.('SFX_04');
     }
     riding = column && !player.liftLock;
     if (riding) {
@@ -1362,6 +1377,7 @@ function advance(dt) {
       }
     }
     if (landing) {
+      landed = !wasGrounded && !wasClimbing && !riding && player.vy > 0 && beforeY < top;
       player.y = top;
       player.vy = 0;
       player.grounded = true;
@@ -1386,6 +1402,7 @@ function advance(dt) {
     }
   }
 
+  if (landed) webEdition?.playSfx?.('SFX_05');
   if (player.x >= s.end && levelIndex < levels.length - 1) {
     cleared.add(levelIndex);
     reportPlaytest('level_clear', s);
@@ -1393,6 +1410,16 @@ function advance(dt) {
     if (s.transition) beginTravel(s.transition);
   } else if (player.x < s.start && levelIndex > 0) {
     crossRoom(levelIndex - 1);
+  }
+
+  const walking = wasGrounded && player.grounded && !jumping && !riding && !travel && stage() === s;
+  // The starting position is already corrected for platform motion. Apply the collision limit to the player's share of the step.
+  const distance = walking && horizontalStep && Math.sign(walkStep) === Math.sign(horizontalStep)
+    ? Math.abs(walkStep) * clamp((x - local) / horizontalStep, 0, 1) : 0;
+  footstepDistance = distance ? footstepDistance + distance : 0;
+  if (footstepDistance >= FOOTSTEP_DISTANCE) {
+    footstepDistance -= FOOTSTEP_DISTANCE;
+    webEdition?.playSfx?.('SFX_03');
   }
 }
 
@@ -2740,38 +2767,48 @@ function jumpToLevel(index) {
   focusGame();
 }
 
-function retryLevel() {
+function retryLevel(event) {
   reportPlaytest('retry', stage());
   jumpToLevel(levelIndex);
   say('已回到本关起点。', 'info', 1.6);
+  webEdition?.playUiClick?.(event);
 }
 
-function selectLevel(index) {
+function selectLevel(index, event) {
   playtestRouteMode = 'map';
   jumpToLevel(index);
   reportPlaytest('level_enter', stage());
+  webEdition?.playUiClick?.(event);
 }
 
-function openDialog(dialog) {
+function openDialog(dialog, event) {
   if (dialog.open) return;
   for (const other of dialogs) if (other.open) other.close();
   keys.clear();
   player.jumpBuffer = 0;
   stopCast();
   paused = true;
+  footstepDistance = 0;
   dialog.showModal();
+  webEdition?.playUiClick?.(event);
 }
 
 for (const dialog of dialogs) {
+  // User actions close these dialogs natively. Programmatic close events also occur during room selection.
+  const playClose = event => {
+    if (dialog.open && !event.defaultPrevented) webEdition?.playUiClick?.(event);
+  };
+  dialog.addEventListener('cancel', playClose);
+  dialog.querySelector('form[method="dialog"] button[type="submit"]')?.addEventListener('click', playClose);
   dialog.addEventListener('close', () => {
     paused = dialogs.some(item => item.open);
     if (!paused) focusGame();
   });
 }
 
-function openMap() {
+function openMap(event) {
   if (webEdition) {
-    webEdition.openMap();
+    webEdition.openMap(event);
     return;
   }
   const grid = byId('map-levels');
@@ -2806,10 +2843,10 @@ function openMap() {
   openDialog(mapDialog);
 }
 
-function openHint() {
+function openHint(event) {
   const s = stage();
   if (webEdition) {
-    webEdition.openHint(s);
+    webEdition.openHint(s, event);
     return;
   }
   if (!s.hint) return;
@@ -2902,10 +2939,10 @@ function updateHud() {
 }
 
 byId('map-open').addEventListener('click', openMap);
-byId('guide-open').addEventListener('click', () => openDialog(guideDialog));
+byId('guide-open').addEventListener('click', event => openDialog(guideDialog, event));
 byId('hint-open').addEventListener('click', openHint);
 byId('retry').addEventListener('click', retryLevel);
-byId('win-replay').addEventListener('click', () => {
+byId('win-replay').addEventListener('click', event => {
   cleared.clear();
   treasures.clear();
   for (const s of levels) resetLevel(s);
@@ -2914,6 +2951,7 @@ byId('win-replay').addEventListener('click', () => {
   runStartTime = gameTime;
   reportPlaytest('run_start', stage());
   reportPlaytest('level_enter', stage());
+  webEdition?.playUiClick?.(event);
 });
 byId('win-map').addEventListener('click', openMap);
 
@@ -2930,16 +2968,16 @@ window.addEventListener('keydown', event => {
   if (event.repeat) return;
   if (keyElements[key]) {
     event.preventDefault();
-    arm(keyElements[key]);
+    arm(keyElements[key], event);
     return;
   }
   switch (key) {
     case 'q': if (!webEdition) swapElement(); break;
     case 'e': event.preventDefault(); startCast(); break;
-    case 'r': retryLevel(); break;
-    case 'm': openMap(); break;
-    case 'h': openHint(); break;
-    case '?': openDialog(guideDialog); break;
+    case 'r': retryLevel(event); break;
+    case 'm': openMap(event); break;
+    case 'h': openHint(event); break;
+    case '?': openDialog(guideDialog, event); break;
   }
 });
 window.addEventListener('keyup', event => {

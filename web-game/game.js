@@ -3,6 +3,17 @@
 
   const data = JSON.parse(document.getElementById('game-data').textContent);
   const audio = globalThis.createElementalJourneyAudio?.(data.audio);
+  function playSfx(id) {
+    void audio?.playSfx(id);
+  }
+
+  function playInputSound(id, event) {
+    if (!event?.isTrusted) return;
+    audio?.unlock(event);
+    playSfx(id);
+  }
+
+  const playUiClick = event => playInputSound('SFX_01', event);
   const get = id => document.getElementById(id);
   const imageUrl = (pack, file) => data[pack].base + file;
   const worldsById = new Map(data.levels.worlds.map(world => [world.id, world]));
@@ -572,7 +583,7 @@
       button.dataset.element = id;
       button.append(node('kbd', '', info.key), node('span', '', info.label));
       attachStates(button, 'game', info.states);
-      button.addEventListener('click', () => { arm(id); focusGame(); });
+      button.addEventListener('click', event => { arm(id, event); focusGame(); });
       get('elements').append(button);
       buttons.set(id, button);
     }
@@ -612,25 +623,28 @@
           check.setAttribute('aria-label', 'Cleared');
           button.append(check);
         }
-        button.addEventListener('click', () => selectLevel(scene.index));
+        button.addEventListener('click', event => selectLevel(scene.index, event));
       } else {
         button.dataset.world = choice.id;
         attachIcon(button, choice.id);
         button.append(node('span', '', choice.name), node('span', 'map-check', choice.levels.length + ' rooms'));
         if (worldId(stage()) === choice.id) button.setAttribute('aria-current', 'true');
-        button.addEventListener('click', () => showMap(choice.id));
+        button.addEventListener('click', event => {
+          showMap(choice.id);
+          playUiClick(event);
+        });
       }
       list.append(button);
     }
     (list.querySelector('[aria-current]') ?? list.firstElementChild)?.focus();
   }
 
-  function openHint(scene) {
+  function openHint(scene, event) {
     const room = roomData.get(scene.id);
     if (!room.designCue) return;
     get('hint-subtitle').textContent = pad(room.number) + ' · ' + room.name;
     get('hint-copy').textContent = room.designCue;
-    openDialog(hintDialog);
+    openDialog(hintDialog, event);
   }
 
   function renderGuide() {
@@ -657,7 +671,10 @@
     pngProperty(get('map'), '--map-row', 'game', game.levelMap.rows.default.file);
     pngProperty(get('map'), '--map-selected', 'game', game.levelMap.rows.selected.file);
     get('map-back').textContent = game.levelMap.backLabel;
-    get('map-back').addEventListener('click', () => showMap());
+    get('map-back').addEventListener('click', event => {
+      showMap();
+      playUiClick(event);
+    });
     attachIcon(get('map-open'), 'map');
     attachIcon(get('retry'), 'retry');
     get('win').addEventListener('toggle', event => {
@@ -698,10 +715,11 @@
       paused = false;
       resizeCanvas();
       focusGame();
+      playUiClick(event);
     });
     get('home-guide').addEventListener('click', event => {
       activateAudio(event);
-      openDialog(guideDialog);
+      openDialog(guideDialog, event);
     });
     guideDialog.addEventListener('close', () => {
       if (!homeView.hidden) {
@@ -760,7 +778,7 @@
   }));
 
   window.ElementalJourneyWeb = {
-    audio,
+    audio, playSfx, playInputSound, playUiClick,
     atHome: () => !get('home').hidden,
     worldStart: scene => worldStarts.get(worldId(scene)),
     worldEnd: scene => worldStarts.get(worldId(scene)) + data[worldId(scene)].world.width,
@@ -786,7 +804,7 @@
     drawDarkGate,
     spellFlash: drawSpellFlash,
     drawRoom, drawMage, buildControls, updateRoom, openHint, init,
-    openMap: () => { openDialog(mapDialog); showMap(); },
+    openMap: event => { openDialog(mapDialog, event); showMap(); },
     elementLabel: id => data.game.manifest.elements.slots[id].label,
     message: text => notices.get(text) ?? text
   };

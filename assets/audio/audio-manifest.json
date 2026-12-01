@@ -53,7 +53,7 @@
         "peakDbfs": -14.0,
         "sha256": "8df15f24c63c7935f3a3d5621d49db91000c7de7f78dc0d1fe69c64c58b2b91d"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     },
     {
       "id": "SFX_02",
@@ -77,7 +77,7 @@
         "peakDbfs": -12.0,
         "sha256": "0c4647d9ff3d11ba33261b5cfe2f2ec321c4c247a80bdbc643992571ecf54b98"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     },
     {
       "id": "SFX_03",
@@ -101,7 +101,7 @@
         "peakDbfs": -17.0,
         "sha256": "31cea6816b454abadc50974c932a29b5f008fe9c28ecf944f1427820d69a1069"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     },
     {
       "id": "SFX_04",
@@ -125,7 +125,7 @@
         "peakDbfs": -11.0,
         "sha256": "4e159c17e535b9cf87bd63f05c9dfb92cc7d2c4b299467a743d9aaba5ba73665"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     },
     {
       "id": "SFX_05",
@@ -149,7 +149,7 @@
         "peakDbfs": -13.0,
         "sha256": "bb537d70eb8ca026d50e515c28ea32743553eda412f12799522234da714046c7"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     },
     {
       "id": "SFX_06",
@@ -317,7 +317,7 @@
         "peakDbfs": -10.0,
         "sha256": "67299f781d6703db494e0136c489fd639148e40c744757410db2f33a27a929dc"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     },
     {
       "id": "SFX_13",
@@ -341,7 +341,7 @@
         "peakDbfs": -8.0,
         "sha256": "54f0d6e4e3d0324779363a3880e076b566d06897b0adda79a98d813d9283839b"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     },
     {
       "id": "SFX_14",
@@ -365,7 +365,7 @@
         "peakDbfs": -8.0,
         "sha256": "46708b25ff645e478e068f618e9b227b7496b786f0c756072463210da44cab69"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     },
     {
       "id": "SFX_16",
