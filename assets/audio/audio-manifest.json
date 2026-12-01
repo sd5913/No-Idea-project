@@ -21,6 +21,10 @@
         "method": "Conversion of the piano recording into a chiptune-style track",
         "tool": "AudioWrench"
       },
+      "publicRelease": {
+        "status": "approved",
+        "confirmedBy": "project-owner"
+      },
       "technical": {
         "sizeBytes": 5330880,
         "estimatedDurationSeconds": 222.12,
@@ -29,7 +33,7 @@
         "channels": 2,
         "sha256": "a21b40073bd55625aeb3180675e4ad11d31c7a2e821e85ae87d0790636cdf341"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     }
   ],
   "sfx": [

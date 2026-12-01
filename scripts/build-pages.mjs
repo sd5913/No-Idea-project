@@ -42,7 +42,6 @@ const data = Object.fromEntries(await Promise.all(catalog.packages.map(async pkg
   }
   if (pkg.group === 'audio') {
     manifest.sfx = manifest.sfx.filter(sound => sound.integrationStatus !== 'retired');
-    if (!localAudio) manifest.bgm = [];
     for (const sound of [...manifest.sfx, ...manifest.bgm]) audioFiles.add(dir + sound.file);
   } else if (pkg.world) {
     asset.world = await readJson(dir + pkg.world);
@@ -95,7 +94,7 @@ const marker = '<meta name="playtest-api" content="">';
 const stats = await read('analytics/stats.html');
 if (!stats.includes(marker)) throw new Error('Missing playtest configuration in analytics/stats.html');
 await mkdir(output, { recursive: true });
-// Rebuild the generated audio directory so an old local track cannot slip into a release.
+// Start with the current audio inventory on every build.
 await rm(new URL(data.audio.base, output), { recursive: true, force: true });
 await Promise.all([
   writeFile(new URL('index.html', output), shell),

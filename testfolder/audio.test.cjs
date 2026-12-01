@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
-const { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } = require('node:fs');
+const { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { dirname, join } = require('node:path');
 const { test } = require('node:test');
@@ -111,7 +111,7 @@ test('音频解锁需要可信用户交互，BGM 启停沿用同一个媒体实�
   assert.equal(contexts.length + requests.length, 0);
 });
 
-test('BGM 拒播可恢复，公开清单缺少 BGM 时保持静默', async () => {
+test('BGM 拒播可恢复，清单缺少 BGM 时保持静默', async () => {
   const { runtime, state, media, requests } = fakeBrowser();
   const audio = createAudioManager(pack, runtime);
   audio.unlock(gesture);
@@ -119,9 +119,9 @@ test('BGM 拒播可恢复，公开清单缺少 BGM 时保持静默', async () =>
   assert.equal(await audio.startBgm(), false);
   state.rejectPlay = false;
   assert.equal(await audio.startBgm(), true);
-  const publicAudio = createAudioManager({ ...pack, manifest: { ...manifest, bgm: [] } }, runtime);
-  publicAudio.unlock(gesture);
-  assert.equal(await publicAudio.startBgm(), false);
+  const audioWithoutBgm = createAudioManager({ ...pack, manifest: { ...manifest, bgm: [] } }, runtime);
+  audioWithoutBgm.unlock(gesture);
+  assert.equal(await audioWithoutBgm.startBgm(), false);
   assert.equal(media.length, 1);
   assert.equal(requests.length, 1);
 });
@@ -375,7 +375,7 @@ test('媒体设备限制音量时检测回退能力，0% 和全局静音仍生�
   assert.deepEqual([bgm.muted, sfx.muted, bgm.plays], [false, true, 1]);
 });
 
-test('两种构建均打包 16 个单发音效并清除八个归档文件，BGM 仅用于本地构建', t => {
+test('两种构建均打包 16 个单发音效和 1 个 BGM，并排除归档音效和私有测试输出', t => {
   const repo = join(__dirname, '..');
   const workspace = mkdtempSync(join(tmpdir(), 'elemental-audio-build-'));
   t.after(() => rmSync(workspace, { recursive: true, force: true }));
@@ -399,15 +399,18 @@ test('两种构建均打包 16 个单发音效并清除八个归档文件，BGM 
     ['SFX_01', 'SFX_02', 'SFX_04', 'SFX_10', 'SFX_11', 'SFX_12', 'SFX_13', 'SFX_14',
       'SFX_17', 'SFX_18', 'SFX_19', 'SFX_20', 'SFX_21', 'SFX_22', 'SFX_23', 'SFX_24']);
   assert.ok(sfx.every(sound => sound.integrationStatus === 'integrated' && sound.playback === 'one-shot'));
-  assert.deepEqual(manifest.bgm.map(sound => [sound.id, sound.playback]), [['BGM_01', 'loop']]);
-  function checkBuild(directory, includeTheme) {
+  assert.deepEqual(manifest.bgm.map(sound => [sound.id, sound.playback, sound.integrationStatus]),
+    [['BGM_01', 'loop', 'integrated']]);
+  const [theme] = manifest.bgm;
+  assert.deepEqual(theme.publicRelease, { status: 'approved', confirmedBy: 'project-owner' });
+  const entries = [...sfx, theme];
+  function checkBuild(directory) {
     const output = join(workspace, directory);
     const html = readFileSync(join(output, 'index.html'), 'utf8');
     const data = JSON.parse(html.match(/<script id="game-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
-    assert.deepEqual(data.audio, { ...pack, manifest: { ...manifest, sfx, bgm: includeTheme ? manifest.bgm : [] } });
+    assert.deepEqual(data.audio, { ...pack, manifest: { ...manifest, sfx } });
     assert(html.indexOf('src="audio.js"') < html.indexOf('src="game.js"'));
     const audioDirectory = join(output, data.audio.base);
-    const entries = [...sfx, ...(includeTheme ? manifest.bgm : [])];
     const files = readdirSync(audioDirectory, { recursive: true, withFileTypes: true })
       .filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name)).sort();
     assert.deepEqual(files, entries.map(entry => join(audioDirectory, entry.file)).sort());
@@ -417,19 +420,25 @@ test('两种构建均打包 16 个单发音效并清除八个归档文件，BGM 
       assert.equal(sourceHash, entry.technical.sha256, entry.id);
     }
   }
-  const retiredFiles = archived.map(sound => sound.file);
-  for (const [directory, files] of [
-    ['_site-audio', retiredFiles],
-    ['_site', [...retiredFiles, manifest.bgm[0].file]],
-  ]) {
-    for (const file of files) {
-      const staleFile = join(workspace, directory, pack.base, file);
+  for (const directory of ['_site-audio', '_site']) {
+    for (const sound of archived) {
+      const staleFile = join(workspace, directory, pack.base, sound.file);
       mkdirSync(dirname(staleFile), { recursive: true });
-      copyFileSync(join(repo, pack.base, file), staleFile);
+      copyFileSync(join(repo, pack.base, sound.file), staleFile);
     }
+    const staleTrack = join(workspace, directory, pack.base, theme.file);
+    mkdirSync(dirname(staleTrack), { recursive: true });
+    writeFileSync(staleTrack, 'stale audio');
+  }
+  for (const file of ['_site-audio/review/private.png', 'testfolder/test-results/audio-debug.txt']) {
+    const privateFile = join(workspace, file);
+    mkdirSync(dirname(privateFile), { recursive: true });
+    writeFileSync(privateFile, 'private test fixture');
   }
   build('--local-audio');
   build();
-  checkBuild('_site', false);
-  checkBuild('_site-audio', true);
+  checkBuild('_site');
+  checkBuild('_site-audio');
+  const publicFiles = readdirSync(join(workspace, '_site'), { recursive: true });
+  assert.ok(publicFiles.every(file => !/(^|[\\/])(?:review|testfolder|test-results|_site-audio)([\\/]|$)/.test(file)));
 });

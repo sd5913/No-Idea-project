@@ -1,6 +1,6 @@
 # Elemental Journey 音频开发与最终验收
 
-2026 年 12 月 1 日在本机对 `feature/audio-integration` 的 `7f9a7a8` 完成 C3.2 验收。用户已人工批准音频设置、最终声音反馈和优化后的 BGM 循环。下列测试和性能数据来自本轮开发侧自动化验收。
+2026 年 12 月 1 日在本机对 `feature/audio-integration` 的 `7f9a7a8` 完成 C3.2 验收。用户已人工批准音频设置、最终声音反馈和优化后的 BGM 循环。本文保留 C3.2 的测试及性能记录，并记录 C3.3 的公开发布决定。
 
 ## 最终音频设计
 
@@ -31,7 +31,7 @@ C3.1 解码确认原曲长 222.120 秒，以 5 ms 双声道峰值窗和 −60 dB
 
 固定步长测试断言事件 ID、次数及状态。无效施法、无状态变化的续时、自然到期和自动重生保持静默。Chromium 实际播放了全部 16 个活动 WAV，并通过具体游戏操作验证了换元素、起跳、融雪、新汽柱和胜利等反馈。补测在丛林 `j03` 捕捉到 `SFX_18` 后接 `SFX_11`，在冰洞 `i07` 捕捉到火把点亮时的一次 `SFX_18`，并确认声部实际播完。 [事件与碰撞测试](../../testfolder/game.test.cjs) · [真实浏览器音频测试](../../testfolder/audio.browser.spec.cjs)
 
-## 验证结果
+## C3.2 验证结果
 
 | 检查 | 实际结果 |
 | --- | --- |
@@ -46,7 +46,7 @@ C3.1 解码确认原曲长 222.120 秒，以 5 ms 双声道峰值窗和 −60 dB
 
 浏览器回归实测在接近循环终点时回绕到首段，验证 `file://` 和解码异常时的原生整曲播放。拒播、文件缺失和存储受限通过故障注入覆盖。键盘和触控覆盖两处设置入口、共享状态、两路 0% 和 100%、即时调节、静音与恢复、Reset、偏好刷新、暂停及焦点恢复。
 
-## 性能与兼容性
+## C3.2 性能与兼容性
 
 Node.js 22.23.3、macOS arm64、无头 Chromium 159.0.8154.6。每种配置取 3 个新浏览器上下文，HTTP 使用本机回环和 `no-store`，设备配置使用同一台 Mac 的 CPU。下表为中位数及范围，单位为毫秒。BGM HTTP 首信号从可信 Start 到 BGM 增益输出首次达到检测阈值 `|sample| > 0.002`。SFX 记录声音节点启动或收到媒体 `playing` 事件。文件模式 BGM 记录 `playing` 事件，原曲到首音还有约 1.58 秒。
 
@@ -59,23 +59,31 @@ Node.js 22.23.3、macOS arm64、无头 Chromium 159.0.8154.6。每种配置取 3
 
 真实 AudioBuffer 返回 48 kHz、双声道、10,661,760 帧，按 32 位浮点采样计算为 85,294,080 字节（81.34 MiB）。该数值只计 PCM 采样。桌面 HTTP 连续 12 次选关和重试、24 次开关设置后，仍只有 1 次 MP3 下载、1 次解码、1 个音乐声源和 1 个 AudioContext。UI 点击音只解码一次。`file://` 跨 3 次选关和重试、6 次设置往返保留一个原生音乐实例。两条路径各发出 12 个并发单发请求，均接受 8 个，全部回收且随后可再次播放。触控模拟通过面板尺寸、滑杆与恢复操作。计时为本机测量，低内存设备的启动时延、内存峰值及实际听感留待真机验证。
 
-## 集成与对外发布
+## C3.2 集成与当时的分发决定
 
 本地和 GitHub 的 `main` 都指向 `1e1f915`，它也是当前分支基点。音频分支领先 8 个提交，基点之后的 40 个已提交路径集中于音频资源、构建、设置与事件接入、测试和文档。分支审阅及碰撞回归覆盖了触发和暂停接入。地图几何、美术、动画、统计和部署工作流在该差异中无变更。C3.2 的工作区交付为本记录和过程索引。 [分支基点](https://github.com/sd5913/No-Idea-project/commit/1e1f915a10f1f8ebc26e2487f854bb80b339316b)
 
-**技术 QA 已通过，可以进入评审。** Android 与 iOS 真机、部署后的 GitHub Pages 仍待验证。**完整对外音频发布待定。** 公开构建现行策略为仅包含 SFX。原 MP3 已存在于源仓库和 Git 历史，排除 Pages 包只限制该分发途径。原曲改编、录音使用和源仓库分发授权仍待用户或团队确认。
+C3.2 技术 QA 已通过。该阶段在等待授权确认期间，公开构建只包含 SFX，显式本地音频构建才打包 BGM。原 MP3 当时已存在于源仓库和 Git 历史。
+
+## C3.3 正式公开构建
+
+项目所有者确认现有 `BGM_01` 已获版权批准，并授权随《元素旅途》正式版公开发布。清单以 `publicRelease.status = approved` 和 `confirmedBy = project-owner` 记录这项确认。默认命令生成带 BGM 的 `_site/`，`--local-audio` 保留独立的 `_site-audio/`。现有 Pages 工作流执行默认命令并上传 `_site/`。 [音频来源及构建说明](../../assets/audio/README.md) · [Pages 工作流](../../.github/workflows/game.yml)
+
+- 两种输出各含 16 个单发 SFX 和 1 个原始 MP3。磁盘文件名、嵌入清单以及 17 项 SHA-256 均与源资产一致，8 个退役音效继续排除。25 个源音频均与 `6258193` 字节一致。公开输出的 160 个文件与隔离目录中的干净构建逐字节一致，排除了私有截图、测试产物和调试探针。
+- Chromium 在模拟 Pages 的 `/No-Idea-project/` 路径实测标准构建。首次有效交互才请求 `/No-Idea-project/assets/audio/bgm/bgm_shared_theme.mp3`，切换世界、重试和开关设置期间沿用同一个声源，实测跨过 218.360 秒边界回到 1.540 秒后的首段。背景音乐和音效各自可调，静音保留进度，Reset 恢复 60%／65% 与关闭静音。BGM 正常可用时，设置面板隐藏不可用提示。清单缺失、文件 404、拒播和解码失败的回归均通过。
+- `node assets/tools/validate.mjs` 验证 8 个资源包、320 张 PNG、30 个房间及 25 个源音频。逻辑测试 65 项、Chromium 测试 35 项通过，0 失败、0 跳过。两种构建和 `git diff --check HEAD` 均通过。部署后的 GitHub Pages 和 Android、iOS 真机仍待验证。
 
 ## 建议的英文 PR 文案
 
 **Title**
 
-Finalize Elemental Journey audio integration and QA
+Ship the complete Elemental Journey audio experience in the public build
 
 **Description**
 
 ### Summary
 
-Integrate 16 one-shot sound effects for player actions, progression, and elemental reactions across Jungle, Ice, and Volcano. Add shared Audio Settings for music and effects, with live volume, persisted preferences, mute, and a reset to 60% music and 65% effects. The local-only music uses a 1.540–218.360 s Web Audio loop and a native full-track fallback.
+Integrate 16 one-shot sound effects for player actions, progression, and elemental reactions across Jungle, Ice, and Volcano. Include the original `BGM_01` in the standard public build following the project owner's confirmation of copyright approval for the game release. Shared Audio Settings provide live independent volume, persisted preferences, mute, and a reset to 60% music and 65% effects. Music uses a 1.540–218.360 s Web Audio loop and a native full-track fallback.
 
 ### Playtest decisions
 
@@ -83,12 +91,12 @@ Player feedback led to the permanent retirement of footsteps, landing, the four 
 
 ### Verification
 
-- Passed 65 logic and 34 Chromium tests, with zero failures or skips. Coverage includes actual playback of all 16 approved effects, music loop and fallback, settings, input, and gameplay regressions.
-- Validated 25 source audio files and verified the original bytes. Checked the public manifest and package after rebuilding local audio followed by public output. Desktop and two mobile emulation profiles passed local playback checks.
+- Passed 65 logic and 35 Chromium tests, with zero failures or skips. Verified actual BGM playback and looping from the Pages-style project path, independent volume controls, uninterrupted room transitions, all 16 active effects, and graceful failure handling.
+- Validated 25 source audio files and checked both packaged inventories against their source SHA-256 hashes. Confirmed the public build matches a clean build and excludes private review and test artifacts.
 
 ### Build and review
 
-- `node scripts/build-pages.mjs` generates `_site/` with 16 SFX and no BGM.
-- `node scripts/build-pages.mjs --local-audio` generates `_site-audio/` with 16 SFX and the original local-only BGM. Serve the output on localhost to review the optimised loop. Opening the file directly uses the native full-track loop.
+- `node scripts/build-pages.mjs` generates `_site/` with 16 SFX and the original BGM. The existing Pages workflow publishes this output.
+- `node scripts/build-pages.mjs --local-audio` generates the same audio inventory in `_site-audio/`. Serve either build on localhost to review the optimised loop. Opening the file directly uses the native full-track loop.
 
-Physical Android and iOS testing and verification of the deployed GitHub Pages build are pending. The original MP3 remains in Git history. Exclusion from the public package limits Pages distribution, and authorisation for the music and its presence in the repository remains unresolved.
+Physical Android and iOS testing and verification after GitHub Pages deployment remain pending.

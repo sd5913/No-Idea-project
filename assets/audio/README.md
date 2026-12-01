@@ -15,7 +15,7 @@
 | --- | --- | --- | --- |
 | `BGM_01` | Shared Theme | [bgm/bgm_shared_theme.mp3](bgm/bgm_shared_theme.mp3) | Modern Chiptune / Pixel Game |
 
-本地音频测试构建可在主菜单、丛林、冰雪、火山和转场之间共用一个循环声源。打开暂停弹窗、重试或切换静音时保留播放位置。
+标准构建和本地音频构建在主菜单、丛林、冰雪、火山和转场之间共用一个循环声源。打开暂停弹窗、重试或切换静音时保留播放位置。
 
 ### 循环边界
 
@@ -33,7 +33,7 @@ HTTP 和 HTTPS 通过现有 AudioContext 解码原曲，由一个循环声源执
 
 ## 制作与来源
 
-原曲为阿桑（A-Sun）演唱的《一直很安静》。以 E8r 钢琴版为素材，通过 AudioWrench 转换为 Chiptune 风格。当前文件用于本地资产准备，原曲改编、钢琴版录音使用及公开分发的授权仍待核实。 [E8r 钢琴版（网易云音乐）](https://music.163.com/song?id=512983678)
+原曲为阿桑（A-Sun）演唱的《一直很安静》。以 E8r 钢琴版为素材，通过 AudioWrench 转换为 Chiptune 风格。项目所有者在 C3.3 确认现有 `BGM_01` 已获版权批准，并授权随《元素旅途》正式版公开发布。清单的 `publicRelease` 字段记录这项确认。 [E8r 钢琴版（网易云音乐）](https://music.163.com/song?id=512983678)
 
 ## 音效
 
@@ -69,18 +69,18 @@ SFX 的 `integrationStatus` 值为 `integrated`（已接入）、`not-integrated
 
 | 命令（仓库根目录） | 生成目录 | 音频 |
 | --- | --- | --- |
-| `node scripts/build-pages.mjs` | `_site/` | 16 个单发 SFX，生成清单中的 `bgm` 为空 |
-| `node scripts/build-pages.mjs --local-audio` | `_site-audio/` | 16 个单发 SFX 和原循环 `BGM_01`，仅供本地试听 |
+| `node scripts/build-pages.mjs` | `_site/` | 16 个单发 SFX 和原循环 `BGM_01`，用于 Pages 发布 |
+| `node scripts/build-pages.mjs --local-audio` | `_site-audio/` | 相同的 16 个单发 SFX 和原循环 `BGM_01` |
 
-构建器按清单复制音频到对应输出的 `assets/audio/`。`_site-audio/` 由 Git 忽略，Pages 发布使用 `_site/`。分开生成输出目录也保留了此前的本地试听版本。Pages 的打包规则仅适用于发布产物，GitHub 仓库历史中的 MP3 访问仍需单独核查授权。
+构建器按清单复制原始音频到各自输出的 `assets/audio/`，两种构建均排除 8 个退役音效。`--local-audio` 保留独立的本地输出目录。Pages 工作流执行标准构建并上传 `_site/`。
 
 ## 本地试听
 
-运行本地音频构建命令后，打开 `_site-audio/index.html`。也可在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory _site-audio`，在浏览器访问 `http://127.0.0.1:8000/`。点击 **Start**、**Game Guide** 或 **Audio Settings** 解锁播放。浏览器拒播或素材加载失败时，游戏照常运行。
+运行 `node scripts/build-pages.mjs` 后，打开 `_site/index.html`。也可在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory _site`，在浏览器访问 `http://127.0.0.1:8000/`。点击 **Start**、**Game Guide** 或 **Audio Settings** 解锁播放。浏览器拒播或素材加载失败时，游戏照常运行。
 
-主菜单的 **Audio Settings** 和游戏内的扬声器按钮打开同一个面板。背景音乐和音效各有一个即时生效的 0–100% 滑杆。**Mute All** 静音两路并记住所选音量，音乐继续计时。**Reset** 恢复默认值 BGM 60%、SFX 65% 和关闭静音。已有的有效偏好继续生效，包括原先保存的 35% 音乐音量。偏好沿用 `elemental-journey.audio.v1` 保存。公开构建会提示音乐不可用，玩家仍可设置音乐偏好并调节音效。在游戏内打开面板会暂停玩法，用 **Done** 或 Escape 关闭后继续。
+主菜单的 **Audio Settings** 和游戏内的扬声器按钮打开同一个面板。背景音乐和音效各有一个即时生效的 0–100% 滑杆。**Mute All** 静音两路并记住所选音量，音乐继续计时。**Reset** 恢复默认值 BGM 60%、SFX 65% 和关闭静音。已有的有效偏好继续生效，包括原先保存的 35% 音乐音量。偏好沿用 `elemental-journey.audio.v1` 保存。清单缺少 BGM 时，面板会提示音乐不可用，玩家仍可保存音乐偏好并调节音效。在游戏内打开面板会暂停玩法，用 **Done** 或 Escape 关闭后继续。
 
-试听循环接缝时，使用 localhost 访问本地音频构建，点击 **Start** 解锁，确认 **Mute All** 已关闭，然后在开发者工具的控制台执行以下三行。从第 218.06 秒开始，可很快听到曲尾和首音。
+试听循环接缝时，使用 localhost 访问任一构建，点击 **Start** 解锁，确认 **Mute All** 已关闭，然后在开发者工具的控制台执行以下三行。从第 218.06 秒开始，可很快听到曲尾和首音。
 
 ```js
 const audio = ElementalJourneyWeb.audio;

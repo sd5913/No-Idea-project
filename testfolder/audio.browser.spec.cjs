@@ -9,9 +9,27 @@ const manifest = require('../assets/audio/audio-manifest.json');
 
 const site = resolve(__dirname, '../_site-audio');
 const offlinePage = pathToFileURL(join(site, 'index.html')).href;
+let publicWorkspace;
+let publicSite;
 
-test.beforeAll(() => {
-  execFileSync(process.execPath, [join(__dirname, '../scripts/build-pages.mjs'), '--local-audio']);
+test.beforeAll(async () => {
+  const repo = resolve(__dirname, '..');
+  const builder = join(repo, 'scripts/build-pages.mjs');
+  execFileSync(process.execPath, [builder, '--local-audio']);
+
+  // Isolate the standard build from other specs that rebuild the root _site directory.
+  publicWorkspace = await mkdtemp(join(tmpdir(), 'elemental-public-audio-'));
+  await Promise.all(['assets', 'web-game', 'analytics']
+    .map(directory => symlink(join(repo, directory), join(publicWorkspace, directory), 'dir')));
+  await mkdir(join(publicWorkspace, 'scripts'));
+  const script = join(publicWorkspace, 'scripts', 'build-pages.mjs');
+  await copyFile(builder, script);
+  execFileSync(process.execPath, [script], { env: { ...process.env, PLAYTEST_API_URL: '' } });
+  publicSite = join(publicWorkspace, '_site');
+});
+
+test.afterAll(async () => {
+  if (publicWorkspace) await rm(publicWorkspace, { recursive: true, force: true });
 });
 
 async function serveBuild(directory) {
@@ -22,7 +40,7 @@ async function serveBuild(directory) {
   };
   const server = createServer(async (request, response) => {
     const pathname = new URL(request.url, 'http://localhost').pathname;
-    const file = resolve(directory, pathname.slice(project.length));
+    const file = resolve(directory, pathname.slice(project.length) || 'index.html');
     try {
       if (!pathname.startsWith(project) || !file.startsWith(directory + sep)) throw new Error('Outside the test site');
       const body = await readFile(file);
@@ -34,7 +52,7 @@ async function serveBuild(directory) {
   });
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
   return {
-    url: `http://127.0.0.1:${server.address().port}${project}index.html`,
+    url: `http://127.0.0.1:${server.address().port}${project}`,
     close: () => new Promise(resolve => server.close(resolve)),
   };
 }
@@ -182,20 +200,26 @@ test('file:// 的真实 BGM 在可信交互后播放，跨菜单、世界和重�
   expect(errors).toEqual([]);
 });
 
-test('localhost BGM 在世界切换后沿用同一声源，临近循环终点时实际回到首段', async ({ page }) => {
-  const server = await serveBuild(site);
+test('标准构建在项目子路径解锁 BGM，切换世界后沿用同一声源并实际回绕', async ({ page }) => {
+  const server = await serveBuild(publicSite);
   const errors = await traceAudio(page);
-  const { startSeconds, endSeconds } = manifest.bgm[0].loopRegion;
+  const { file, loopRegion: { startSeconds, endSeconds } } = manifest.bgm[0];
   const downloads = [];
   page.on('request', request => {
-    if (new URL(request.url()).pathname.endsWith('/bgm_shared_theme.mp3')) downloads.push(request.url());
+    if (new URL(request.url()).pathname.endsWith('.mp3')) downloads.push(request.url());
   });
   try {
     await page.goto(server.url);
     expect(await page.evaluate(() => ElementalJourneyWeb.audio.startBgm())).toBe(false);
     expect(downloads).toHaveLength(0);
     await page.locator('#home-guide').click();
-    await page.waitForFunction(() => audioTrace.musicSources.length === 1);
+    await page.waitForFunction(() => {
+      const analyser = audioTrace.musicSources[0]?.analyser;
+      if (!analyser) return false;
+      const samples = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(samples);
+      return samples.some(sample => Math.abs(sample) > .01);
+    });
     expect(await page.evaluate(() => {
       const { node, offset } = audioTrace.musicSources[0];
       return [node.loopStart, node.loopEnd, node.loop, offset];
@@ -234,7 +258,7 @@ test('localhost BGM 在世界切换后沿用同一声源，临近循环终点时
       return [audioTrace.musicSources.length, original.ended, preview.ended, preview.offset,
         original.node.buffer === preview.node.buffer, audioTrace.bgm.length];
     })).toEqual([2, true, false, offset, true, 0]);
-    expect(downloads).toHaveLength(1);
+    expect(downloads).toEqual([new URL(`assets/audio/${file}`, server.url).href]);
     expect(errors).toEqual([]);
   } finally {
     await page.close();
@@ -242,8 +266,8 @@ test('localhost BGM 在世界切换后沿用同一声源，临近循环终点时
   }
 });
 
-test('localhost 解码失败时原 MP3 仍可通过单个媒体实例播放', async ({ page }) => {
-  const server = await serveBuild(site);
+test('标准构建解码失败时原 MP3 仍可通过单个媒体实例播放', async ({ page }) => {
+  const server = await serveBuild(publicSite);
   const errors = await traceAudio(page);
   let decodeRequests = 0;
   try {
@@ -421,9 +445,9 @@ test('窄屏可触控设置，媒体与存储受限时仍可修改当前偏好�
   }
 });
 
-test('HTTP 设置驱动两路 Web Audio 增益，BGM 保持连续，16 个单发音效可播放', async ({ page }) => {
+test('标准构建设置驱动两路增益，BGM 保持连续，16 个单发音效可播放', async ({ page }) => {
   const errors = await traceAudio(page);
-  const server = await serveBuild(site);
+  const server = await serveBuild(publicSite);
   try {
     await page.goto(server.url);
     await page.locator('#home-audio').click();
@@ -432,6 +456,7 @@ test('HTTP 设置驱动两路 Web Audio 增益，BGM 保持连续，16 个单发
       const source = audioTrace.musicSources[0];
       return source && source.node.context.currentTime > source.when + .05;
     });
+    await expect(page.locator('#audio-music-note')).toBeHidden();
     const gains = () => page.evaluate(() => audioTrace.gains.map(node => Math.round(node.gain.value * 100)));
     expect(await gains()).toEqual([60, 65]);
     await music.press('Home');
@@ -439,6 +464,9 @@ test('HTTP 设置驱动两路 Web Audio 增益，BGM 保持连续，16 个单发
     await music.press('End');
     await effects.press('Home');
     expect(await gains()).toEqual([100, 0]);
+    await effects.press('End');
+    expect(await gains()).toEqual([100, 100]);
+    await effects.press('Home');
     await effects.press('ArrowRight');
     await mute.check();
     expect(await gains()).toEqual([0, 0]);
@@ -470,19 +498,17 @@ test('HTTP 设置驱动两路 Web Audio 增益，BGM 保持连续，16 个单发
   }
 });
 
-test('真实公开构建显示无 BGM，保留历史音乐偏好并可独立调节及播放 SFX', async ({ page }) => {
-  // Build in isolation so the other browser spec can generate its own _site concurrently.
-  const workspace = await mkdtemp(join(tmpdir(), 'elemental-public-audio-'));
-  let server;
+test('清单缺少 BGM 时保留历史音乐偏好并可独立调节及播放 SFX', async ({ page }) => {
+  const server = await serveBuild(publicSite);
   try {
-    const repo = resolve(__dirname, '..');
-    await Promise.all(['assets', 'web-game', 'analytics']
-      .map(directory => symlink(join(repo, directory), join(workspace, directory), 'dir')));
-    await mkdir(join(workspace, 'scripts'));
-    const script = join(workspace, 'scripts', 'build-pages.mjs');
-    await copyFile(join(repo, 'scripts', 'build-pages.mjs'), script);
-    execFileSync(process.execPath, [script], { env: { ...process.env, PLAYTEST_API_URL: '' } });
-    server = await serveBuild(join(workspace, '_site'));
+    const html = await readFile(join(publicSite, 'index.html'), 'utf8');
+    const withoutBgm = html.replace(/(<script id="game-data" type="application\/json">)([\s\S]*?)(<\/script>)/,
+      (_, open, json, close) => {
+        const data = JSON.parse(json);
+        data.audio.manifest.bgm = [];
+        return open + JSON.stringify(data).replaceAll('<', '\\u003c') + close;
+      });
+    await page.route(server.url, route => route.fulfill({ contentType: 'text/html', body: withoutBgm }));
     const errors = await traceAudio(page);
     const mp3Requests = [];
     page.on('request', request => { if (new URL(request.url()).pathname.endsWith('.mp3')) mp3Requests.push(request.url()); });
@@ -504,13 +530,40 @@ test('真实公开构建显示无 BGM，保留历史音乐偏好并可独立调�
     await page.locator('#home-audio').click();
     await expect(music).toHaveValue('36');
     await expect(effects).toHaveValue('100');
-    expect(await page.evaluate(() => audioTrace.bgm.length)).toBe(0);
+    expect(await page.evaluate(() => audioTrace.bgm.length + audioTrace.musicSources.length)).toBe(0);
     expect(mp3Requests).toEqual([]);
     expect(errors).toEqual([]);
   } finally {
     await page.close();
-    await server?.close();
-    await rm(workspace, { recursive: true, force: true });
+    await server.close();
+  }
+});
+
+test('标准构建的 MP3 缺失时仍能操作游戏和调节音效', async ({ page }) => {
+  const server = await serveBuild(publicSite);
+  const errors = await traceAudio(page);
+  try {
+    await page.route('**/bgm_shared_theme.mp3', route => route.fulfill({ status: 404 }));
+    await page.goto(server.url);
+    await page.locator('#start').click();
+    await page.waitForFunction(() => Boolean(audioTrace.bgm[0]?.error));
+    const start = await page.evaluate(() => player.x);
+    await page.keyboard.down('d');
+    await page.waitForFunction(x => player.x > x + 12, start);
+    await page.keyboard.up('d');
+    expect(await page.evaluate(() => [audioTrace.bgm.length, audioTrace.musicSources.length])).toEqual([1, 0]);
+
+    await page.locator('#audio-open').click();
+    const { effects, done } = audioSettings(page);
+    await effects.press('End');
+    await expect(effects).toHaveValue('100');
+    await done.click();
+    await page.waitForFunction(() => audioTrace.bufferSources.some(source => Math.abs(source.duration - .09) < .001) ||
+      audioTrace.playedFiles.includes('sfx_ui_click.wav'));
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+    await server.close();
   }
 });
 
