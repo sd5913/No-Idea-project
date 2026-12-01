@@ -1,17 +1,20 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const sourceAssets = new URL('assets/', root);
-const output = new URL('_site/', root);
+const localAudio = process.argv.slice(2).includes('--local-audio');
+const outputDir = localAudio ? '_site-audio/' : '_site/';
+const output = new URL(outputDir, root);
 const read = path => readFile(new URL(path, root), 'utf8');
 const readJson = async path => JSON.parse(await readFile(new URL(path, sourceAssets), 'utf8'));
 
-const [engine, markup, catalog, css, frontend] = await Promise.all([
+const [engine, markup, catalog, css, frontend, audio] = await Promise.all([
   read('web-game/engine.js'),
   read('web-game/play.html'),
   readJson('catalog.json'),
   read('web-game/game.css'),
   read('web-game/game.js'),
+  read('web-game/audio.js'),
 ]);
 
 const api = process.env.PLAYTEST_API_URL?.trim() || '';
@@ -28,6 +31,7 @@ if (api) {
 
 const resources = new Set();
 const webTextures = new Set();
+const audioFiles = new Set();
 const data = Object.fromEntries(await Promise.all(catalog.packages.map(async pkg => {
   const dir = pkg.directory + '/';
   const manifest = await readJson(dir + pkg.manifest);
@@ -36,7 +40,10 @@ const data = Object.fromEntries(await Promise.all(catalog.packages.map(async pkg
     if (typeof value === 'string' && value.endsWith('.png')) resources.add(dir + value);
     else if (value && typeof value === 'object') Object.values(value).forEach(findPngs);
   }
-  if (pkg.world) {
+  if (pkg.group === 'audio') {
+    manifest.sfx = manifest.sfx.filter(sound => sound.integrationStatus !== 'retired');
+    for (const sound of [...manifest.sfx, ...manifest.bgm]) audioFiles.add(dir + sound.file);
+  } else if (pkg.world) {
     asset.world = await readJson(dir + pkg.world);
     findPngs(manifest.sprites);
     for (const room of asset.world.levels) {
@@ -81,19 +88,22 @@ const shell = '<!doctype html>\n<html lang="en">\n<head>\n' +
   '<title>Elemental Journey</title>\n<link rel="stylesheet" href="game.css">\n</head>\n<body>\n' +
   markup + '\n<script id="game-data" type="application/json">' +
   JSON.stringify(data).replaceAll('<', '\\u003c') +
-  '</script>\n<script src="game.js"></script>\n<script src="engine.js"></script>\n</body>\n</html>\n';
+  '</script>\n<script src="audio.js"></script>\n<script src="game.js"></script>\n<script src="engine.js"></script>\n</body>\n</html>\n';
 
 const marker = '<meta name="playtest-api" content="">';
 const stats = await read('analytics/stats.html');
 if (!stats.includes(marker)) throw new Error('Missing playtest configuration in analytics/stats.html');
 await mkdir(output, { recursive: true });
+// Start with the current audio inventory on every build.
+await rm(new URL(data.audio.base, output), { recursive: true, force: true });
 await Promise.all([
   writeFile(new URL('index.html', output), shell),
   writeFile(new URL('game.css', output), css),
   writeFile(new URL('game.js', output), frontend),
+  writeFile(new URL('audio.js', output), audio),
   writeFile(new URL('engine.js', output), engine),
   writeFile(new URL('stats.html', output), stats.replace(marker, '<meta name="playtest-api" content="' + origin + '">')),
-  ...Array.from(resources, async file => {
+  ...Array.from([...resources, ...audioFiles], async file => {
     const dest = new URL('assets/' + file, output);
     await mkdir(new URL('.', dest), { recursive: true });
     await copyFile(new URL(file, sourceAssets), dest);
@@ -104,4 +114,5 @@ await Promise.all([
     await copyFile(new URL('web-game/textures/' + file, root), dest);
   }),
 ]);
-console.log('Built Elemental Journey in _site/ with ' + (resources.size + webTextures.size) + ' runtime textures.');
+console.log('Built Elemental Journey in ' + outputDir + ' with ' + (resources.size + webTextures.size) +
+  ' runtime textures and ' + audioFiles.size + ' audio files.');

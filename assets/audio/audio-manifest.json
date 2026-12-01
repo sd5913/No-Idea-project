@@ -9,6 +9,7 @@
       "format": "mp3",
       "scenes": ["main-menu", "jungle", "ice", "volcano", "world-transitions"],
       "playback": "loop",
+      "loopRegion": { "startSeconds": 1.54, "endSeconds": 218.36 },
       "style": "Modern Chiptune / Pixel Game",
       "source": {
         "originalSong": "一直很安静",
@@ -20,15 +21,601 @@
         "method": "Conversion of the piano recording into a chiptune-style track",
         "tool": "AudioWrench"
       },
+      "publicRelease": {
+        "status": "approved",
+        "confirmedBy": "project-owner"
+      },
       "technical": {
         "sizeBytes": 5330880,
         "estimatedDurationSeconds": 222.12,
         "bitrateBps": 192000,
         "sampleRateHz": 48000,
-        "channels": 2
+        "channels": 2,
+        "sha256": "a21b40073bd55625aeb3180675e4ad11d31c7a2e821e85ae87d0790636cdf341"
       },
-      "integrationStatus": "not-integrated"
+      "integrationStatus": "integrated"
     }
   ],
-  "sfx": []
+  "sfx": [
+    {
+      "id": "SFX_01",
+      "name": "界面点击",
+      "category": "sfx",
+      "file": "sfx/sfx_ui_click.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 8684,
+        "durationSeconds": 0.09,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -14.0,
+        "sha256": "8df15f24c63c7935f3a3d5621d49db91000c7de7f78dc0d1fe69c64c58b2b91d"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_02",
+      "name": "元素切换",
+      "category": "sfx",
+      "file": "sfx/sfx_element_select.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 11564,
+        "durationSeconds": 0.12,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -12.0,
+        "sha256": "0c4647d9ff3d11ba33261b5cfe2f2ec321c4c247a80bdbc643992571ecf54b98"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_03",
+      "name": "脚步",
+      "category": "sfx",
+      "file": "sfx/sfx_footstep.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 10604,
+        "durationSeconds": 0.11,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -17.0,
+        "sha256": "31cea6816b454abadc50974c932a29b5f008fe9c28ecf944f1427820d69a1069"
+      },
+      "integrationStatus": "retired"
+    },
+    {
+      "id": "SFX_04",
+      "name": "跳跃",
+      "category": "sfx",
+      "file": "sfx/sfx_jump.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 17324,
+        "durationSeconds": 0.18,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -11.0,
+        "sha256": "4e159c17e535b9cf87bd63f05c9dfb92cc7d2c4b299467a743d9aaba5ba73665"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_05",
+      "name": "落地",
+      "category": "sfx",
+      "file": "sfx/sfx_land.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 15404,
+        "durationSeconds": 0.16,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -13.0,
+        "sha256": "bb537d70eb8ca026d50e515c28ea32743553eda412f12799522234da714046c7"
+      },
+      "integrationStatus": "retired"
+    },
+    {
+      "id": "SFX_06",
+      "name": "火元素施法",
+      "category": "sfx",
+      "file": "sfx/sfx_cast_fire.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 22124,
+        "durationSeconds": 0.23,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -10.0,
+        "sha256": "76adf6bcba1867dac29c376dd3822849ea486b3f112c31876d2d02addf4b3cf9"
+      },
+      "integrationStatus": "retired"
+    },
+    {
+      "id": "SFX_07",
+      "name": "水元素施法",
+      "category": "sfx",
+      "file": "sfx/sfx_cast_water.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 22124,
+        "durationSeconds": 0.23,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -10.0,
+        "sha256": "2908205c7f43caeb3007655c46c8e1921cec495bd712965cfd9d4a8816282d6d"
+      },
+      "integrationStatus": "retired"
+    },
+    {
+      "id": "SFX_08",
+      "name": "土元素施法",
+      "category": "sfx",
+      "file": "sfx/sfx_cast_earth.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 24044,
+        "durationSeconds": 0.25,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -10.0,
+        "sha256": "016a75f208a7902ea25b85a62c100fa6c0fb95b646615227356ed0d175b293d2"
+      },
+      "integrationStatus": "retired"
+    },
+    {
+      "id": "SFX_09",
+      "name": "草元素施法",
+      "category": "sfx",
+      "file": "sfx/sfx_cast_grass.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 23084,
+        "durationSeconds": 0.24,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -10.0,
+        "sha256": "d88bba8b2a36b80ad9cb8873b340a695dce265d7e4a9b60787247b33db8e9eb1"
+      },
+      "integrationStatus": "retired"
+    },
+    {
+      "id": "SFX_10",
+      "name": "机关生效",
+      "category": "sfx",
+      "file": "sfx/sfx_reaction_confirm.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 27884,
+        "durationSeconds": 0.29,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -11.0,
+        "sha256": "7ce5e53ce522671aed0cb2b2a50faa8fca091f6e544a6cff4a036a1914027dc5"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_11",
+      "name": "蒸汽启动",
+      "category": "sfx",
+      "file": "sfx/sfx_steam_start.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 44204,
+        "durationSeconds": 0.46,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -12.0,
+        "sha256": "a40550a4343a71e9445703ef26a50067183ce8d8fbf3613654c2e581a7bb11aa"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_12",
+      "name": "关卡失败",
+      "category": "sfx",
+      "file": "sfx/sfx_fail.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 36524,
+        "durationSeconds": 0.38,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -10.0,
+        "sha256": "67299f781d6703db494e0136c489fd639148e40c744757410db2f33a27a929dc"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_13",
+      "name": "拾取宝物",
+      "category": "sfx",
+      "file": "sfx/sfx_treasure.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 49964,
+        "durationSeconds": 0.52,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -8.0,
+        "sha256": "54f0d6e4e3d0324779363a3880e076b566d06897b0adda79a98d813d9283839b"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_14",
+      "name": "最终胜利",
+      "category": "sfx",
+      "file": "sfx/sfx_victory.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-P0-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 119084,
+        "durationSeconds": 1.24,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -8.0,
+        "sha256": "46708b25ff645e478e068f618e9b227b7496b786f0c756072463210da44cab69"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_16",
+      "name": "持续施法循环",
+      "category": "sfx",
+      "file": "sfx/sfx_cast_sustain.wav",
+      "format": "wav",
+      "playback": "loop",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 57644,
+        "durationSeconds": 0.6,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -17.0,
+        "sha256": "2d2981c34c593d118d6f764e754c7648643ab36bd371ff4951b884869d133c66",
+        "loopStartSample": 0,
+        "loopEndSampleExclusive": 28800
+      },
+      "integrationStatus": "retired"
+    },
+    {
+      "id": "SFX_17",
+      "name": "冰雪融化",
+      "category": "sfx",
+      "file": "sfx/sfx_ice_melt.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 34604,
+        "durationSeconds": 0.36,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -11.0,
+        "sha256": "c12a591413b2b7f981e300cf4387c9cbecaf1d5ee236991e6a5f46335dab29bd"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_18",
+      "name": "火焰点燃",
+      "category": "sfx",
+      "file": "sfx/sfx_ignite.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 26924,
+        "durationSeconds": 0.28,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -11.0,
+        "sha256": "338ad6617c3d222cd6bb669b138f0a99ad74a93af7e5fa750a1b1746f4950b48"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_19",
+      "name": "草木生长",
+      "category": "sfx",
+      "file": "sfx/sfx_growth.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 47084,
+        "durationSeconds": 0.49,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -10.5,
+        "sha256": "32185314ab4d5dd47791a2601bd4eb4232c1240306782aee5346e5c0b0848e15"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_20",
+      "name": "土墙生成",
+      "category": "sfx",
+      "file": "sfx/sfx_earth_wall.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 35564,
+        "durationSeconds": 0.37,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -10.0,
+        "sha256": "4591485d2332f5aaafc0d23111347d2d9b0124c96bccd86151609eeb53f0480e"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_21",
+      "name": "泥土硬化",
+      "category": "sfx",
+      "file": "sfx/sfx_earth_harden.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 31724,
+        "durationSeconds": 0.33,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -11.0,
+        "sha256": "0fe3c09742fcb296cb94ab6eac471726a768aa2958dab3d29cbc95a562667db4"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_22",
+      "name": "松土冲散",
+      "category": "sfx",
+      "file": "sfx/sfx_earth_soften.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 37484,
+        "durationSeconds": 0.39,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -12.0,
+        "sha256": "db0e18573e94593fe182542b70c1f60f546677e1e26014cff0c38ad990ae098c"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_23",
+      "name": "岩浆冷却",
+      "category": "sfx",
+      "file": "sfx/sfx_lava_cool.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 47084,
+        "durationSeconds": 0.49,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -10.5,
+        "sha256": "1f11a1bdb849fff213f2c32d49f59832463bcee3d40cefd415bf915ba53766b2"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_24",
+      "name": "冰锥脱落",
+      "category": "sfx",
+      "file": "sfx/sfx_icicle_drop.wav",
+      "format": "wav",
+      "playback": "one-shot",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 23084,
+        "durationSeconds": 0.24,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -10.0,
+        "sha256": "890e679dc246b2da5ec4c808d27aea3313242ddb335bf5e30755f047a12f35a4"
+      },
+      "integrationStatus": "integrated"
+    },
+    {
+      "id": "SFX_27",
+      "name": "蒸汽持续循环",
+      "category": "sfx",
+      "file": "sfx/sfx_steam_loop.wav",
+      "format": "wav",
+      "playback": "loop",
+      "source": {
+        "batch": "Elemental-Journey-SFX-Batch2-V1"
+      },
+      "production": {
+        "method": "Original procedural synthesis"
+      },
+      "technical": {
+        "sizeBytes": 134444,
+        "durationSeconds": 1.4,
+        "sampleRateHz": 48000,
+        "channels": 1,
+        "bitDepth": 16,
+        "peakDbfs": -16.0,
+        "sha256": "d94ddfb0bcb7356355a6936d48ad7ec137b0af1bd17cb5d033ee563efd39917f",
+        "loopStartSample": 0,
+        "loopEndSampleExclusive": 67200
+      },
+      "integrationStatus": "retired"
+    }
+  ]
 }

@@ -2,6 +2,19 @@
   'use strict';
 
   const data = JSON.parse(document.getElementById('game-data').textContent);
+  const audio = globalThis.createElementalJourneyAudio?.(data.audio);
+
+  function playSfx(id) {
+    try { void Promise.resolve(audio?.playSfx(id)).catch(() => {}); } catch {}
+  }
+
+  function playInputSound(id, event) {
+    if (!event?.isTrusted) return;
+    audio?.unlock(event);
+    playSfx(id);
+  }
+
+  const playUiClick = event => playInputSound('SFX_01', event);
   const get = id => document.getElementById(id);
   const imageUrl = (pack, file) => data[pack].base + file;
   const worldsById = new Map(data.levels.worlds.map(world => [world.id, world]));
@@ -571,7 +584,7 @@
       button.dataset.element = id;
       button.append(node('kbd', '', info.key), node('span', '', info.label));
       attachStates(button, 'game', info.states);
-      button.addEventListener('click', () => { arm(id); focusGame(); });
+      button.addEventListener('click', event => { arm(id, event); focusGame(); });
       get('elements').append(button);
       buttons.set(id, button);
     }
@@ -611,25 +624,28 @@
           check.setAttribute('aria-label', 'Cleared');
           button.append(check);
         }
-        button.addEventListener('click', () => selectLevel(scene.index));
+        button.addEventListener('click', event => selectLevel(scene.index, event));
       } else {
         button.dataset.world = choice.id;
         attachIcon(button, choice.id);
         button.append(node('span', '', choice.name), node('span', 'map-check', choice.levels.length + ' rooms'));
         if (worldId(stage()) === choice.id) button.setAttribute('aria-current', 'true');
-        button.addEventListener('click', () => showMap(choice.id));
+        button.addEventListener('click', event => {
+          showMap(choice.id);
+          playUiClick(event);
+        });
       }
       list.append(button);
     }
     (list.querySelector('[aria-current]') ?? list.firstElementChild)?.focus();
   }
 
-  function openHint(scene) {
+  function openHint(scene, event) {
     const room = roomData.get(scene.id);
     if (!room.designCue) return;
     get('hint-subtitle').textContent = pad(room.number) + ' · ' + room.name;
     get('hint-copy').textContent = room.designCue;
-    openDialog(hintDialog);
+    openDialog(hintDialog, event);
   }
 
   function renderGuide() {
@@ -644,6 +660,77 @@
     panel.append(entries, node('p', '', copy.controls.touch));
   }
 
+  function setupAudioSettings(activateAudio) {
+    const openers = [get('home-audio'), get('audio-open')];
+    if (!audio) {
+      for (const button of openers) button.hidden = true;
+      return;
+    }
+    const music = get('audio-music');
+    const effects = get('audio-effects');
+    const mute = get('audio-mute');
+
+    function showVolume(input, volume) {
+      const percent = Math.round(volume * 100);
+      input.value = percent;
+      input.setAttribute('aria-valuetext', percent + '%');
+      get(input.id + '-value').textContent = percent + '%';
+    }
+
+    function showNote(input, message) {
+      const note = get(input.id + '-note');
+      note.textContent = message;
+      note.hidden = !message;
+    }
+
+    function refresh() {
+      const { bgmVolume, sfxVolume, muted } = audio.getPreferences();
+      showVolume(music, bgmVolume);
+      showVolume(effects, sfxVolume);
+      mute.checked = muted;
+    }
+
+    function refreshNotes() {
+      const support = audio.getVolumeSupport();
+      let musicNote = '';
+      if (!support.hasBgm) musicNote = 'Background music is unavailable in this build. You can still set a music preference.';
+      else if (!support.bgmVolumeAdjustable) musicNote = 'Use your device volume for music. Mute and 0% still work.';
+      showNote(music, musicNote);
+      let effectsNote = '';
+      if (!support.mediaVolumeAdjustable) effectsNote = support.sfxUsesWebAudio
+        ? 'If sound effects use media playback, use your device volume. Mute and 0% still work.'
+        : 'Use your device volume for sound effects. Mute and 0% still work.';
+      showNote(effects, effectsNote);
+    }
+
+    for (const button of openers) button.addEventListener('click', event => {
+      const playback = activateAudio(event);
+      refresh();
+      refreshNotes();
+      openDialog(audioSettingsDialog, event);
+      void playback?.then(() => { if (audioSettingsDialog.open) refreshNotes(); });
+    });
+    music.addEventListener('input', () => {
+      audio.setBgmVolume(Number(music.value) / 100);
+      refresh();
+    });
+    effects.addEventListener('input', () => {
+      audio.setSfxVolume(Number(effects.value) / 100);
+      refresh();
+    });
+    mute.addEventListener('change', () => {
+      audio.setMuted(mute.checked);
+      refresh();
+    });
+    get('audio-reset').addEventListener('click', () => {
+      audio.resetPreferences();
+      refresh();
+    });
+    audioSettingsDialog.addEventListener('close', () => {
+      if (!get('home').hidden && !dialogs.some(dialog => dialog.open)) get('home-audio').focus({ preventScroll: true });
+    });
+  }
+
   function init() {
     const home = data.home.manifest;
     const game = data.game.manifest;
@@ -656,7 +743,10 @@
     pngProperty(get('map'), '--map-row', 'game', game.levelMap.rows.default.file);
     pngProperty(get('map'), '--map-selected', 'game', game.levelMap.rows.selected.file);
     get('map-back').textContent = game.levelMap.backLabel;
-    get('map-back').addEventListener('click', () => showMap());
+    get('map-back').addEventListener('click', event => {
+      showMap();
+      playUiClick(event);
+    });
     attachIcon(get('map-open'), 'map');
     attachIcon(get('retry'), 'retry');
     get('win').addEventListener('toggle', event => {
@@ -686,20 +776,26 @@
     }
     paused = true;
     arm(game.elements.initialSelection);
-    get('start').addEventListener('click', () => {
+    function activateAudio(event) {
+      if (audio?.unlock(event)) return audio.startBgm();
+    }
+    setupAudioSettings(activateAudio);
+    get('start').addEventListener('click', event => {
+      void activateAudio(event);
       homeView.hidden = true;
       get('play').hidden = false;
       loadScene(stage());
       paused = false;
       resizeCanvas();
       focusGame();
+      playUiClick(event);
     });
-    get('home-guide').addEventListener('click', () => openDialog(guideDialog));
+    get('home-guide').addEventListener('click', event => {
+      void activateAudio(event);
+      openDialog(guideDialog, event);
+    });
     guideDialog.addEventListener('close', () => {
-      if (!homeView.hidden) {
-        paused = true;
-        get('home-guide').focus();
-      }
+      if (!homeView.hidden) get('home-guide').focus();
     });
   }
 
@@ -752,6 +848,7 @@
   }));
 
   window.ElementalJourneyWeb = {
+    audio, playSfx, playInputSound, playUiClick,
     atHome: () => !get('home').hidden,
     worldStart: scene => worldStarts.get(worldId(scene)),
     worldEnd: scene => worldStarts.get(worldId(scene)) + data[worldId(scene)].world.width,
@@ -777,7 +874,7 @@
     drawDarkGate,
     spellFlash: drawSpellFlash,
     drawRoom, drawMage, buildControls, updateRoom, openHint, init,
-    openMap: () => { openDialog(mapDialog); showMap(); },
+    openMap: event => { openDialog(mapDialog, event); showMap(); },
     elementLabel: id => data.game.manifest.elements.slots[id].label,
     message: text => notices.get(text) ?? text
   };

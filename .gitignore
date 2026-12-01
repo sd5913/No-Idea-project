@@ -1,4 +1,5 @@
 /_site/
+/_site-audio/
 /release-api.json
 /.wrangler/
 /analytics/.wrangler/
