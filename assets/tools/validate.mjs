@@ -72,6 +72,12 @@ function validateAudio(base, manifest) {
         assert(['integrated', 'not-integrated', 'retired'].includes(asset.integrationStatus),
           'Audio integration status: ' + id);
       }
+      if (asset.loopRegion !== undefined) {
+        const { startSeconds, endSeconds } = asset.loopRegion ?? {};
+        assert(category === 'bgm' && asset.playback === 'loop' &&
+          Number.isFinite(startSeconds) && startSeconds >= 0 &&
+          Number.isFinite(endSeconds) && endSeconds > startSeconds, 'Invalid BGM loop region: ' + id);
+      }
       assert(typeof file === 'string' && !/[:\\?#\0]/.test(file) &&
         file.split('/').every(part => part && part !== '.' && part !== '..'),
         'Expected a package-relative audio file: ' + id);

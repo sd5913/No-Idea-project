@@ -19,7 +19,7 @@ const loopPack = {
 
 function fakeBrowser({ baseURI = 'http://localhost/No-Idea-project/index.html', stored = null } = {}) {
   const media = [], contexts = [], sources = [], buses = [], requests = [];
-  const state = { stored, rejectPlay: false, rejectDecode: false };
+  const state = { stored, rejectPlay: false, rejectDecode: false, decoded: {} };
   function node() {
     return {
       connect(destination) { this.destination = destination; },
@@ -65,11 +65,13 @@ function fakeBrowser({ baseURI = 'http://localhost/No-Idea-project/index.html', 
       createMediaElementSource() { return node(); }
       async decodeAudioData() {
         if (state.rejectDecode) throw new Error('Decode failed');
-        return {};
+        return state.decoded;
       }
       createBufferSource() {
         const source = {
-          ...node(), start() { this.started = true; }, stop(time) { this.stopAt = time; },
+          ...node(),
+          start(...args) { this.started = true; this.startArgs = args; },
+          stop(time) { this.stopped = true; this.stopAt = time; },
         };
         sources.push(source);
         return source;
@@ -84,7 +86,7 @@ function fakeBrowser({ baseURI = 'http://localhost/No-Idea-project/index.html', 
 }
 
 test('音频解锁需要可信用户交互，BGM 启停沿用同一个媒体实例和播放位置', async () => {
-  const { runtime, media, contexts } = fakeBrowser();
+  const { runtime, media, contexts, requests } = fakeBrowser({ baseURI: 'file:///game/index.html' });
   const audio = createAudioManager(pack, runtime);
   assert.equal(audio.unlock({ isTrusted: false }), false);
   runtime.navigator.userActivation.isActive = false;
@@ -96,7 +98,7 @@ test('音频解锁需要可信用户交互，BGM 启停沿用同一个媒体实�
   assert.equal(audio.unlock(gesture), true);
   assert.deepEqual(await Promise.all([audio.startBgm(), audio.startBgm()]), [true, true]);
   const [bgm] = media;
-  assert.equal(bgm.src, 'http://localhost/No-Idea-project/assets/audio/bgm/bgm_shared_theme.mp3');
+  assert.equal(bgm.src, 'file:///game/assets/audio/bgm/bgm_shared_theme.mp3');
   assert.equal(bgm.loop, true);
   assert.equal(bgm.plays, 1);
   bgm.currentTime = 19;
@@ -106,14 +108,14 @@ test('音频解锁需要可信用户交互，BGM 启停沿用同一个媒体实�
   assert.equal(await audio.startBgm(), true);
   assert.equal(bgm.currentTime, 19);
   assert.equal(media.length, 1);
-  assert.equal(contexts.length, 1);
+  assert.equal(contexts.length + requests.length, 0);
 });
 
 test('BGM 拒播可恢复，公开清单缺少 BGM 时保持静默', async () => {
-  const { runtime, state, media } = fakeBrowser();
+  const { runtime, state, media, requests } = fakeBrowser();
   const audio = createAudioManager(pack, runtime);
   audio.unlock(gesture);
-  state.rejectPlay = true;
+  state.rejectDecode = state.rejectPlay = true;
   assert.equal(await audio.startBgm(), false);
   state.rejectPlay = false;
   assert.equal(await audio.startBgm(), true);
@@ -121,6 +123,52 @@ test('BGM 拒播可恢复，公开清单缺少 BGM 时保持静默', async () =>
   publicAudio.unlock(gesture);
   assert.equal(await publicAudio.startBgm(), false);
   assert.equal(media.length, 1);
+  assert.equal(requests.length, 1);
+});
+
+test('Web Audio 共用解码和播放请求，显式暂停后从循环内的原位置恢复', async () => {
+  const { runtime, state, sources, media, contexts, buses, requests } = fakeBrowser();
+  const { startSeconds, endSeconds } = manifest.bgm[0].loopRegion;
+  state.decoded = { duration: 222.12 };
+  const audio = createAudioManager(pack, runtime);
+  assert.equal(await audio.startBgm(), false);
+  audio.unlock(gesture);
+  const pending = audio.startBgm();
+  assert.equal(audio.startBgm(), pending);
+  assert.equal(await pending, true);
+  const [source] = sources;
+  assert.deepEqual([source.loop, source.loopStart, source.loopEnd], [true, startSeconds, endSeconds]);
+  assert.deepEqual(source.startArgs, [10, startSeconds]);
+  assert.equal(source.destination, buses[0]);
+  audio.setMuted(true);
+  audio.setBgmVolume(.8);
+  assert.equal(await audio.startBgm(endSeconds - .1), true);
+  assert.equal(sources.length, 1);
+  contexts[0].currentTime += endSeconds - startSeconds + .5;
+  audio.stopBgm();
+  assert.equal(source.stopped && source.disconnected, true);
+  assert.equal(await audio.startBgm(), true);
+  assert(Math.abs(sources[1].startArgs[1] - (startSeconds + .5)) < 1e-8);
+  assert.equal(contexts.length, 1);
+  assert.equal(requests.length, 1);
+  assert.equal(media.length, 0);
+});
+
+test('解码期间停止会取消旧 BGM 启动，新的试听请求复用解码', async () => {
+  const { runtime, state, sources, media, requests } = fakeBrowser();
+  let finishDecode;
+  state.decoded = new Promise(resolve => { finishDecode = resolve; });
+  const audio = createAudioManager(pack, runtime);
+  audio.unlock(gesture);
+  const original = audio.startBgm();
+  audio.stopBgm();
+  const offset = manifest.bgm[0].loopRegion.endSeconds - .3;
+  const preview = audio.startBgm(offset);
+  finishDecode({ duration: 222.12 });
+  assert.deepEqual(await Promise.all([original, preview]), [false, true]);
+  assert.deepEqual(sources.map(source => source.startArgs[1]), [offset]);
+  assert.equal(requests.length, 1);
+  assert.equal(media.length, 0);
 });
 
 test('音量与静音偏好分组生效且可恢复，损坏偏好使用默认值', async () => {
@@ -366,7 +414,7 @@ test('两种构建均打包 16 个单发音效并清除八个归档文件，BGM 
     for (const entry of entries) {
       const sourceHash = hash(join(repo, pack.base, entry.file));
       assert.equal(hash(join(audioDirectory, entry.file)), sourceHash, entry.id);
-      if (entry.category === 'sfx') assert.equal(sourceHash, entry.technical.sha256, entry.id);
+      assert.equal(sourceHash, entry.technical.sha256, entry.id);
     }
   }
   const retiredFiles = archived.map(sound => sound.file);

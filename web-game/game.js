@@ -690,9 +690,7 @@
       mute.checked = muted;
     }
 
-    for (const button of openers) button.addEventListener('click', event => {
-      activateAudio(event);
-      refresh();
+    function refreshNotes() {
       const support = audio.getVolumeSupport();
       let musicNote = '';
       if (!support.hasBgm) musicNote = 'Background music is unavailable in this build. You can still set a music preference.';
@@ -703,7 +701,14 @@
         ? 'If sound effects use media playback, use your device volume. Mute and 0% still work.'
         : 'Use your device volume for sound effects. Mute and 0% still work.';
       showNote(effects, effectsNote);
+    }
+
+    for (const button of openers) button.addEventListener('click', event => {
+      const playback = activateAudio(event);
+      refresh();
+      refreshNotes();
       openDialog(audioSettingsDialog, event);
+      void playback?.then(() => { if (audioSettingsDialog.open) refreshNotes(); });
     });
     music.addEventListener('input', () => {
       audio.setBgmVolume(Number(music.value) / 100);
@@ -772,11 +777,11 @@
     paused = true;
     arm(game.elements.initialSelection);
     function activateAudio(event) {
-      if (audio?.unlock(event)) void audio.startBgm();
+      if (audio?.unlock(event)) return audio.startBgm();
     }
     setupAudioSettings(activateAudio);
     get('start').addEventListener('click', event => {
-      activateAudio(event);
+      void activateAudio(event);
       homeView.hidden = true;
       get('play').hidden = false;
       loadScene(stage());
@@ -786,7 +791,7 @@
       playUiClick(event);
     });
     get('home-guide').addEventListener('click', event => {
-      activateAudio(event);
+      void activateAudio(event);
       openDialog(guideDialog, event);
     });
     guideDialog.addEventListener('close', () => {

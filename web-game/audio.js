@@ -37,6 +37,11 @@
     }
   }
 
+  function loopPosition(seconds, { loopStart, loopEnd }) {
+    if (seconds < loopEnd) return seconds;
+    return loopStart + (seconds - loopStart) % (loopEnd - loopStart);
+  }
+
   function createAudioManager(pack, runtime = globalThis) {
     const base = pack?.base && new URL(pack.base, runtime.document.baseURI);
     const theme = pack?.manifest.bgm.find(asset => asset.id === 'BGM_01');
@@ -54,6 +59,9 @@
     let sfxGain;
     let bgm;
     let bgmSource;
+    let bgmPlayback;
+    let bgmBuffer;
+    let bgmOffset;
     let bgmRequest;
     let mediaVolumeAdjustable;
 
@@ -90,7 +98,7 @@
       }
       return {
         hasBgm: Boolean(theme),
-        bgmVolumeAdjustable: Boolean(theme) && (Boolean(bgmSource) || mediaVolumeAdjustable),
+        bgmVolumeAdjustable: Boolean(theme) && (Boolean(bgmPlayback || bgmSource) || mediaVolumeAdjustable),
         sfxUsesWebAudio: Boolean(sfxGain),
         mediaVolumeAdjustable,
       };
@@ -138,13 +146,12 @@
       }
     }
 
-    function startBgm() {
-      if (!unlocked || !theme) return Promise.resolve(false);
+    async function playMediaBgm(offset) {
       if (!bgm) {
         bgm = createMedia(theme);
-        if (!bgm) return Promise.resolve(false);
+        if (!bgm) return false;
         bgm.loop = theme.playback === 'loop';
-        if (context) {
+        if (context?.state === 'running') {
           try {
             bgmSource = context.createMediaElementSource(bgm);
             bgmSource.connect(bgmGain);
@@ -152,32 +159,79 @@
         }
         applyPreferences();
       }
+      if (offset !== undefined) {
+        try { bgm.currentTime = offset; } catch {}
+      }
+      bgmOffset = undefined;
+      return await requestPlayback(bgm) && !bgm.paused;
+    }
+
+    function playBufferedBgm(buffer, { startSeconds, endSeconds }, offset) {
+      if (!(startSeconds >= 0 && endSeconds > startSeconds && endSeconds <= buffer.duration)) return false;
+      let source;
+      try {
+        source = context.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.loopStart = startSeconds;
+        source.loopEnd = endSeconds;
+        const position = loopPosition(offset ?? startSeconds, source);
+        source.connect(bgmGain);
+        const startedAt = context.currentTime;
+        source.start(startedAt, position);
+        bgmPlayback = { source, position, startedAt };
+        return true;
+      } catch {
+        source?.disconnect();
+        return false;
+      }
+    }
+
+    function startBgm(offsetSeconds) {
+      if (!unlocked || !theme) return Promise.resolve(false);
       if (bgmRequest) return bgmRequest;
-      if (!bgm.paused) return Promise.resolve(true);
-      const request = requestPlayback(bgm).then(playing => playing && bgmRequest === request && !bgm.paused)
+      if (bgmPlayback || (bgm && !bgm.paused)) return Promise.resolve(true);
+      const offset = Number.isFinite(offsetSeconds) && offsetSeconds >= 0 ? offsetSeconds : bgmOffset;
+      const request = beginBgm().then(playing => playing && bgmRequest === request)
         .finally(() => { if (bgmRequest === request) bgmRequest = null; });
       bgmRequest = request;
       return request;
+
+      async function beginBgm() {
+        // Once media fallback begins, keep its playback position for this session.
+        if (!bgm && theme.loopRegion && context && typeof runtime.fetch === 'function') {
+          const track = await (bgmBuffer ??= decode(theme));
+          if (bgmRequest !== request) return false;
+          if (track && context.state === 'running' && playBufferedBgm(track, theme.loopRegion, offset)) return true;
+          bgmBuffer = Promise.resolve(null);
+        }
+        return playMediaBgm(offset);
+      }
     }
 
     function stopBgm() {
       bgmRequest = null;
-      bgm?.pause();
+      if (bgmPlayback) {
+        const { source, position, startedAt } = bgmPlayback;
+        bgmOffset = loopPosition(position + (context.currentTime - startedAt), source);
+        source.stop();
+        source.disconnect();
+        bgmPlayback = null;
+      } else bgm?.pause();
+    }
+
+    async function decode(asset) {
+      try {
+        const response = await runtime.fetch(new URL(asset.file, base));
+        if (response.ok) return await context.decodeAudioData(await response.arrayBuffer());
+      } catch {}
+      return null;
     }
 
     function load(id) {
       const asset = sounds.get(id);
       if (!asset || !context || typeof runtime.fetch !== 'function') return Promise.resolve(null);
-      if (!buffers.has(id)) {
-        const loadBuffer = async () => {
-          try {
-            const response = await runtime.fetch(new URL(asset.file, base));
-            if (response.ok) return await context.decodeAudioData(await response.arrayBuffer());
-          } catch {}
-          return null;
-        };
-        buffers.set(id, loadBuffer());
-      }
+      if (!buffers.has(id)) buffers.set(id, decode(asset));
       return buffers.get(id);
     }
 

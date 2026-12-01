@@ -45,7 +45,7 @@ async function traceAudio(page, { rejectBgm = false, missingJump = false } = {})
   await page.addInitScript(({ rejectBgm, missingJump }) => {
     const trace = window.audioTrace = {
       media: [], bgm: [], requestedFiles: [], playedFiles: [], endedFiles: [],
-      contexts: [], mediaSources: [], bufferSources: [], gains: [], mediaLevels: [],
+      contexts: [], mediaSources: [], bufferSources: [], musicSources: [], gains: [], mediaLevels: [],
     };
     const mediaPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (...args) {
@@ -83,7 +83,12 @@ async function traceAudio(page, { rejectBgm = false, missingJump = false } = {})
     const bufferStart = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       const source = { duration: this.buffer.duration, looping: this.loop, ended: false };
-      trace.bufferSources.push(source);
+      if (this.buffer.numberOfChannels === 2) {
+        const analyser = this.context.createAnalyser();
+        analyser.fftSize = 1024;
+        this.connect(analyser);
+        trace.musicSources.push(Object.assign(source, { analyser, node: this, when: args[0], offset: args[1] }));
+      } else trace.bufferSources.push(source);
       this.addEventListener('ended', () => { source.ended = true; }, { once: true });
       return bufferStart.apply(this, args);
     };
@@ -175,6 +180,92 @@ test('file:// 的真实 BGM 在可信交互后播放，跨菜单、世界和重�
     return !music.seeking && music.currentTime > .02 && music.currentTime < 1;
   });
   expect(errors).toEqual([]);
+});
+
+test('localhost BGM 在世界切换后沿用同一声源，临近循环终点时实际回到首段', async ({ page }) => {
+  const server = await serveBuild(site);
+  const errors = await traceAudio(page);
+  const { startSeconds, endSeconds } = manifest.bgm[0].loopRegion;
+  const downloads = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.endsWith('/bgm_shared_theme.mp3')) downloads.push(request.url());
+  });
+  try {
+    await page.goto(server.url);
+    expect(await page.evaluate(() => ElementalJourneyWeb.audio.startBgm())).toBe(false);
+    expect(downloads).toHaveLength(0);
+    await page.locator('#home-guide').click();
+    await page.waitForFunction(() => audioTrace.musicSources.length === 1);
+    expect(await page.evaluate(() => {
+      const { node, offset } = audioTrace.musicSources[0];
+      return [node.loopStart, node.loopEnd, node.loop, offset];
+    })).toEqual([startSeconds, endSeconds, true, startSeconds]);
+    await page.keyboard.press('Escape');
+    await page.locator('#start').click();
+    for (const [world, room] of [['ice', 'i10'], ['volcano', 'v02']]) {
+      await page.locator('#map-open').click();
+      await page.locator(`#map [data-world="${world}"]`).click();
+      await page.locator(`#map [data-level="${room}"]`).click();
+      await expect(page.locator('#view')).toHaveAttribute('data-room', room);
+    }
+    await page.locator('#retry').click();
+    await page.locator('#audio-open').click();
+    await audioSettings(page).done.click();
+    expect(await page.evaluate(() => [audioTrace.contexts.length, audioTrace.bgm.length,
+      audioTrace.musicSources.length, audioTrace.musicSources[0].ended])).toEqual([1, 0, 1, false]);
+
+    const offset = endSeconds - .3;
+    expect(await page.evaluate(position => {
+      const audio = ElementalJourneyWeb.audio;
+      audio.stopBgm();
+      return audio.startBgm(position);
+    }, offset)).toBe(true);
+    await page.waitForFunction(() => {
+      const { node, analyser, when, offset } = audioTrace.musicSources[1];
+      const afterWrap = node.context.currentTime - when - (node.loopEnd - offset);
+      if (afterWrap < .12 || afterWrap > 1) return false;
+      // The remainder of the original MP3 stays quiet for over three seconds here.
+      const samples = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(samples);
+      return samples.some(sample => Math.abs(sample) > .01);
+    }, null, { timeout: 2200 });
+    expect(await page.evaluate(() => {
+      const [original, preview] = audioTrace.musicSources;
+      return [audioTrace.musicSources.length, original.ended, preview.ended, preview.offset,
+        original.node.buffer === preview.node.buffer, audioTrace.bgm.length];
+    })).toEqual([2, true, false, offset, true, 0]);
+    expect(downloads).toHaveLength(1);
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+    await server.close();
+  }
+});
+
+test('localhost 解码失败时原 MP3 仍可通过单个媒体实例播放', async ({ page }) => {
+  const server = await serveBuild(site);
+  const errors = await traceAudio(page);
+  let decodeRequests = 0;
+  try {
+    await page.route('**/bgm_shared_theme.mp3', route => {
+      if (route.request().resourceType() !== 'fetch') return route.continue();
+      decodeRequests++;
+      return route.fulfill({ contentType: 'audio/mpeg', body: 'invalid MP3 bytes for decode test' });
+    });
+    await page.goto(server.url);
+    await page.locator('#start').click();
+    await page.waitForFunction(() => audioTrace.bgm[0]?.currentTime > .05);
+    await page.locator('#audio-open').click();
+    await audioSettings(page).done.click();
+    await page.locator('#retry').click();
+    expect(await page.evaluate(() => [audioTrace.contexts.length, audioTrace.musicSources.length, audioTrace.bgm.length,
+      audioTrace.bgm[0].loop, audioTrace.bgm[0].paused])).toEqual([1, 0, 1, true, false]);
+    expect(decodeRequests).toBe(1);
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+    await server.close();
+  }
 });
 
 test('本地文件的两处设置入口共用偏好，真实媒体响应调节、静音和重置', async ({ page }) => {
@@ -337,7 +428,10 @@ test('HTTP 设置驱动两路 Web Audio 增益，BGM 保持连续，16 个单发
     await page.goto(server.url);
     await page.locator('#home-audio').click();
     const { music, effects, mute, dialog } = audioSettings(page);
-    await page.waitForFunction(() => audioTrace.contexts[0]?.state === 'running' && audioTrace.bgm[0]?.currentTime > .05);
+    await page.waitForFunction(() => {
+      const source = audioTrace.musicSources[0];
+      return source && source.node.context.currentTime > source.when + .05;
+    });
     const gains = () => page.evaluate(() => audioTrace.gains.map(node => Math.round(node.gain.value * 100)));
     expect(await gains()).toEqual([60, 65]);
     await music.press('Home');
@@ -348,14 +442,15 @@ test('HTTP 设置驱动两路 Web Audio 增益，BGM 保持连续，16 个单发
     await effects.press('ArrowRight');
     await mute.check();
     expect(await gains()).toEqual([0, 0]);
-    const mutedAt = await page.evaluate(() => audioTrace.bgm[0].currentTime);
-    await page.waitForFunction(at => audioTrace.bgm[0].currentTime > at + .05, mutedAt);
+    const mutedAt = await page.evaluate(() => audioTrace.contexts[0].currentTime);
+    await page.waitForFunction(at => audioTrace.contexts[0].currentTime > at + .05 &&
+      !audioTrace.musicSources[0].ended, mutedAt);
     await mute.uncheck();
     expect(await gains()).toEqual([100, 1]);
     await dialog.getByRole('button', { name: 'Reset' }).click();
     expect(await gains()).toEqual([60, 65]);
-    expect(await page.evaluate(() => [audioTrace.bgm.length, audioTrace.contexts.length, audioTrace.mediaSources.length,
-      audioTrace.bgm[0].paused, audioTrace.bgm[0].loop])).toEqual([1, 1, 1, false, true]);
+    expect(await page.evaluate(() => [audioTrace.bgm.length, audioTrace.contexts.length, audioTrace.musicSources.length,
+      audioTrace.musicSources[0].ended, audioTrace.musicSources[0].looping])).toEqual([0, 1, 1, false, true]);
     const activeSfx = manifest.sfx.filter(sound => sound.integrationStatus === 'integrated');
     expect(activeSfx).toHaveLength(16);
     for (const sound of activeSfx) {
@@ -700,7 +795,7 @@ test('localhost 可解码 16 个活动 WAV，蒸汽生成时单播，续时、�
     await page.goto(server.url);
     await page.locator('#start').click();
     await page.waitForFunction(() => audioTrace.contexts[0]?.state === 'running' &&
-      audioTrace.bgm[0]?.currentTime > .02 && (audioTrace.playedFiles.includes('sfx_ui_click.wav') ||
+      audioTrace.musicSources.length === 1 && (audioTrace.playedFiles.includes('sfx_ui_click.wav') ||
         audioTrace.bufferSources.some(source => Math.abs(source.duration - .09) < .001)));
     expect(retiredSfx).toHaveLength(8);
     expect(await page.evaluate(async ids => {
@@ -751,8 +846,8 @@ test('localhost 可解码 16 个活动 WAV，蒸汽生成时单播，续时、�
     expect(await gameSounds()).toEqual(['SFX_11', 'SFX_01', 'SFX_01', 'SFX_01']);
     expect(await page.evaluate(() => audioTrace.bufferSources.filter(source => Math.abs(source.duration - .46) < .001)))
       .toEqual([{ duration: .46, looping: false, ended: true }]);
-    expect(await page.evaluate(() => [audioTrace.contexts.length, audioTrace.mediaSources.length, audioTrace.bgm.length,
-      audioTrace.bgm[0].loop, audioTrace.bgm[0].paused])).toEqual([1, 1, 1, true, false]);
+    expect(await page.evaluate(() => [audioTrace.contexts.length, audioTrace.musicSources.length, audioTrace.bgm.length,
+      audioTrace.musicSources[0].looping, audioTrace.musicSources[0].ended])).toEqual([1, 1, 0, true, false]);
 
     await page.locator('#map-open').click();
     await page.locator('#map [data-world="ice"]').click();

@@ -9,6 +9,7 @@
       "format": "mp3",
       "scenes": ["main-menu", "jungle", "ice", "volcano", "world-transitions"],
       "playback": "loop",
+      "loopRegion": { "startSeconds": 1.54, "endSeconds": 218.36 },
       "style": "Modern Chiptune / Pixel Game",
       "source": {
         "originalSong": "一直很安静",
@@ -25,7 +26,8 @@
         "estimatedDurationSeconds": 222.12,
         "bitrateBps": 192000,
         "sampleRateHz": 48000,
-        "channels": 2
+        "channels": 2,
+        "sha256": "a21b40073bd55625aeb3180675e4ad11d31c7a2e821e85ae87d0790636cdf341"
       },
       "integrationStatus": "not-integrated"
     }
