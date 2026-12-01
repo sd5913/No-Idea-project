@@ -106,7 +106,7 @@ async function traceAudio(page, { rejectBgm = false, missingJump = false } = {})
         analyser.fftSize = 1024;
         this.connect(analyser);
         trace.musicSources.push(Object.assign(source, { analyser, node: this, when: args[0], offset: args[1] }));
-      } else trace.bufferSources.push(source);
+      } else trace.bufferSources.push(Object.assign(source, { buffer: this.buffer }));
       this.addEventListener('ended', () => { source.ended = true; }, { once: true });
       return bufferStart.apply(this, args);
     };
@@ -127,6 +127,36 @@ function audioSettings(page) {
     mute: dialog.getByRole('checkbox', { name: 'Mute All' }),
     done: dialog.getByRole('button', { name: 'Done' }),
   };
+}
+
+async function expectMobileHudLayout(page) {
+  const { width, height } = page.viewportSize();
+  const { viewport, canvasTop, columnGap, commands } = await page.locator('.hud-tools button:visible').evaluateAll(buttons => ({
+    viewport: {
+      layout: [document.documentElement.clientWidth, document.documentElement.clientHeight],
+      visual: [visualViewport.width, visualViewport.height],
+    },
+    canvasTop: document.querySelector('#game').getBoundingClientRect().top,
+    columnGap: getComputedStyle(document.querySelector('.hud-tools')).columnGap,
+    commands: buttons.map(button => ({ id: button.id, ...button.getBoundingClientRect().toJSON() })),
+  }));
+  const layout = `HUD at ${width}×${height}, ${JSON.stringify(viewport)}, canvas top ${canvasTop}, column gap ${columnGap}`;
+  expect(viewport.layout[0], layout).toBe(width);
+  expect(viewport.visual[0], layout).toBe(width);
+  expect(commands.map(command => command.id), layout)
+    .toEqual(['map-open', 'retry', 'hint-open', 'guide-open', 'audio-open', 'fullscreen']);
+  for (const [index, command] of commands.entries()) {
+    const previous = commands[index - 1];
+    const bounds = `${layout}, #${command.id} bounds ${JSON.stringify(command)}`;
+    expect(command.left, `${bounds} must follow ${previous ? '#' + previous.id : 'the left edge'}`)
+      .toBeGreaterThanOrEqual(previous?.right ?? 0);
+    expect(command.right, `${bounds} must fit within the viewport`).toBeLessThanOrEqual(width);
+    expect(command.top, `${bounds} must be visible below the top edge`).toBeGreaterThanOrEqual(0);
+    expect(command.bottom, `${bounds} must end above the scene`).toBeLessThanOrEqual(canvasTop);
+  }
+  const audio = commands.find(command => command.id === 'audio-open');
+  expect(audio.width, `${layout}, Audio Settings touch width`).toBeGreaterThanOrEqual(44);
+  expect(audio.height, `${layout}, Audio Settings touch height`).toBeGreaterThanOrEqual(44);
 }
 
 async function recordGameSounds(page) {
@@ -412,16 +442,12 @@ test('窄屏可触控设置，媒体与存储受限时仍可修改当前偏好�
     await expect(mute).toBeChecked();
     await done.tap();
     await page.locator('#start').tap();
+    await expectMobileHudLayout(page);
 
     await page.setViewportSize({ width: 320, height: 640 });
+    await expectMobileHudLayout(page);
+    await expect(page.getByRole('button', { name: 'Fullscreen', exact: true })).toBeVisible();
     const hud = page.getByRole('button', { name: 'Audio Settings', exact: true });
-    const scene = await page.locator('#game').boundingBox();
-    const commands = await page.locator('.hud-tools button:visible').evaluateAll(buttons =>
-      buttons.map(button => button.getBoundingClientRect().toJSON()));
-    expect(commands).toHaveLength(6);
-    expect(commands.every((rect, index) => rect.left >= 0 && rect.right <= 320 && rect.bottom <= scene.y &&
-      (index === 0 || rect.left >= commands[index - 1].right))).toBe(true);
-    expect((await hud.boundingBox()).height).toBeGreaterThanOrEqual(44);
     const targets = await Promise.all(['#touch-cast', '[data-hold="d"]', '[data-hold="w"]', '#map-open']
       .map(selector => page.locator(selector).boundingBox()));
     await hud.tap();
@@ -861,6 +887,7 @@ test('localhost 可解码 16 个活动 WAV，蒸汽生成时单播，续时、�
     const activeSfx = manifest.sfx.filter(asset => asset.integrationStatus !== 'retired');
     const decoded = await page.evaluate(async ids => Promise.all(ids.map(async id => {
       const buffer = await ElementalJourneyWeb.audio.load(id);
+      if (id === 'SFX_11') audioTrace.steamStartBuffer = buffer;
       return [id, buffer?.duration, buffer?.numberOfChannels];
     })), activeSfx.map(asset => asset.id));
     expect(decoded).toHaveLength(16);
@@ -881,7 +908,7 @@ test('localhost 可解码 16 个活动 WAV，蒸汽生成时单播，续时、�
     await page.waitForFunction(() => stage().state.lifts.has('first-vent'));
     await page.keyboard.up('e');
     await page.waitForFunction(() => audioTrace.bufferSources.some(source =>
-      Math.abs(source.duration - .46) < .001 && source.ended));
+      source.buffer === audioTrace.steamStartBuffer && source.ended));
     expect(await gameSounds()).toEqual(['SFX_11']);
     const expires = await page.evaluate(() => stage().state.lifts.get('first-vent').until);
     await page.keyboard.down('e');
@@ -897,8 +924,21 @@ test('localhost 可解码 16 个活动 WAV，蒸汽生成时单播，续时、�
     await page.keyboard.press('r');
     expect(await page.evaluate(() => [player.x - stage().start, stage().state.lifts.size])).toEqual([83, 0]);
     expect(await gameSounds()).toEqual(['SFX_11', 'SFX_01', 'SFX_01', 'SFX_01']);
-    expect(await page.evaluate(() => audioTrace.bufferSources.filter(source => Math.abs(source.duration - .46) < .001)))
-      .toEqual([{ duration: .46, looping: false, ended: true }]);
+    const steam = await page.evaluate(() => ({
+      contextRate: audioTrace.contexts[0].sampleRate,
+      sources: audioTrace.bufferSources.filter(source => source.buffer === audioTrace.steamStartBuffer)
+        .map(({ buffer, duration, looping, ended }) => ({
+          duration, looping, ended, sampleRate: buffer.sampleRate, frames: buffer.length,
+        })),
+    }));
+    expect(steam.sources, 'SFX_11 playback count').toHaveLength(1);
+    const [source] = steam.sources;
+    expect(source).toMatchObject({ looping: false, ended: true, sampleRate: steam.contextRate });
+    const expectedDuration = manifest.sfx.find(asset => asset.id === 'SFX_11').technical.durationSeconds;
+    const delta = Math.abs(source.duration - expectedDuration);
+    // Chromium resampling can change the decoded length by one output frame.
+    expect(delta, `SFX_11 decoded ${source.frames} frames at ${source.sampleRate} Hz`)
+      .toBeLessThanOrEqual(1 / source.sampleRate + Number.EPSILON);
     expect(await page.evaluate(() => [audioTrace.contexts.length, audioTrace.musicSources.length, audioTrace.bgm.length,
       audioTrace.musicSources[0].looping, audioTrace.musicSources[0].ended])).toEqual([1, 1, 0, true, false]);
 

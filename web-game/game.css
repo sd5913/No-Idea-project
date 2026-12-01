@@ -190,6 +190,7 @@ dialog p { margin-top: 6px; color: #e1d8bd; }
   #guide dd { margin-bottom: 7px; }
 }
 @media (max-width: 370px) {
+  .hud-tools { column-gap: 4px; }
   #fullscreen { display: grid; place-items: center; font-size: 0; }
   .hud-tools #fullscreen img { display: block; margin: 0; }
 }
