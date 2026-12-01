@@ -16,6 +16,7 @@
     nextWorldStart += data[id].world.width;
   }
   const roomImages = new Map();
+  const surfaceMargins = new WeakMap();
   const textures = new Map();
   const worldSprites = new Map([...data.levels.demoWorldOrder, 'effects'].map(id => {
     const entries = data[id].manifest.sprites;
@@ -228,6 +229,83 @@
     }
   }
 
+  function surfaceMargin(scene, image) {
+    const join = scene.surfaceJoin;
+    if (!join) return;
+    let margin = surfaceMargins.get(scene);
+    if (margin) return margin;
+
+    const top = scene.index === join.leftIndex;
+    const neighbor = roomImages.get(levels[join.leftIndex + (top ? 1 : 0)].id);
+    const height = join.rightY - join.leftY;
+    if (!available(neighbor) || height <= 0 || height >= neighbor.naturalHeight) return;
+    const width = image.naturalWidth;
+    const depth = Math.min(64, image.naturalHeight);
+    margin = document.createElement('canvas');
+    margin.width = width;
+    margin.height = height;
+    const ctx = margin.getContext('2d');
+
+    // Reflect a shallow strip beyond the source bounds to keep the projected sky and rock textured.
+    ctx.save();
+    ctx.translate(0, height);
+    ctx.scale(1, -1);
+    ctx.drawImage(image, 0, top ? 0 : image.naturalHeight - depth, width, depth, 0, 0, width, height);
+    ctx.restore();
+    if (!top) {
+      if (scene.pit) {
+        // Extend the ravine haze from above the crystals so the reflection cannot repeat them.
+        const [pitStart, pitEnd] = scene.pit;
+        const pitWidth = pitEnd - pitStart;
+        ctx.drawImage(image, pitStart, join.rightY + 24, pitWidth, 16, pitStart, 0, pitWidth, height);
+        const rimMist = ctx.createLinearGradient(0, 0, 0, 64);
+        rimMist.addColorStop(0, '#56697c');
+        rimMist.addColorStop(1, '#56697c00');
+        ctx.fillStyle = rimMist;
+        ctx.fillRect(pitStart, 0, pitWidth, Math.min(64, height));
+      }
+      const mist = ctx.createLinearGradient(0, 0, 0, height);
+      mist.addColorStop(0, '#56697c00');
+      mist.addColorStop(1, '#56697ccc');
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // At the seam, continue the actual opposite rows. Taper towards our reflection and the source edge.
+    const edgeWidth = Math.min(160, width, neighbor.naturalWidth);
+    const edge = document.createElement('canvas');
+    edge.width = edgeWidth;
+    edge.height = height;
+    const edgeContext = edge.getContext('2d');
+    edgeContext.save();
+    edgeContext.translate(edgeWidth, 0);
+    edgeContext.scale(-1, 1);
+    edgeContext.drawImage(neighbor, top ? 0 : neighbor.naturalWidth - edgeWidth, top ? 0 : neighbor.naturalHeight - height,
+      edgeWidth, height, 0, 0, edgeWidth, height);
+    edgeContext.restore();
+
+    const mask = document.createElement('canvas');
+    mask.width = edgeWidth;
+    mask.height = height;
+    const maskContext = mask.getContext('2d');
+    const alpha = maskContext.createImageData(edgeWidth, height);
+    for (let y = 0; y < height; y++) {
+      const distance = top ? height - 1 - y : y;
+      const band = Math.min(edgeWidth, 24 + (edgeWidth - 24) * Math.min(1, distance / 64));
+      for (let offset = 0; offset < band; offset++) {
+        const column = top ? edgeWidth - 1 - offset : offset;
+        const weight = 1 - offset / band;
+        alpha.data[(y * edgeWidth + column) * 4 + 3] = 255 * weight ** 2 * (3 - 2 * weight);
+      }
+    }
+    maskContext.putImageData(alpha, 0, 0);
+    edgeContext.globalCompositeOperation = 'destination-in';
+    edgeContext.drawImage(mask, 0, 0);
+    ctx.drawImage(edge, top ? width - edgeWidth : 0, 0);
+    surfaceMargins.set(scene, margin);
+    return margin;
+  }
+
   function drawRoom(ctx, scene, offsetY) {
     const background = roomImages.get(scene.id);
     const backdropReady = available(background);
@@ -238,16 +316,21 @@
     const x = (left - origin) / scale;
     const width = (right - left) / scale;
     if (backdropReady) {
-      if (offsetY > 0) ctx.drawImage(background, 0, 0, background.naturalWidth, 1, x, -offsetY, width, offsetY);
+      const margin = offsetY === 0 ? null : surfaceMargin(scene, background);
+      if (margin) ctx.drawImage(margin, x, offsetY > 0 ? -margin.height : VIEW_H, width, margin.height);
+      else if (offsetY > 0) ctx.drawImage(background, 0, 0, background.naturalWidth, 1, x, -offsetY, width, offsetY);
       ctx.drawImage(background, x, 0, width, VIEW_H);
-      if (offsetY < 0) {
-        // The projected room ends above the viewport edge. Fade its last rows into snow mist.
+      if (offsetY < 0 && (!margin || scene.pit)) {
+        // Fade the ravine into its projection margin, or cover a room still waiting for its neighbour.
+        const [mistStart, mistEnd] = margin ? scene.pit : [0, scene.width];
         const mistTop = VIEW_H - Math.min(64, -offsetY);
         const mist = ctx.createLinearGradient(0, mistTop, 0, VIEW_H);
         mist.addColorStop(0, '#56697c00');
         mist.addColorStop(1, '#56697c');
         ctx.fillStyle = mist;
-        ctx.fillRect(x, mistTop, width, VIEW_H - mistTop - offsetY);
+        // Overlap the ravine margin so fractional projection cannot expose the crystal bases at the edge.
+        ctx.fillRect(x + mistStart * width / scene.width, mistTop, (mistEnd - mistStart) * width / scene.width,
+          VIEW_H - mistTop + (margin ? 2 : -offsetY));
       }
     } else {
       ctx.fillStyle = palettes[scene.chapter].sky[0];

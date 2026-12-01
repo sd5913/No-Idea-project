@@ -6,14 +6,14 @@ const { test, expect } = require('@playwright/test');
 
 const demoPath = '../process/demos/integrated/index.html';
 const gameUrl = pathToFileURL(join(__dirname, demoPath)).href;
+const imageDataUrl = (file, type) => `data:image/${type};base64,${readFileSync(join(__dirname, '..', file), 'base64')}`;
 
 test('三个世界的相邻关卡贴图没有明显的边缘色差', async ({ page }) => {
   const packs = ['jungle', 'ice', 'volcano'].map(world => {
     const { levels } = require(`../assets/worlds/${world}/world.json`);
     return levels.map(({ id }) => ({
       id,
-      image: 'data:image/webp;base64,' + readFileSync(
-        join(__dirname, '../web-game/textures', world, id + '.webp'), 'base64'),
+      image: imageDataUrl(`web-game/textures/${world}/${id}.webp`, 'webp'),
     }));
   });
   const differences = await page.evaluate(async worlds => {
@@ -31,20 +31,94 @@ test('三个世界的相邻关卡贴图没有明显的边缘色差', async ({ pa
       }));
       for (let i = 1; i < images.length; i++) {
         const a = images[i - 1], b = images[i];
-        ctx.drawImage(a, a.width - 1, 0, 1, a.height, 0, 0, 1, canvas.height);
-        ctx.drawImage(b, 0, 0, 1, b.height, 1, 0, 1, canvas.height);
-        const { data } = ctx.getImageData(0, 0, 2, canvas.height);
+        const pair = rooms[i - 1].id + '/' + rooms[i].id;
+        // The two snow lines share a screen row only after the 249 px projection.
+        const rightY = pair === 'i10/i12' ? 249 : 0;
+        const height = canvas.height - rightY;
+        ctx.drawImage(a, a.width - 1, 0, 1, height, 0, 0, 1, height);
+        ctx.drawImage(b, 0, rightY, 1, height, 1, 0, 1, height);
+        const { data } = ctx.getImageData(0, 0, 2, height);
         let delta = 0;
         for (let p = 0; p < data.length; p += 8) {
           for (let k = 0; k < 3; k++) delta += Math.abs(data[p + k] - data[p + 4 + k]);
         }
-        samples.push({ pair: rooms[i - 1].id + '/' + rooms[i].id, mean: delta / (canvas.height * 3) });
+        samples.push({ pair, mean: delta / (height * 3) });
       }
     }
     return samples;
   }, packs);
   expect(differences).toHaveLength(27);
   for (const { pair, mean } of differences) expect(mean, pair).toBeLessThan(3);
+});
+
+test('井道右接缝的非重叠区域保留原画颜色', async ({ page }) => {
+  const world = require('../assets/worlds/ice/world.json');
+  const strips = [
+    { id: 'i10', x: 835, y: 295 },
+    { id: 'i12', x: 0, y: 0 },
+  ].map(({ id, x, y }) => {
+    const room = world.levels.find(level => level.id === id);
+    return { id, x, y, webp: imageDataUrl(`web-game/textures/ice/${id}.webp`, 'webp'),
+      layers: world.staticRenderOrder.filter(layer => room.layers[layer]).map(layer =>
+        imageDataUrl('assets/worlds/ice/' + room.layers[layer], 'png')) };
+  });
+  const differences = await page.evaluate(async edges => {
+    const width = 24;
+    // Skip the codec's 16 px block next to the end of the overlap.
+    const height = 233;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    async function drawStrip(sources, x, y) {
+      const images = await Promise.all(sources.map(async src => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        return image;
+      }));
+      ctx.clearRect(0, 0, width, height);
+      for (const image of images) ctx.drawImage(image, x, y, width, height, 0, 0, width, height);
+      return ctx.getImageData(0, 0, width, height).data;
+    }
+    const samples = [];
+    for (const { id, x, y, webp, layers } of edges) {
+      const source = await drawStrip(layers, x, y);
+      const texture = await drawStrip([webp], x, y);
+      let delta = 0;
+      for (let p = 0; p < source.length; p += 4) {
+        for (let k = 0; k < 3; k++) delta += Math.abs(source[p + k] - texture[p + k]);
+      }
+      samples.push({ id, mean: delta / (width * height * 3) });
+    }
+    return samples;
+  }, strips);
+  for (const { id, mean } of differences) expect(mean, id).toBeLessThan(4);
+});
+
+test('井道正式地形的 Alpha 与冰崖、通廊及雪地碰撞逐像素一致', async ({ page }) => {
+  const { levels } = require('../assets/worlds/ice/world.json');
+  const { width, height, collision, layers } = levels.find(room => room.id === 'i10');
+  const mismatches = await page.evaluate(async ({ width, height, solids, terrain }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const image = new Image();
+    image.src = terrain;
+    await image.decode();
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, width, height);
+    let mismatches = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const solid = solids.some(rect => x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height);
+        if (data[(y * width + x) * 4 + 3] !== (solid ? 255 : 0)) mismatches++;
+      }
+    }
+    return mismatches;
+  }, { width, height, solids: [...collision.ground, ...collision.solids], terrain: imageDataUrl('assets/worlds/ice/' + layers.terrain, 'png') });
+  expect(mismatches).toBe(0);
 });
 
 test('美术版镜头贴齐世界边界，抬高后的崖壁可以沿藤蔓翻过', async ({ browser }) => {
@@ -352,16 +426,42 @@ test.describe('正式版蒸汽井道', () => {
     await expect(page.locator('#view')).toHaveAttribute('data-room', id);
   }
 
+  async function trackShaftDraws(page) {
+    await page.addInitScript(() => {
+      const context = CanvasRenderingContext2D.prototype;
+      const { setTransform, drawImage } = context;
+      const tracked = new Set(['i10.webp', 'ice-well.png', 'steam.webp']);
+      context.setTransform = function (...args) {
+        if (this.canvas.id === 'game') {
+          window.shaftDraws = [];
+          window.shaftMargins = [];
+        }
+        return setTransform.apply(this, args);
+      };
+      context.drawImage = function (image, ...args) {
+        const file = image.src?.split('/').at(-1);
+        if (this.canvas.id === 'game') {
+          if (tracked.has(file)) window.shaftDraws.push([file, ...args]);
+          if (image instanceof HTMLCanvasElement) window.shaftMargins.push([image.width, image.height, args[1]]);
+        }
+        return drawImage.call(this, image, ...args);
+      };
+    });
+    return () => page.evaluate(() => window.shaftDraws);
+  }
+
+  async function expectProjectedMargins(page) {
+    expect(await page.evaluate(() => window.shaftMargins)).toEqual([[859, 249, -249], [871, 249, 528]]);
+  }
+
   test('键盘从 i08 攀藤入井，乘蒸汽上平雪地后走入 i12 并折返', async ({ browser }) => {
     const page = await browser.newPage();
     try {
-      await page.addInitScript(() => {
-        const drawImage = CanvasRenderingContext2D.prototype.drawImage;
-        CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
-          if (this.canvas.id === 'game' && image.src?.endsWith('/effects/steam.webp')) window.lastSteamDraw = args;
-          return drawImage.call(this, image, ...args);
-        };
-      });
+      const draws = await trackShaftDraws(page);
+      const requested = new Set();
+      page.on('request', request => requested.add(new URL(request.url()).pathname));
+      const texture = 'textures/ice/i10.webp';
+      expect(readFileSync(join(__dirname, '../_site', texture)).equals(readFileSync(join(__dirname, '../web-game', texture)))).toBe(true);
       await openIceRoom(page, 'i08');
       await page.evaluate(() => {
         const drawRoom = webEdition.drawRoom;
@@ -389,6 +489,12 @@ test.describe('正式版蒸汽井道', () => {
       await page.keyboard.up('w');
       await page.waitForFunction(() => player.x - stage().start >= 395 && player.grounded);
       await page.keyboard.up('d');
+      await expect.poll(async () => (await draws()).map(([file]) => file)).toEqual(['i10.webp', 'ice-well.png']);
+      const [backdrop, well] = await draws();
+      expect(backdrop.slice(2)).toEqual([0, 859, 528]);
+      expect(well).toEqual(['ice-well.png', 378, 396, 76, 29]);
+      expect([...requested].some(path => path.endsWith('/' + texture))).toBe(true);
+      expect([...requested].filter(path => path.includes('/maps/i10/'))).toEqual([]);
       await page.keyboard.press('1');
       await page.keyboard.down('e');
       await page.waitForFunction(() => stage().state.heated);
@@ -397,8 +503,9 @@ test.describe('正式版蒸汽井道', () => {
       await page.keyboard.down('e');
       await page.waitForFunction(() => stage().state.lifts.has('steam-well'));
       await page.keyboard.up('e');
-      await page.waitForFunction(() => player.y <= 136 && window.lastSteamDraw);
-      expect(await page.evaluate(() => window.lastSteamDraw)).toEqual([357.5, 136, 100, 289]);
+      await page.waitForFunction(() => player.y <= 136);
+      await expect.poll(async () => (await draws()).filter(([file]) => file === 'steam.webp'))
+        .toEqual([['steam.webp', 357.5, 136, 100, 289]]);
       expect(await page.evaluate(() => [
         VIEW_W, VIEW_H, player.x >= camera && player.x <= camera + VIEW_W && player.y - BODY >= 0
       ])).toEqual([1120, 528, true]);
@@ -415,6 +522,7 @@ test.describe('正式版蒸汽井道', () => {
       await page.waitForFunction(() => player.y === 176 && player.grounded);
       await page.waitForFunction(() => player.x - stage().start >= 775 && stage().id === 'i10');
       expect(await page.evaluate(() => Math.abs(window.drawnSnow.i10 - window.drawnSnow.i12))).toBeLessThan(.01);
+      await expectProjectedMargins(page);
       await page.waitForFunction(() => stage().id === 'i12' && player.x - stage().start >= 92);
       await page.keyboard.up('d');
       await expect(page.locator('#scene-title')).toHaveText('Tundra Vine Bridge');
@@ -425,6 +533,7 @@ test.describe('正式版蒸汽井道', () => {
       await expect(page.locator('#scene-title')).toHaveText('Steam Shaft');
       expect(await page.evaluate(() => [player.y, player.grounded, !!stage().state.heated])).toEqual([176, true, true]);
       expect(await page.evaluate(() => Math.abs(window.drawnSnow.i10 - window.drawnSnow.i12))).toBeLessThan(.01);
+      await expectProjectedMargins(page);
 
       await page.waitForFunction(() => player.vx === 0);
       const ground = await page.evaluate(() => {
@@ -468,6 +577,7 @@ test.describe('正式版蒸汽井道', () => {
         player.y - BODY >= 0 && player.y <= VIEW_H;
     });
     try {
+      const draws = await trackShaftDraws(page);
       await openIceRoom(page, 'i10');
       const moveRight = page.getByRole('button', { name: 'Move right', exact: true });
       const moveLeft = page.getByRole('button', { name: 'Move left', exact: true });
@@ -485,6 +595,7 @@ test.describe('正式版蒸汽井道', () => {
       await release();
       await page.waitForFunction(() => player.y < 305 && player.y > 176);
       expect(await inView()).toBe(true);
+      expect((await draws()).map(([file]) => file)).toEqual(['i10.webp', 'ice-well.png', 'steam.webp']);
       await page.waitForFunction(() => player.y === 136);
       expect(await inView()).toBe(true);
 
