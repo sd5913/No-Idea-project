@@ -22,4 +22,14 @@
 | 组织同伴试玩、记录反馈并据此调整项目 | [#14 Conduct playtesting with peers, document feedback, and adjust the project](https://github.com/sd5913/No-Idea-project/issues/14) | Lu Yan |
 | 建立 CI 工作流来自动检查项目 | [#15 Establish CI workflow for automated project checks](https://github.com/sd5913/No-Idea-project/issues/15) | Chen Junyu |
 
+## 实际贡献与证据 · Contributions and Evidence
+
+| 工作 / Work | 贡献者 / Contributors | 交付与证据 / Deliverables and Evidence |
+| --- | --- | --- |
+| 玩家说明与项目文档 / Player guide and project documentation | Zhou Ran、Chen Junyu | Zhou Ran 改写早期面向玩家的 README。Chen Junyu 整理正式版运行文档、目录结构和可玩 Demo 归档。 [早期玩家 README](https://github.com/sd5913/No-Idea-project/commit/005db79) · [正式版文档与归档](https://github.com/sd5913/No-Idea-project/commit/4444a86) |
+| 自动化测试与回归验证 / Automated and regression testing（#14、#15） | Chen Junyu、Lu Yan | Chen Junyu 建立首批玩法逻辑和浏览器测试。Lu Yan 补充冰雪关卡、音频、过场和发布回归测试，并记录三项冰雪修订的开发者复测结果。 [首批测试](https://github.com/sd5913/No-Idea-project/commit/8ec053b) · [冰雪关卡](https://github.com/sd5913/No-Idea-project/pull/16) · [音频](https://github.com/sd5913/No-Idea-project/pull/17) · [过场](https://github.com/sd5913/No-Idea-project/pull/21) · [发布测试](https://github.com/sd5913/No-Idea-project/pull/19) · [开发者复测](../process/playtest/playtest-01.md#5-follow-up-retest) |
+| 加载性能与发布后验证 / Loading performance and deployment verification（#12） | Chen Junyu、Lu Yan | Chen Junyu 优化场景贴图和交互资源的加载，并修复相邻关卡的画面接缝。Lu Yan 加入资源版本管理，并自动核对 Pages 上线后的构建和关键文件。 [资源加载](https://github.com/sd5913/No-Idea-project/commit/93cff12) · [接缝修复](https://github.com/sd5913/No-Idea-project/commit/06d3f68) · [上线验证](https://github.com/sd5913/No-Idea-project/pull/19) |
+| 试玩统计与看板 / Playtest analytics and dashboard | Chen Junyu | 实现玩家自愿参与的试玩统计、Cloudflare Worker、D1 数据库与统计看板，并加入相关测试。 [实现提交](https://github.com/sd5913/No-Idea-project/commit/93738df) · [统计配置](../analytics/README.md) |
+
+
 [每周进度 / Weekly progress](progress.md) · [试玩记录 / Playtest notes](../process/playtest/playtest-01.md)
