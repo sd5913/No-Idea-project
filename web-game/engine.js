@@ -800,12 +800,17 @@ function fail(message) {
 }
 
 function playCinematic(id, done, options) {
+  // The opening and world crossings already have a destination view while the dialog is open.
+  const drawGameplay = ['opening', 'snow', 'volcano'].includes(id) ? () => paint() : undefined;
   if (!webEdition?.cinematics?.play(id, () => {
     done?.();
     paused = webEdition.atHome() || dialogs.some(item => item.open);
     if (finished) updateHud();
-    else if (!paused) focusGame();
-  }, options)) return false;
+    else if (!paused) {
+      drawGameplay?.();
+      focusGame();
+    }
+  }, { ...options, drawGameplay })) return false;
   paused = true;
   keys.clear();
   player.jumpBuffer = 0;

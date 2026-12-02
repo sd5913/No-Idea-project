@@ -1,4 +1,4 @@
-/* Elemental Journey — approved V1 storyboards, rendered with the release artwork. */
+/* Elemental Journey — approved V2.2 storyboards, rendered with the release artwork. */
 (() => {
   'use strict';
 
@@ -58,6 +58,10 @@
       green: spriteUrl('jungle', 'jungle-treasure'),
       blue: spriteUrl('ice', 'ice-treasure'),
       red: spriteUrl('volcano', 'ember-treasure'),
+      fern: spriteUrl('jungle', 'fern'),
+      frost: spriteUrl('ice', 'frost-crystals'),
+      icicles: spriteUrl('ice', 'hanging-icicles'),
+      basalt: spriteUrl('volcano', 'basalt-outcrop'),
     };
     const images = new Map();
     function load(id) {
@@ -176,31 +180,6 @@
       rect(bottom, 0, H - 185, W, 185);
     }
 
-    function cores(time, owned = ['green', 'blue', 'red'], x, y, scale) {
-      const palette = { green: '#9cfa9b', blue: '#93e9ff', red: '#ff986e' };
-      c.save();
-      c.translate(x, y);
-      c.scale(scale, scale);
-      Object.entries(palette).forEach(([id, color], i) => {
-        if (!owned.includes(id)) return;
-        const px = (i - 1) * 178;
-        const py = Math.sin(time * 1.7 + i * 1.4) * 7;
-        glow(px, py, 102, color, .42);
-        prop(id, px, py, 86);
-        c.strokeStyle = color;
-        c.globalAlpha = .37;
-        c.beginPath();
-        c.ellipse(px, py, 59, 65, 0, 0, Math.PI * 2);
-        c.stroke();
-        c.globalAlpha = 1;
-        for (let j = 0; j < 8; j++) {
-          const angle = j * Math.PI / 4 + time * .7;
-          rect(color, Math.cos(angle) * 72 + px, Math.sin(angle) * 68 + py, 2, 2);
-        }
-      });
-      c.restore();
-    }
-
     function gateLight(x, y, time, color, radius) {
       glow(x, y, radius * 1.35, color, .42);
       c.save();
@@ -216,153 +195,352 @@
       c.restore();
     }
 
+    function shade(color, amount) {
+      c.save();
+      c.globalAlpha = clamp(amount);
+      rect(color);
+      c.restore();
+    }
+
+    function edgeProp(id, x, y, height, time, alpha) {
+      prop(id, x + Math.sin(time * .7) * 5, y, height, alpha);
+    }
+
+    function beam(x, y, endX, endY, color, alpha) {
+      c.save();
+      c.strokeStyle = color;
+      c.lineWidth = 2;
+      c.globalAlpha = alpha;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(endX, endY);
+      c.stroke();
+      c.restore();
+    }
+
+    function star(x, y, radius, color, alpha) {
+      c.save();
+      c.globalAlpha = clamp(alpha);
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(x, y - radius);
+      c.lineTo(x + radius * .18, y - radius * .18);
+      c.lineTo(x + radius, y);
+      c.lineTo(x + radius * .18, y + radius * .18);
+      c.lineTo(x, y + radius);
+      c.lineTo(x - radius * .18, y + radius * .18);
+      c.lineTo(x - radius, y);
+      c.lineTo(x - radius * .18, y - radius * .18);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+
+    function lightMotifs(time, power) {
+      for (let i = 0; i < 19; i++) {
+        const x = 90 + random(i + 222) * 800;
+        const y = 145 + random(i + 331) * 240;
+        const alpha = clamp(power * 2 - random(i + 81)) * (.65 + .35 * Math.sin(time * 2 + i));
+        glow(x, y, 24 + random(i + 11) * 24, '#e7f6ad', alpha * .23);
+        star(x, y, 2 + random(i + 7) * 3, '#f1f3b8', alpha * .8);
+      }
+    }
+
+    function forestVista(p, time, power) {
+      landscape('home', { zoom: 1.015 + .045 * p, cx: .49 + .02 * p, cy: .5 });
+      shade('#18323b', .32 * (1 - power));
+      glow(735, 80, 330, '#f7e5a2', .33 * power);
+      lightMotifs(time, power);
+      particles(time, 'forest', .35 + .6 * power);
+      edgeProp('fern', 45 - 18 * p, 505, 170, time, .88);
+      edgeProp('fern', 933 + 17 * p, 517, 135, time, .75);
+    }
+
+    function coreGlyph(id, x, y, height, time, alpha = 1) {
+      const color = { green: '#abf8a2', blue: '#90deff', red: '#ffb17b' }[id];
+      glow(x, y, height * 1.45, color, .48 * alpha);
+      prop(id, x, y + Math.sin(time * 2) * 3, height, alpha);
+      star(x + height * .6, y - height * .3, height * .10, color, alpha * .7);
+    }
+
+    function tunnel(p, time) {
+      // Move through the open i05 arch, masking the cut to the cavern with its dark interior.
+      const step = smooth(p);
+      const view = room('gate', {
+        focus: mix(420, 476, step), groundScreen: mix(433, 590, step), zoom: mix(1.03, 3.9, step),
+      });
+      drawImage('arch', view.x(411), view.y(267), 130 * view.scale, 158 * view.scale);
+      mage(view, mix(461, 476, step), 425, time, {
+        walk: true, scale: mix(.87, .57, step), alpha: 1 - smooth((p - .38) / .45),
+      });
+      const x = view.x(476);
+      const y = view.y(350);
+      glow(x, y, 80 * view.scale, '#9fc3df', .14);
+      const radius = mix(450, 1, smooth((p - .24) / .76));
+      const centerY = clamp(y, 0, H);
+      const mask = c.createRadialGradient(x, centerY, radius * .55, x, centerY, Math.max(1, radius));
+      mask.addColorStop(0, '#050c1300');
+      mask.addColorStop(1, '#050c13');
+      rect(mask);
+      if (p > .84) shade('#050c13', smooth((p - .84) / .16));
+    }
+
+    function caveInterior(p, time) {
+      const step = smooth(p);
+      const view = room('cave', { focus: mix(180, 290, step), zoom: mix(1.10, 1.015, step) });
+      // The wall is in the room texture. The hanging hazard is a separate live-game sprite.
+      drawImage('icicles', view.x(297), view.y(145), 236 * view.scale, 263 * view.scale);
+      mage(view, 83, 425, time, { scale: mix(.78, .57, step) });
+      shade('#0a1d30', .14 + .20 * (1 - step));
+      glow(view.x(100), view.y(360), 130, '#b9ddff', .17 * (1 - step) + .08);
+      particles(time, 'cave', .63);
+      edgeProp('frost', 946 + 15 * p, 495, 120, time, .75);
+      shade('#050c13', 1 - smooth(p * 2.3));
+    }
+
+    function resonate(time, p, owned = ['green', 'blue', 'red']) {
+      const palette = { green: '#a2f6a2', blue: '#8bdcff', red: '#ffad70' };
+      const cores = Object.keys(palette).filter(id => owned.includes(id));
+      const x = 480;
+      const y = 235;
+      const rotation = smooth(p);
+      const gather = smooth((p - .48) / .45);
+      const rx = mix(182, 91, gather);
+      const ry = rx * .66;
+      const fade = 1 - smooth((p - .84) / .16);
+      glow(x, y, mix(95, 235, gather), '#ffe4a9', .13 + .43 * gather);
+      if (cores.length > 1) {
+        c.save();
+        c.strokeStyle = '#f6e3af';
+        c.lineWidth = 1.3;
+        c.globalAlpha = (.24 + .10 * gather) * fade;
+        c.beginPath();
+        c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+
+        const points = cores.map((id, index) => {
+          const angle = -Math.PI / 2 + index * 2 * Math.PI / cores.length + rotation * 1.12;
+          return { id, x: x + Math.cos(angle) * rx, y: y + Math.sin(angle) * ry };
+        });
+        points.sort((a, b) => a.y - b.y);
+        for (const point of points) {
+          const height = mix(72, 47, gather);
+          const color = palette[point.id];
+          glow(point.x, point.y, height * 1.4, color, .45 * fade);
+          prop(point.id, point.x, point.y, height, fade);
+          star(point.x + height * .64, point.y - height * .32, height * .09, color, .68 * fade);
+        }
+      } else if (cores.length === 1) {
+        coreGlyph(cores[0], x, y, mix(77, 84, rotation), time);
+      }
+      particles(time, 'magic', .55 + .4 * p);
+    }
+
+    function forestToSnowGate(time, particlesTime) {
+      // The first two captions sample the same camera path and actor positions.
+      const approach = smooth(clamp(time / 4.5));
+      const step = smooth((time - 1.25) / 2.6);
+      const disappear = smooth((time - 3.25) / 1.1);
+      const fog = smooth((time - 3.18) / 1.32);
+      const x = mix(812, 858, step);
+      const view = room('forestGate', {
+        ground: 267, groundScreen: 370, focus: mix(840, 858, approach), zoom: mix(1.12, 1.28, approach),
+      });
+      mage(view, x, 267, particlesTime, { walk: time > 1.25 && time < 3.85, scale: .94, alpha: 1 - disappear });
+      coreGlyph('green', view.x(834 + 24 * step), view.y(176 + 24 * step), 55, particlesTime, 1 - smooth((time - 1.45) / 1.65));
+      glow(view.x(858), view.y(217), 85, '#c4e9dc', .26 + .16 * step);
+      particles(particlesTime, 'forest', .6 * (1 - fog));
+      particles(particlesTime, 'snow', fog * .85);
+      shade('#d8e9f2', fog);
+    }
+
     const shot = (duration, en, zh, draw, alternate) => ({ duration, en, zh, draw, alternate });
     const story = {
       opening: {
-        title: 'PROLOGUE · THE CALL',
-        images: ['home', 'forest', 'mage', 'green', 'blue', 'red'],
+        title: 'PROLOGUE · THE FADING LIGHT',
+        images: ['home', 'forest', 'mage', 'green', 'blue', 'red', 'fern'],
         shots: [
-          shot(4.2, 'Once, the elements lived in harmony.', '很久以前，四种元素相互维系，世界生生不息。', (p, t) => {
-            landscape('home', { zoom: 1.05 + .10 * p, cx: .48 + .08 * p, cy: .46 });
-            particles(t, 'forest');
-            glow(720, 120, 220, '#e7edb7', .15);
+          shot(4, 'Once, the elements lived in harmony.', '曾经，四种元素相互维系。', (p, t) => {
+            forestVista(p, t, 1 - smooth((p - .12) / .82));
           }),
-          shot(4.1, 'A young mage discovered that the land’s light was fading.', '一位年轻法师发现，大地的光芒正逐渐消失。', (p, t) => {
-            const view = room('forest', { zoom: 1.08 + .08 * p, focus: 290 });
-            mage(view, 238, 425, t, { scale: 1.12 });
-            glow(view.x(340), view.y(305), 115, '#f2df9f', .44);
-            sprite('spellbook', view.x(340), view.y(305) + Math.sin(t * 2) * 5, view.scale * .9);
-            particles(t, 'forest');
-            rect('#18302522');
+          shot(4, 'But slowly, the light began to fade.', '然而，大地的生命之光正在消逝。', (p, t) => {
+            const step = smooth(p);
+            const view = room('forest', { focus: mix(255, 290, step), zoom: mix(1.08, 1.28, step) });
+            shade('#213a42', .22);
+            sprite('idle-side-right', view.x(238), view.y(425), view.scale * 1.18);
+            const x = view.x(325);
+            const y = view.y(335);
+            glow(x, y, 110, '#e5d7a1', .3 * (1 - step) + .08);
+            star(x, y, 12 * (1 - step) + 2, '#e8eab3', .82);
+            particles(t, 'forest', .3);
+            sprite('spellbook', view.x(272), view.y(370) - step * 30, view.scale * .46, smooth((p - .25) / .5));
+            edgeProp('fern', 18, 505, 150, t, .85);
           }),
-          shot(4.2, 'Three hidden cores could restore the balance.', '传说，找回三颗失落的核心，便能恢复元素的平衡。', (p, t) => {
-            landscape('home', { zoom: 1.18, cx: .55, cy: .46 });
-            rect('#06151dc9');
-            glow(480, 245, 300, '#a2cbb2', .16);
-            cores(t, undefined, 480, 241, 1.02);
-            particles(t, 'magic', .8);
+          shot(3.5, 'Three lost cores hold the power to restore the balance.', '三颗失落的核心，藏着恢复平衡的力量。', (p, t) => {
+            landscape('forest', { zoom: 1.24, cx: .52 });
+            shade('#091824', .72);
+            glow(480, 297, 230, '#f8dca2', .15);
+            sprite('spellbook', 480, 415, 1.52);
+            glow(480, 320, 100, '#ffe3a4', .28);
+            ['green', 'blue', 'red'].forEach((id, i) => {
+              const alpha = smooth((p - i * .16) / .35);
+              const x = 320 + i * 160;
+              const y = 205 - 16 * Math.sin(i * Math.PI / 2);
+              beam(480, 316, x, y, '#e4d6a3', alpha * .40);
+              coreGlyph(id, x, y, 72, t, alpha);
+            });
+            particles(t, 'magic', .5);
           }),
-          shot(4.2, 'With four elements as his guide, he set out into the wild.', '带着火、水、土、草的力量，法师踏上了旅途。', (p, t) => {
-            const x = mix(165, 355, smooth(p));
-            const view = room('forest', { focus: x + 60, zoom: 1.03 });
-            mage(view, x, 425, t, { walk: true });
-            particles(t, 'forest');
-            glow(720, 140, 180, '#edecaa', .18);
+          shot(3.5, 'And so, the journey begins.', '于是，年轻法师踏上旅途。', (p, t) => {
+            const step = smooth(p);
+            const x = mix(39, 83, step);
+            const view = room('forest', { focus: mix(255, 230, step), zoom: mix(1.16, 1, step) });
+            mage(view, x, 425, t, { walk: p < .82, scale: mix(.76, .57, step) });
+            particles(t, 'forest', .54);
+            edgeProp('fern', mix(35, -120, step), 510, 175, t, .9);
+            glow(750, 120, 240, '#eee7b5', .14);
           }),
         ],
       },
       snow: {
-        title: 'CHAPTER II · BEYOND THE TREES',
+        title: 'CHAPTER II · BEYOND THE FOREST',
         images: ['forestGate', 'snow', 'mage', 'green'],
         shots: [
-          shot(3.6, 'The forest core points beyond the ancient gate.', '森林核心指引着法师，穿过古树山门。', (p, t) => {
-            const x = mix(812, 853, smooth(p));
-            const view = room('forestGate', { ground: 267, groundScreen: 357, zoom: 1.15, focus: 840 });
-            mage(view, x, 267, t, { walk: p < .75, alpha: 1 - smooth((p - .75) / .25) });
-            gateLight(view.x(858), view.y(217), t, '#b6fac3', 63);
-            prop('green', view.x(818), view.y(183), 35, .94);
-            particles(t, 'forest');
+          shot(2, 'The forest core points beyond the ancient gate.', '森林核心指引着法师，穿过古树山门。', (p, t) => {
+            forestToSnowGate(p * 2, t);
           }),
-          shot(3.8, 'Beyond the mist, an endless white wilderness awaits.', '穿过薄雾，眼前是一片无尽的冰雪世界。', (p, t) => {
-            const x = mix(78, 210, smooth(p));
-            const view = room('snow', { focus: 300, zoom: 1.02 });
-            mage(view, x, 425, t, { walk: true });
-            particles(t, 'snow', .8);
-            rect(`rgba(213,239,250,${.48 * (1 - smooth(p * 2))})`);
+          shot(2.5, 'Beyond the trees, a colder wind awaits.', '树林尽头，寒风渐起。', (p, t) => {
+            forestToSnowGate(2 + p * 2.5, t);
+          }),
+          shot(3, 'Beyond the mist, an endless white wilderness awaits.', '薄雾之外，是无尽的冰雪荒原。', (p, t) => {
+            const step = smooth(p);
+            const view = room('snow', { focus: mix(280, 240, step), zoom: mix(1.03, 1, step) });
+            mage(view, 83, 425, t, { scale: mix(.61, .57, step) });
+            particles(t, 'snow', .95);
+            shade('#d8e9f2', 1 - smooth(p * 2.5));
           }),
         ],
       },
       cave: {
         title: 'INTO THE ICEBOUND CAVE',
-        images: ['gate', 'cave', 'mage', 'arch'],
+        images: ['gate', 'arch', 'cave', 'mage', 'icicles', 'frost'],
         shots: [
-          shot(3.5, 'The ice yields to fire. A passage opens in the mountain.', '火焰融开冰封，山体深处的入口显露出来。', (p, t, { gateX = 365 }) => {
-            const x = mix(gateX, 476, smooth(p));
-            const view = room('gate', { groundScreen: 434, focus: 400, zoom: 1.03 });
+          shot(2, 'The ice yields to fire. A passage opens.', '冰层融化，山体中的通道显露出来。', (p, t, { gateX = 365 }) => {
+            const x = mix(Math.min(gateX, 461), 461, smooth(p));
+            const view = room('gate', { focus: 400, groundScreen: 433, zoom: 1.03 });
             drawImage('arch', view.x(411), view.y(267), 130 * view.scale, 158 * view.scale);
-            glow(view.x(476), view.y(348), 87, '#b6d9ef', .2);
-            mage(view, x, 425, t, {
-              walk: true, alpha: 1 - smooth((p - .78) / .22), scale: mix(.87, .69, smooth((p - .6) / .4)),
-            });
-            particles(t, 'cave');
-            for (let i = 0; i < 17; i++) {
-              const px = view.x(475) + (random(i + 77) - .5) * 65;
-              const py = view.y(330) + random(i + 44) * 70 - (t * 22) % 45;
-              glow(px, py, 9, '#e4f3fa', .15 * (1 - p));
+            mage(view, x, 425, t, { walk: true, scale: .87 });
+            particles(t, 'cave', .58);
+            for (let i = 0; i < 9; i++) {
+              const phase = (t * .6 + random(i + 22)) % 1;
+              glow(view.x(454 + random(i + 17) * 45), view.y(310 + phase * 105), 5, '#d5f1ff', .27 * (1 - phase));
             }
           }),
-          shot(3.4, 'The wind falls silent. Inside, the ice has a voice of its own.', '风雪在身后止息，冰窟深处传来低沉的回响。', (p, t) => {
-            const x = mix(83, 105, smooth(p));
-            const view = room('cave', { focus: 290, zoom: 1.04 });
-            rect('#03122544');
-            mage(view, x, 425, t, { walk: true });
-            glow(view.x(x + 25), view.y(375), 105, '#b7e8ff', .24);
-            particles(t, 'cave');
-          }),
+          shot(2.5, 'The wind falls silent.', '风雪在身后止息。', tunnel),
+          shot(2.5, 'Deep within, the ice waits.', '冰窟深处，新的挑战等待着法师。', caveInterior),
         ],
       },
       volcano: {
         title: 'CHAPTER III · THE LAST EMBER',
-        images: ['iceGate', 'volcano', 'mage', 'blue'],
+        images: ['iceGate', 'volcano', 'mage', 'blue', 'basalt'],
         shots: [
-          shot(3.7, 'The second core guides him to the edge of winter.', '冰雪核心指引法师，抵达冬日的尽头。', (p, t) => {
-            const x = mix(465, 548, smooth(p));
+          shot(2, 'The second core leads him to the edge of winter.', '冰雪核心引领法师抵达冬日尽头。', (p, t) => {
             const view = room('iceGate', { focus: 547, zoom: 1.08 });
-            mage(view, x, 425, t, { walk: true, alpha: 1 - smooth((p - .75) / .25) });
-            gateLight(view.x(554), view.y(320), t, '#ffce9d', 77);
-            prop('blue', view.x(490), view.y(280), 36, .9);
-            particles(t, 'snow', .65);
-            glow(780, 310, 210, '#ffae80', .19 * p);
+            mage(view, 465, 425, t, { scale: .86 });
+            coreGlyph('blue', view.x(490), view.y(280), 55, t);
+            glow(view.x(554), view.y(320), 120, '#ffb77f', .20 + .16 * p);
+            particles(t, 'snow', .75);
           }),
-          shot(3.9, 'Snow turns to ash. The last core lies within the fire.', '雪花化为灰烬，最后一颗核心藏在烈焰深处。', (p, t) => {
-            const x = mix(64, 143, smooth(p));
-            const view = room('volcano', { focus: 280, zoom: 1.04 });
-            mage(view, x, 425, t, { walk: true });
-            particles(t, 'ember');
-            glow(520, 420, 270, '#ff8b48', .2);
+          shot(2.5, 'A warm light breaks through the cold.', '一缕暖光穿过寒冷。', (p, t) => {
+            const step = smooth(p);
+            const view = room('iceGate', { focus: 547, zoom: mix(1.08, 1.75, step) });
+            mage(view, mix(465, 554, step), 425, t, { walk: true, alpha: 1 - smooth((p - .65) / .35) });
+            gateLight(view.x(554), view.y(320), t, '#ffc28f', 100);
+            particles(t, 'snow', 1 - p);
+            particles(t, 'ember', p);
+            glow(660, 300, 400, '#ffc187', p * .4);
+            shade('#f5b383', smooth((p - .55) / .45) * .93);
+          }),
+          shot(3, 'Snow turns to ash. The final core lies within the fire.', '雪花化为灰烬，最后的核心藏在烈焰深处。', (p, t) => {
+            const step = smooth(p);
+            const view = room('volcano', { focus: mix(330, 270, step), zoom: mix(1.04, 1, step) });
+            mage(view, 83, 425, t, { scale: mix(.72, .57, step) });
+            glow(555, 430, 280, '#ff9b58', .18);
+            particles(t, 'ember', .9);
+            edgeProp('basalt', 940 + 100 * p, 540, 180, t, .65);
+            shade('#f5b383', .93 * (1 - smooth(p * 2.5)));
           }),
         ],
       },
       ending: {
         title: 'EPILOGUE · THE LIGHT RETURNS',
-        images: ['final', 'home', 'mage', 'green', 'blue', 'red'],
+        images: ['final', 'volcano', 'snow', 'home', 'mage', 'green', 'blue', 'red', 'fern'],
         shots: [
-          shot(3.6, 'At last, the ember core is found.', '终于，法师找到了火山深处的红色核心。', (p, t) => {
-            const view = room('final', { ground: 373, groundScreen: 398, focus: 909, zoom: 1.15 });
-            mage(view, 900, 373, t);
+          shot(3.5, 'At last, the ember core is found.', '终于，火山核心被寻获。', (p, t) => {
+            const step = smooth(p);
+            const view = room('final', { ground: 373, groundScreen: 398, focus: 909, zoom: mix(1.06, 1.18, step) });
+            mage(view, 900, 373, t, { scale: 1 });
             const x = view.x(918);
-            const y = view.y(324) - smooth(p) * 65;
-            glow(x, y, 143, '#ff9e65', .62);
-            prop('red', x, y, 60 + 12 * p);
-            particles(t, 'ember', .8);
+            const y = view.y(324) - step * 73;
+            coreGlyph('red', x, y, mix(50, 83, step), t);
+            particles(t, 'ember', .75);
+            glow(x, y, 185, '#ffbc7c', .23);
           }),
-          shot(4.2, 'The cores answer one another. Their light joins as one.', '核心彼此呼应，光芒汇聚成一股力量。', (p, t, { owned }) => {
+          shot(4.5, 'The cores answer one another. Their light joins as one.', '核心彼此呼应，光芒汇聚成一股力量。', (p, t, { owned }) => {
             landscape('final', { zoom: 1.12, cx: .75 });
-            rect('#160d18cf');
-            cores(t, owned, 480, 237, 1 - .18 * smooth((p - .6) / .4));
-            glow(480, 240, 280, '#ffde9e', .12 + .3 * p);
-            particles(t, 'magic', .9);
-            if (p > .7) rect(`rgba(255,239,192,${smooth((p - .7) / .3) * .32})`);
-          }, ['The recovered light rises from the ember.', '火山核心的光芒再次升起。']),
-          shot(4.2, 'Life returns to the land, one small spark at a time.', '光芒重新照亮大地，生机一点一点归来。', (p, t, { owned }) => {
-            landscape('home', { zoom: 1.2 - .13 * smooth(p), cx: .52, cy: .48 });
-            glow(700, 140, 300, '#fff0b5', .31);
-            particles(t, 'forest', 1.15);
-            if (owned?.length < 3) rect('#15262e35');
-          }, ['The ember shines. Other secrets remain to be found.', '火山核心重新发光，其他秘密仍等待探索。']),
-          shot(3.6, 'Every journey begins with a single spark.', '每一段旅途，都始于一束微光。', (p, t) => {
-            landscape('home', { zoom: 1.08, cx: .55, cy: .47 });
-            rect('#0518196f');
-            glow(480, 235, 225, '#e9e4ab', .14);
-            sprite('idle-back', 480, 365, 1.55);
-            particles(t, 'magic', .8);
-            c.fillStyle = '#f4e7b8';
+            shade('#160e20', .74);
+            resonate(t, p, owned);
+            shade('#fff0c0', .45 * smooth((p - .82) / .18));
+          }, ['The recovered light rises from the ember.', '已寻获的核心再次发光。']),
+          shot(5, 'Life returns to the land, one small spark at a time.', '光芒重新照亮大地，生机渐渐归来。', (p, t, { owned }) => {
+            if (owned && owned.length < 3) {
+              landscape('final', { zoom: 1.07, cx: .75 });
+              shade('#172331', .37);
+              coreGlyph('red', 480, 242, 77, t);
+              particles(t, 'ember', .45);
+              return;
+            }
+            const part = Math.min(2, Math.floor(p * 3));
+            const local = p * 3 - part;
+            if (part === 0) {
+              landscape('volcano', { zoom: 1.03, cx: .5 });
+              glow(490, 360, 300, '#f7c18a', .12 + .22 * smooth(local));
+              particles(t, 'ember', .55);
+            } else if (part === 1) {
+              landscape('snow', { zoom: 1.03, cx: .5 });
+              glow(700, 135, 350, '#ffe5bd', .13 + .30 * smooth(local));
+              particles(t, 'snow', .45);
+              lightMotifs(t, .38 * smooth(local));
+            } else forestVista(0, t, .4 + .6 * smooth(local));
+            // The final forest continues into the epilogue without the outgoing gold dissolve.
+            const outgoing = part === 2 ? 0 : .33 * smooth((local - .86) / .14);
+            shade('#fff0c0', .48 * (1 - smooth(local * 5)) + outgoing);
+          }, ['The ember shines. Other secrets remain to be found.', '红色核心重新发光，其他秘密仍等待探索。']),
+          shot(4, 'Every journey begins with a single spark.', '每一段旅途，都始于一束微光。', (p, t, { owned }) => {
+            const complete = !owned || owned.length === 3;
+            if (complete) {
+              forestVista(0, t, 1);
+            } else {
+              landscape('final', { zoom: 1.04, cx: .75 });
+              shade('#14202a', .35);
+              particles(t, 'ember', .4);
+            }
+            const reveal = complete ? smooth(p / .15) : 1;
+            shade('#07181b', (.16 + .15 * smooth(p)) * reveal);
+            sprite('idle-back', 480, 387, 1.45, reveal);
+
+            c.save();
+            c.globalAlpha = smooth((p - .16) / .48);
             c.textAlign = 'center';
-            c.font = '600 26px Georgia, serif';
-            c.fillText('ELEMENTAL JOURNEY', 480, 166);
+            c.fillStyle = '#fff0cf';
+            c.font = '600 34px Georgia, serif';
+            c.fillText('ELEMENTAL JOURNEY', 480, 169);
             c.font = '13px system-ui';
-            c.fillStyle = '#ded7b8';
-            c.fillText('THE END', 480, 192);
+            c.letterSpacing = '4px';
+            c.fillStyle = '#e6ddbc';
+            c.fillText(complete ? 'THE LIGHT RETURNS' : 'THE JOURNEY CONTINUES', 480, 199);
+            c.restore();
           }),
         ],
       },
@@ -380,6 +558,7 @@
       cancelAnimationFrame(frame);
       clearTimeout(loadTimeout);
       root.close();
+      root.style.removeProperty('opacity');
       done?.();
     }
 
@@ -390,7 +569,7 @@
       scene.lastFrame = now;
       if (scene.time >= scene.duration) return finish();
 
-      let local = scene.time;
+      let local = clamp(scene.time, 0, scene.duration - .001);
       let index = 0;
       while (index < scene.shots.length - 1 && local >= scene.shots[index].duration) {
         local -= scene.shots[index].duration;
@@ -402,8 +581,14 @@
       current.draw(reduced ? .5 : clamp(local / current.duration), reduced ? 0 : scene.time, scene.options);
       vignette();
       if (!reduced) {
-        const fade = Math.max(1 - smooth(local / .48), smooth((local - current.duration + .55) / .55));
+        // These fades span the sequence, so a caption boundary can share the same shot and lighting.
+        const endingFade = smooth((scene.time - scene.duration + .22) / .22);
+        const fade = Math.max(1 - smooth(scene.time / .28), endingFade * .36);
         rect(`rgba(4,9,13,${clamp(fade)})`);
+        if (endingFade && scene.options.drawGameplay) {
+          scene.options.drawGameplay();
+          root.style.opacity = 1 - endingFade;
+        }
       }
       if (scene.index !== index) {
         scene.index = index;

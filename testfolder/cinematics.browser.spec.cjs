@@ -5,12 +5,13 @@ const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
 const { skipCinematic } = require('./fixtures/cinematics.cjs');
+const { installCinematicFrameSampler, startCinematicFrames, cinematicFrameAt } = require('./fixtures/cinematic-frames.cjs');
 const { serveBuild } = require('./fixtures/serve-build.cjs');
 
 const repo = resolve(__dirname, '..');
 const titles = {
-  opening: 'PROLOGUE · THE CALL',
-  snow: 'CHAPTER II · BEYOND THE TREES',
+  opening: 'PROLOGUE · THE FADING LIGHT',
+  snow: 'CHAPTER II · BEYOND THE FOREST',
   cave: 'INTO THE ICEBOUND CAVE',
   volcano: 'CHAPTER III · THE LAST EMBER',
   ending: 'EPILOGUE · THE LIGHT RETURNS',
@@ -44,8 +45,8 @@ async function expectCinematic(page, id) {
   await expect(page.locator('#cinematic-chapter')).toHaveText(titles[id]);
 }
 
-async function startGame(page) {
-  await page.goto(offlinePage);
+async function startGame(page, url = offlinePage) {
+  await page.goto(url);
   await page.locator('#start').click();
   await skipCinematic(page);
 }
@@ -74,6 +75,13 @@ async function approachExit(page) {
     const ground = room.ground.find(([left, , width]) => x >= left && x < left + width);
     Object.assign(player, { x: room.start + x, y: ground[1], grounded: true, vx: 0, vy: 0 });
   });
+}
+
+async function crossWorldExit(page, scene) {
+  await approachExit(page);
+  await page.keyboard.down('d');
+  await expectCinematic(page, scene);
+  await page.keyboard.up('d');
 }
 
 test('公开版在项目子路径自然播完开场，后台停表并隔离输入', async ({ page }) => {
@@ -119,7 +127,7 @@ test('公开版在项目子路径自然播完开场，后台停表并隔离输�
       delete document.hidden;
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await expect(caption).toHaveText('With four elements as his guide, he set out into the wild.', { timeout: 18_000 });
+    await expect(caption).toHaveText('And so, the journey begins.', { timeout: 18_000 });
     await expect(page.locator('#ej-cinema')).toBeHidden({ timeout: 7000 });
     await expect(page.locator('#game')).toBeFocused();
     await expect(page.locator('#view')).toHaveAttribute('data-room', 'j01');
@@ -181,7 +189,7 @@ for (const natural of [true, false]) {
     expect(await page.evaluate(() => [stage().id, !!stage().state.open, caveEvents, caveSounds, paused, travel]))
       .toEqual(['i05', true, [], ['SFX_17'], true, null]);
     if (natural) {
-      await expect(page.locator('.ej-cinema-caption')).toContainText('The wind falls silent', { timeout: 6000 });
+      await expect(page.locator('.ej-cinema-caption')).toHaveText('Deep within, the ice waits.', { timeout: 6000 });
       await expect(page.locator('#ej-cinema')).toBeHidden({ timeout: 6000 });
     } else {
       await skipCinematic(page);
@@ -281,10 +289,7 @@ test('两个世界出口保留核心条件，三个核心的结局和重玩沿�
 
     await approachCore(page);
     await page.waitForFunction(() => treasures.has(stage().world));
-    await approachExit(page);
-    await page.keyboard.down('d');
-    await expectCinematic(page, scene);
-    await page.keyboard.up('d');
+    await crossWorldExit(page, scene);
     await expect(page.locator('#view')).toHaveAttribute('data-room', to);
     expect(await page.evaluate(() => [camera - stage().start, travel, paused])).toEqual([0, null, true]);
     await page.keyboard.press('Escape');
@@ -318,7 +323,7 @@ test('跳关获得红核使用双语缺失核心字幕，结算只记实际拾�
   await expectCinematic(page, 'ending');
   await expect(page.locator('#win')).toBeHidden();
   await expect(page.locator('.ej-cinema-caption')).toHaveText('The recovered light rises from the ember.', { timeout: 6000 });
-  await expect(page.locator('.ej-cinema-cn')).toHaveText('火山核心的光芒再次升起。');
+  await expect(page.locator('.ej-cinema-cn')).toHaveText('已寻获的核心再次发光。');
   await skipCinematic(page);
   await expect(page.locator('#win-count')).toHaveText('1 of 3 treasures found · 1 of 30 rooms cleared');
   expect(await page.evaluate(() => [...treasures])).toEqual(['fire']);
@@ -381,7 +386,7 @@ test('两种构建共享正式过场模块，独立审阅入口只在本地且�
   page.on('pageerror', error => errors.push(error.message));
   page.on('requestfailed', request => errors.push(request.url()));
   await page.goto(pathToFileURL(join(localSite, 'review.html')).href);
-  await expect(page.locator('time')).toHaveText(['16.7 s', '7.4 s', '6.9 s', '7.6 s', '15.6 s']);
+  await expect(page.locator('time')).toHaveText(['15.0 s', '7.5 s', '7.0 s', '7.5 s', '17.0 s']);
   for (const id of [...Object.keys(titles), 'cave']) {
     const button = page.locator(`[data-cinematic="${id}"]`);
     await button.click();
@@ -405,7 +410,7 @@ test('项目子路径缺少开场图时剧情仍继续，跳过后可移动且�
     await page.goto(server.url);
     await page.locator('#start').click();
     await expectCinematic(page, 'opening');
-    await expect(page.locator('.ej-cinema-caption')).toContainText('A young mage discovered', { timeout: 7000 });
+    await expect(page.locator('.ej-cinema-caption')).toHaveText('But slowly, the light began to fade.', { timeout: 7000 });
     await skipCinematic(page);
     const previousX = await page.evaluate(() => player.x);
     await page.keyboard.down('d');
@@ -415,4 +420,209 @@ test('项目子路径缺少开场图时剧情仍继续，跳过后可移动且�
   } finally {
     await server.close();
   }
+});
+
+test.describe('V2.2 分镜与交接', () => {
+  let server;
+  const coreFiles = ['jungle-treasure.png', 'ice-treasure.png', 'ember-treasure.png'];
+  const drawn = (frame, file) => frame.images.filter(image => image.path.endsWith('/' + file));
+  const cores = frame => frame.images.filter(image => coreFiles.includes(image.path.split('/').at(-1)));
+  const caption = page => page.locator('.ej-cinema-caption');
+
+  test.beforeAll(async () => {
+    server = await serveBuild(publicSite);
+  });
+  test.afterAll(async () => {
+    await server?.close();
+  });
+  test.beforeEach(async ({ page }) => {
+    await installCinematicFrameSampler(page);
+  });
+
+  async function collect(page, world, id) {
+    await selectRoom(page, world, id);
+    await approachCore(page);
+    await page.waitForFunction(() => treasures.has(stage().world));
+  }
+
+  async function ending(page, collected) {
+    await startGame(page, server.url);
+    if (collected.includes('jungle')) await collect(page, 'jungle', 'j10');
+    if (collected.includes('ice')) await collect(page, 'ice', 'i15');
+    await collect(page, 'volcano', 'v09');
+    await expectCinematic(page, 'ending');
+    await expect(page.locator('#win')).toBeHidden();
+    await startCinematicFrames(page);
+  }
+
+  test('森林字幕在 2 秒切换时沿用同一运镜，4.5 秒雪雾遮蔽世界切换', async ({ page }) => {
+    await startGame(page, server.url);
+    await collect(page, 'jungle', 'j10');
+    await crossWorldExit(page, 'snow');
+    await startCinematicFrames(page);
+    const before = await cinematicFrameAt(page, 1.999, true);
+    await expect(caption(page)).toHaveText('The forest core points beyond the ancient gate.');
+    const after = await cinematicFrameAt(page, 2.001, true);
+    await expect(caption(page)).toHaveText('Beyond the trees, a colder wind awaits.');
+    const approaching = await cinematicFrameAt(page, 2.2);
+    const [first] = drawn(before, 'j10.webp');
+    const [second] = drawn(after, 'j10.webp');
+    expect(second.box[0]).toBeCloseTo(first.box[0], 0);
+    expect(second.box[2]).toBeGreaterThan(first.box[2]);
+    expect(second.box[2]).toBeCloseTo(first.box[2], 0);
+    expect(drawn(approaching, 'j10.webp')[0].box[2]).toBeGreaterThan(second.box[2]);
+    expect(after.meanRgbChange).toBeLessThan(1);
+
+    const mist = await cinematicFrameAt(page, 4.499, true);
+    const snow = await cinematicFrameAt(page, 4.501, true);
+    expect(drawn(mist, 'j10.webp')).toHaveLength(1);
+    expect(drawn(snow, 'i01.webp')).toHaveLength(1);
+    expect(snow.meanRgbChange).toBeLessThan(.05);
+    await expect(caption(page)).toHaveText('Beyond the mist, an endless white wilderness awaits.');
+  });
+
+  test('完整结局的三颗核心等距共用单条椭圆，收拢时没有额外描线', async ({ page }) => {
+    await ending(page, ['jungle', 'ice']);
+    const radii = [];
+    for (const time of [4.6, 6.1]) {
+      const frame = await cinematicFrameAt(page, time);
+      expect(frame.ellipses).toHaveLength(1);
+      expect(frame.strokes).toBe(1);
+      const [x, y, rx, ry, rotation] = frame.ellipses[0];
+      expect([x, y, rotation]).toEqual([480, 235, 0]);
+      expect(ry / rx).toBeCloseTo(.66, 10);
+      radii.push(rx);
+      const sprites = cores(frame);
+      expect(sprites.map(image => image.path.split('/').at(-1)).sort()).toEqual([...coreFiles].sort());
+      const angles = sprites.map(({ box: [left, top, width, height] }) => {
+        const u = (left + width / 2 - x) / rx;
+        const v = (top + height / 2 - y) / ry;
+        expect(Math.hypot(u, v)).toBeCloseTo(1, 8);
+        return Math.atan2(v, u);
+      }).sort((a, b) => a - b);
+      for (let i = 1; i < angles.length; i++) expect(angles[i] - angles[i - 1]).toBeCloseTo(Math.PI * 2 / 3, 8);
+    }
+    expect(radii[1]).toBeLessThan(radii[0]);
+  });
+
+  test('结局 13 秒森林构图与颜色连续，法师和标题按批准节奏显现', async ({ page }) => {
+    await ending(page, ['jungle', 'ice']);
+    for (const time of [12.6, 12.9, 12.999]) {
+      const montage = await cinematicFrameAt(page, time, true);
+      expect(drawn(montage, 'home.webp')).toHaveLength(1);
+      expect(drawn(montage, 'mage-atlas.png')).toHaveLength(0);
+      expect(montage.fills).not.toContain('#fff0c0');
+    }
+    await expect(caption(page)).toHaveText('Life returns to the land, one small spark at a time.');
+    const first = await cinematicFrameAt(page, 13.001, true);
+    await expect(caption(page)).toHaveText('Every journey begins with a single spark.');
+    expect(first.meanRgbChange).toBeLessThan(.05);
+    const middle = await cinematicFrameAt(page, 13.3);
+    const final = await cinematicFrameAt(page, 13.6);
+    for (const frame of [middle, final]) {
+      expect(drawn(frame, 'home.webp')[0].box).toEqual(drawn(first, 'home.webp')[0].box);
+    }
+    expect(drawn(first, 'mage-atlas.png')[0].alpha).toBeLessThan(.001);
+    expect(drawn(middle, 'mage-atlas.png')[0].alpha).toBeCloseTo(.5, 4);
+    expect(drawn(final, 'mage-atlas.png')[0].alpha).toBe(1);
+    expect(final.titles).toEqual([['ELEMENTAL JOURNEY', 0], ['THE LIGHT RETURNS', 0]]);
+    expect((await cinematicFrameAt(page, 15)).titles[1][1]).toBeGreaterThan(.7);
+  });
+
+  test('三种未集齐核心组合仅渲染已取得的核心，并使用替代结局和实际计数', async ({ page }) => {
+    for (const owned of [[], ['jungle'], ['ice']]) {
+      await ending(page, owned);
+      const frame = await cinematicFrameAt(page, 4.6);
+      const expected = [coreFiles[2]];
+      if (owned.includes('jungle')) expected.push(coreFiles[0]);
+      if (owned.includes('ice')) expected.push(coreFiles[1]);
+      expect(cores(frame).map(image => image.path.split('/').at(-1)).sort()).toEqual(expected.sort());
+      expect(frame.ellipses).toHaveLength(owned.length);
+      await expect(caption(page)).toHaveText('The recovered light rises from the ember.');
+      await expect(page.locator('.ej-cinema-cn')).toHaveText('已寻获的核心再次发光。');
+      const montage = await cinematicFrameAt(page, 12.9);
+      expect(drawn(montage, 'v09.webp')).toHaveLength(1);
+      expect(drawn(montage, 'home.webp')).toHaveLength(0);
+      await expect(caption(page)).toHaveText('The ember shines. Other secrets remain to be found.');
+      await expect(page.locator('.ej-cinema-cn')).toHaveText('红色核心重新发光，其他秘密仍等待探索。');
+      expect((await cinematicFrameAt(page, 15)).titles[1][0]).toBe('THE JOURNEY CONTINUES');
+      await expect(page.locator('#win')).toBeHidden();
+      await cinematicFrameAt(page, 17.001);
+      await expect(page.locator('#win-count')).toHaveText((owned.length + 1) + ' of 3 treasures found · 1 of 30 rooms cleared');
+    }
+  });
+
+  test('冰窟过场只绘制开放拱门并揭晓 i06 原有垂冰', async ({ page }) => {
+    await startGame(page, server.url);
+    await selectRoom(page, 'ice', 'i05');
+    await page.evaluate(() => { player.x = stage().start + 365; });
+    await page.keyboard.press('1');
+    await page.keyboard.down('e');
+    await expectCinematic(page, 'cave');
+    await page.keyboard.up('e');
+    await startCinematicFrames(page);
+    for (const time of [1, 3.3]) {
+      const frame = await cinematicFrameAt(page, time);
+      expect(drawn(frame, 'i05.webp')).toHaveLength(1);
+      expect(drawn(frame, 'open-cave-entry.png')).toHaveLength(1);
+      expect(drawn(frame, 'cave-entry-ice.png')).toHaveLength(0);
+    }
+    const cave = await cinematicFrameAt(page, 5.8);
+    expect(drawn(cave, 'i06.webp')).toHaveLength(1);
+    expect(drawn(cave, 'hanging-icicles.png')).toHaveLength(1);
+    expect(drawn(cave, 'open-cave-entry.png')).toHaveLength(0);
+    await cinematicFrameAt(page, 7.001);
+    expect(await page.evaluate(() => [stage().id, player.x - stage().start, player.y, camera - stage().start]))
+      .toEqual(['i06', 83, 425, 0]);
+  });
+
+  test('开场和两次跨世界交接淡入实际游戏坐标，画面交接期间模拟暂停', async ({ page }) => {
+    await page.goto(server.url);
+    await page.evaluate(() => {
+      window.drawnHandoffs = [];
+      const draw = paint;
+      paint = () => {
+        if (paused && ElementalJourneyWeb.cinematics.active) drawnHandoffs.push(stage().id);
+        draw();
+      };
+    });
+
+    async function handoff(room, duration) {
+      await startCinematicFrames(page);
+      const before = await page.evaluate(() => [stage().id, player.x - stage().start, player.y,
+        camera - stage().start, gameTime]);
+      const [id, x, y, cameraX] = before;
+      expect([id, y, cameraX]).toEqual([room, 425, 0]);
+      if (room === 'j01') expect(x).toBe(83);
+      else {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(2.2);
+      }
+
+      await cinematicFrameAt(page, duration - .11);
+      const dialog = page.locator('#ej-cinema');
+      await expect(dialog).toBeVisible();
+      await expect(page.locator('#cinematic-skip')).toBeFocused();
+      expect(await dialog.evaluate(node => Number(node.style.opacity))).toBeCloseTo(.5, 6);
+      expect(await page.evaluate(() => [drawnHandoffs.at(-1), paused])).toEqual([room, true]);
+
+      const after = await page.evaluate(duration => {
+        cinematicFrames.step(duration + .001);
+        return [stage().id, player.x - stage().start, player.y, camera - stage().start, gameTime];
+      }, duration);
+      expect(after).toEqual(before);
+      await expect(dialog).toBeHidden();
+      await expect(page.locator('#game')).toBeFocused();
+    }
+
+    await page.locator('#start').click();
+    await expectCinematic(page, 'opening');
+    await handoff('j01', 15);
+    await collect(page, 'jungle', 'j10');
+    await crossWorldExit(page, 'snow');
+    await handoff('i01', 7.5);
+    await collect(page, 'ice', 'i15');
+    await crossWorldExit(page, 'volcano');
+    await handoff('v01', 7.5);
+  });
 });
