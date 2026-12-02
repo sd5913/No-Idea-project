@@ -1,10 +1,11 @@
 const { execFileSync } = require('node:child_process');
 const { copyFile, mkdir, mkdtemp, readFile, rm, symlink } = require('node:fs/promises');
-const { createServer } = require('node:http');
 const { tmpdir } = require('node:os');
-const { extname, join, resolve, sep } = require('node:path');
+const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
+const { skipCinematic } = require('./fixtures/cinematics.cjs');
+const { serveBuild } = require('./fixtures/serve-build.cjs');
 const manifest = require('../assets/audio/audio-manifest.json');
 
 const site = resolve(__dirname, '../_site-audio');
@@ -31,31 +32,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (publicWorkspace) await rm(publicWorkspace, { recursive: true, force: true });
 });
-
-async function serveBuild(directory) {
-  const project = '/No-Idea-project/';
-  const mimeTypes = {
-    '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
-    '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.png': 'image/png', '.webp': 'image/webp',
-  };
-  const server = createServer(async (request, response) => {
-    const pathname = new URL(request.url, 'http://localhost').pathname;
-    const file = resolve(directory, pathname.slice(project.length) || 'index.html');
-    try {
-      if (!pathname.startsWith(project) || !file.startsWith(directory + sep)) throw new Error('Outside the test site');
-      const body = await readFile(file);
-      response.writeHead(200, { 'Content-Type': mimeTypes[extname(file)], 'Content-Length': body.length });
-      response.end(body);
-    } catch {
-      response.writeHead(404).end();
-    }
-  });
-  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
-  return {
-    url: `http://127.0.0.1:${server.address().port}${project}`,
-    close: () => new Promise(resolve => server.close(resolve)),
-  };
-}
 
 async function traceAudio(page, { rejectBgm = false, missingJump = false } = {}) {
   const errors = [];
@@ -199,6 +175,8 @@ test('file:// 的真实 BGM 在可信交互后播放，跨菜单、世界和重�
   await page.keyboard.press('Escape');
   const startTime = await page.evaluate(() => audioTrace.bgm[0].currentTime);
   await page.locator('#start').click();
+  await page.waitForFunction(time => paused && audioTrace.bgm[0].currentTime > time + .1, startTime);
+  await skipCinematic(page);
   await page.locator('#map-open').click();
   await page.waitForFunction(time => paused && audioTrace.bgm[0].currentTime > time + .1, startTime);
   await page.locator('#map [data-world="ice"]').click();
@@ -211,6 +189,9 @@ test('file:// 的真实 BGM 在可信交互后播放，跨菜单、世界和重�
   await page.keyboard.down('d');
   await expect(page.locator('#view')).toHaveAttribute('data-room', 'v01');
   await page.keyboard.up('d');
+  const timeAtTransition = await page.evaluate(() => audioTrace.bgm[0].currentTime);
+  await page.waitForFunction(time => paused && audioTrace.bgm[0].currentTime > time + .1, timeAtTransition);
+  await skipCinematic(page);
   await page.locator('#retry').click();
   const beforeMute = await page.evaluate(() => {
     ElementalJourneyWeb.audio.setMuted(true);
@@ -256,6 +237,7 @@ test('标准构建在项目子路径解锁 BGM，切换世界后沿用同一声�
     })).toEqual([startSeconds, endSeconds, true, startSeconds]);
     await page.keyboard.press('Escape');
     await page.locator('#start').click();
+    await skipCinematic(page);
     for (const [world, room] of [['ice', 'i10'], ['volcano', 'v02']]) {
       await page.locator('#map-open').click();
       await page.locator(`#map [data-world="${world}"]`).click();
@@ -308,6 +290,7 @@ test('标准构建解码失败时原 MP3 仍可通过单个媒体实例播放', 
     });
     await page.goto(server.url);
     await page.locator('#start').click();
+    await skipCinematic(page);
     await page.waitForFunction(() => audioTrace.bgm[0]?.currentTime > .05);
     await page.locator('#audio-open').click();
     await audioSettings(page).done.click();
@@ -366,6 +349,7 @@ test('本地文件的两处设置入口共用偏好，真实媒体响应调节�
   expect(await page.evaluate(() => audioTrace.mediaLevels.at(-1))).toEqual({ file: 'sfx_ui_click.wav', volume: .99, muted: false });
 
   await page.locator('#start').click();
+  await skipCinematic(page);
   await page.getByRole('button', { name: 'Audio Settings', exact: true }).click();
   await expect(music).toHaveValue('100');
   await expect(effects).toHaveValue('99');
@@ -388,6 +372,7 @@ test('本地文件的两处设置入口共用偏好，真实媒体响应调节�
 test('游戏内设置清理当前输入，拦截游戏快捷键和指针，Escape 恢复游戏和焦点', async ({ page }) => {
   await page.goto(offlinePage);
   await page.locator('#start').click();
+  await skipCinematic(page);
   await page.keyboard.down('d');
   await page.waitForFunction(() => player.x >= stage().start + 100);
   await page.keyboard.down('e');
@@ -442,6 +427,7 @@ test('窄屏可触控设置，媒体与存储受限时仍可修改当前偏好�
     await expect(mute).toBeChecked();
     await done.tap();
     await page.locator('#start').tap();
+    await skipCinematic(page, 'tap');
     await expectMobileHudLayout(page);
 
     await page.setViewportSize({ width: 320, height: 640 });
@@ -572,6 +558,7 @@ test('标准构建的 MP3 缺失时仍能操作游戏和调节音效', async ({ 
     await page.route('**/bgm_shared_theme.mp3', route => route.fulfill({ status: 404 }));
     await page.goto(server.url);
     await page.locator('#start').click();
+    await skipCinematic(page);
     await page.waitForFunction(() => Boolean(audioTrace.bgm[0]?.error));
     const start = await page.evaluate(() => player.x);
     await page.keyboard.down('d');
@@ -597,6 +584,7 @@ test('BGM 拒播和跳跃文件缺失时游戏仍可操作，失败音频请求�
   const errors = await traceAudio(page, { rejectBgm: true, missingJump: true });
   await page.goto(offlinePage);
   await page.locator('#start').click();
+  await skipCinematic(page);
   await expect(page.locator('#game')).toBeVisible();
   const before = await page.evaluate(() => player.x);
   await page.keyboard.down('d');
@@ -623,6 +611,7 @@ test('file:// 播放正式单发音效及独立循环测试素材，并及时释
     document.querySelector('#start').addEventListener('click', event => fixture.unlock(event), { once: true });
   });
   await page.locator('#start').click();
+  await skipCinematic(page);
   const firstManual = await page.evaluate(() => audioTrace.media.length);
   expect(await page.evaluate(async () => {
     const audio = ElementalJourneyWeb.audio;
@@ -659,6 +648,7 @@ test('file:// 界面操作各请求一次音效，首击实际播放，自动开
   await page.waitForFunction(() => audioTrace.playedFiles.includes('sfx_ui_click.wav'));
   await checkClick(key('Escape'));
   await checkClick(click('#start'));
+  await skipCinematic(page);
   await checkClick(key('m'));
   await checkClick(click('#map [data-world="ice"]'));
   await checkClick(click('#map-back'));
@@ -690,6 +680,7 @@ test('键盘与触屏共用元素切换音效，重复选择和加载关卡时�
     const errors = await traceAudio(page);
     await page.goto(offlinePage);
     await page.locator('#start').tap();
+    await skipCinematic(page, 'tap');
     const elementSounds = async () => (await requestedSfx(page)).filter(file => file === 'sfx_element_select.wav');
     expect(await elementSounds()).toHaveLength(0);
     await page.keyboard.press('2');
@@ -718,6 +709,7 @@ test('file:// 的 E 键和鼠标施法保持静默，暂停、失去捕获、重
   await page.goto(offlinePage);
   const gameSounds = await recordGameSounds(page);
   await page.locator('#start').click();
+  await skipCinematic(page);
   await page.evaluate(() => { player.x = stage().start + 193; });
   await page.keyboard.press('e');
   await waitForCastEnd(page);
@@ -783,6 +775,7 @@ test('触屏 Cast 与直接触按画布仍可持续施法，取消与松手全�
     await page.goto(offlinePage);
     const gameSounds = await recordGameSounds(page);
     await page.locator('#start').tap();
+    await skipCinematic(page, 'tap');
     const input = await page.context().newCDPSession(page);
     let touching = false;
     const hold = async (x, y) => {
@@ -825,6 +818,7 @@ test('file:// 融冰进度保持静默，雪堆完全融开后实际播放融冰
   const errors = await traceAudio(page);
   await page.goto(offlinePage);
   await page.locator('#start').click();
+  await skipCinematic(page);
   await page.locator('#map-open').click();
   await page.locator('#map [data-world="ice"]').click();
   await page.locator('#map [data-level="i01"]').click();
@@ -846,6 +840,7 @@ test('最终宝物只播放胜利音，结算暂停期间自然播完', async ({
   const errors = await traceAudio(page);
   await page.goto(offlinePage);
   await page.locator('#start').click();
+  await skipCinematic(page);
   await page.locator('#map-open').click();
   await page.locator('#map [data-world="volcano"]').click();
   await page.locator('#map [data-level="v09"]').click();
@@ -854,6 +849,9 @@ test('最终宝物只播放胜利音，结算暂停期间自然播完', async ({
     const gem = s.features.find(feature => feature.kind === 'gem');
     Object.assign(player, { x: s.start + gem.x, y: gem.y + 22, grounded: false });
   });
+  await expect(page.locator('#ej-cinema')).toBeVisible();
+  await expect(page.locator('#win')).toBeHidden();
+  await skipCinematic(page);
   await expect(page.locator('#win')).toBeVisible();
   await page.waitForFunction(() => paused && audioTrace.endedFiles.includes('sfx_victory.wav'));
   expect((await requestedSfx(page)).filter(file => file !== 'sfx_ui_click.wav')).toEqual(['sfx_victory.wav']);
@@ -873,6 +871,7 @@ test('localhost 可解码 16 个活动 WAV，蒸汽生成时单播，续时、�
   try {
     await page.goto(server.url);
     await page.locator('#start').click();
+    await skipCinematic(page);
     await page.waitForFunction(() => audioTrace.contexts[0]?.state === 'running' &&
       audioTrace.musicSources.length === 1 && (audioTrace.playedFiles.includes('sfx_ui_click.wav') ||
         audioTrace.bufferSources.some(source => Math.abs(source.duration - .09) < .001)));

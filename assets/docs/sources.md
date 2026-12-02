@@ -16,6 +16,8 @@
 
 雪山参考为 `Snow Mountain.png`，用于山脊、冰洞和冰雪地表的造型与配色。
 
+D2 的 i06 左壁以现有冰窟地图与地形层为参考，经 ImageGen 生成岩壁素材并合成进房间地形。地图总览使用同一段合成画面。 [D2 开发记录](../../process/playtest/cinematics-development.md)
+
 ### Volcano
 
 火山参考为 `Volcano.png`，用于火山口、洞厅、熔岩地形和遗迹的造型与配色。

@@ -3,6 +3,7 @@
 
   const data = JSON.parse(document.getElementById('game-data').textContent);
   const audio = globalThis.createElementalJourneyAudio?.(data.audio);
+  const cinematics = globalThis.createElementalJourneyCinematics?.(data);
 
   function playSfx(id) {
     try { void Promise.resolve(audio?.playSfx(id)).catch(() => {}); } catch {}
@@ -227,7 +228,7 @@
         prepareRoom(next, 'low');
         prepareRoomSprites(next, 'low');
       }
-      if (previous?.world === scene.world) {
+      if (!scene.closedEntrance && previous?.world === scene.world) {
         prepareRoom(previous, 'low');
         prepareRoomSprites(previous, 'low');
       }
@@ -787,8 +788,8 @@
       loadScene(stage());
       paused = false;
       resizeCanvas();
-      focusGame();
       playUiClick(event);
+      if (!playCinematic('opening')) focusGame();
     });
     get('home-guide').addEventListener('click', event => {
       void activateAudio(event);
@@ -849,6 +850,7 @@
 
   window.ElementalJourneyWeb = {
     audio, playSfx, playInputSound, playUiClick,
+    cinematics,
     atHome: () => !get('home').hidden,
     worldStart: scene => worldStarts.get(worldId(scene)),
     worldEnd: scene => worldStarts.get(worldId(scene)) + data[worldId(scene)].world.width,
@@ -856,7 +858,14 @@
       const room = roomData.get(scene.id);
       scene.ground = room.collision.ground.map(({ x, y, width, solid }) => solid ? [x, y, width, solid] : [x, y, width]);
       if (room.collision.solids) {
-        scene.solidBlocks = room.collision.solids.map(({ x, y, width: w, height: h }) => ({ x, y, w, h }));
+        scene.solidBlocks = room.collision.solids.map(({ x, y, width: w, height: h, closedEntrance }) => {
+          const block = { x, y, w, h };
+          if (closedEntrance) {
+            scene.closedEntrance = block;
+            scene.spawn = room.spawn;
+          }
+          return block;
+        });
       }
       if (room.exit.surfaceJoin) scene.surfaceExit = room.exit.next;
       if (scene.vine && room.vine) scene.vine = { ...scene.vine, ...room.vine };
