@@ -409,7 +409,8 @@ test('两种构建均打包 16 个单发音效和 1 个 BGM，并排除归档音
     const html = readFileSync(join(output, 'index.html'), 'utf8');
     const data = JSON.parse(html.match(/<script id="game-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
     assert.deepEqual(data.audio, { ...pack, manifest: { ...manifest, sfx } });
-    assert(html.indexOf('src="audio.js"') < html.indexOf('src="game.js"'));
+    const scripts = [...html.matchAll(/<script src="([^"]+)">/g)].map(match => match[1]);
+    assert.deepEqual(scripts, ['audio.js', 'cinematics.js', 'game.js', 'engine.js'].map(file => file + '?v=' + data.buildVersion));
     const audioDirectory = join(output, data.audio.base);
     const files = readdirSync(audioDirectory, { recursive: true, withFileTypes: true })
       .filter(entry => entry.isFile()).map(entry => join(entry.parentPath, entry.name)).sort();

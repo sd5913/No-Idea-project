@@ -244,11 +244,12 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
       Object.defineProperty(HTMLImageElement.prototype, 'src', {
         ...src,
         set(value) {
-          if (value.endsWith('/cave-entry-ice.png')) {
+          const path = new URL(value, document.baseURI).pathname;
+          if (path.endsWith('/cave-entry-ice.png')) {
             gate.releaseIce = () => src.set.call(this, value);
             return;
           }
-          if (value.endsWith('/open-cave-entry.png')) {
+          if (path.endsWith('/open-cave-entry.png')) {
             this.addEventListener('load', () => { gate.frameReady = true; }, { once: true });
           }
           src.set.call(this, value);
@@ -262,7 +263,7 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
         return setTransform.apply(this, args);
       };
       context.drawImage = function (image, ...args) {
-        const file = image.src?.split('/').at(-1);
+        const file = image.src && new URL(image.src).pathname.split('/').at(-1);
         if (this.canvas.id === 'game' && tracked.has(file)) gate.drawn.push([file, ...args]);
         return drawImage.call(this, image, ...args);
       };
@@ -463,7 +464,7 @@ test.describe('正式版蒸汽井道', () => {
         return setTransform.apply(this, args);
       };
       context.drawImage = function (image, ...args) {
-        const file = image.src?.split('/').at(-1);
+        const file = image.src && new URL(image.src).pathname.split('/').at(-1);
         if (this.canvas.id === 'game') {
           if (tracked.has(file)) window.shaftDraws.push([file, ...args]);
           if (image instanceof HTMLCanvasElement) window.shaftMargins.push([image.width, image.height, args[1]]);

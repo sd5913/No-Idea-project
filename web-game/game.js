@@ -17,7 +17,8 @@
 
   const playUiClick = event => playInputSound('SFX_01', event);
   const get = id => document.getElementById(id);
-  const imageUrl = (pack, file) => data[pack].base + file;
+  const resourceUrl = globalThis.elementalJourneyResourceUrl ?? (path => path);
+  const imageUrl = (pack, file) => resourceUrl(data[pack].base + file);
   const worldsById = new Map(data.levels.worlds.map(world => [world.id, world]));
   const worldId = scene => scene.world === 'fire' ? 'volcano' : scene.world;
   const roomData = new Map(data.levels.demoWorldOrder.flatMap(id =>
@@ -43,7 +44,7 @@
     return img;
   };
   const available = img => img?.complete && img.naturalWidth > 0;
-  const webTexture = file => 'textures/' + file;
+  const webTexture = file => resourceUrl('textures/' + file);
   let mage;
 
   function prepareSprite(pack, id, priority = 'auto') {

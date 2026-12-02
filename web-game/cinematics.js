@@ -64,7 +64,7 @@
       if (!art[id]) return;
       if (!images.has(id)) {
         const image = new Image();
-        image.src = art[id];
+        image.src = globalThis.elementalJourneyResourceUrl?.(art[id]) ?? art[id];
         images.set(id, { image, ready: image.decode().catch(() => {}) });
       }
       return images.get(id).ready;

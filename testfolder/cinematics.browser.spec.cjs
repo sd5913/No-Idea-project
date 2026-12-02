@@ -129,10 +129,11 @@ test('公开版在项目子路径自然播完开场，后台停表并隔离输�
     await page.keyboard.up('d');
     await page.locator('#retry').click();
     await expect(page.locator('#ej-cinema')).toBeHidden();
+    const version = await page.locator('meta[name="game-build"]').getAttribute('content');
     for (const file of ['cinematics.js', 'textures/home.webp', 'textures/jungle/j01.webp',
       'assets/worlds/jungle/sprites/jungle-treasure.png', 'assets/worlds/ice/sprites/ice-treasure.png',
       'assets/worlds/volcano/sprites/ember-treasure.png']) {
-      expect(requests).toContain(new URL(file, server.url).href);
+      expect(requests).toContain(new URL(file + '?v=' + version, server.url).href);
     }
     expect(errors).toEqual([]);
   } finally {
@@ -368,7 +369,9 @@ test('两种构建共享正式过场模块，独立审阅入口只在本地且�
   expect(local.filter(name => !official.includes(name)).sort()).toEqual(['cinematic-review.js', 'review.html']);
   for (const site of [publicSite, localSite]) {
     const html = await readFile(join(site, 'index.html'), 'utf8');
-    expect(html).toMatch(/src="audio\.js"><\/script>\s*<script src="cinematics\.js"><\/script>\s*<script src="game\.js"><\/script>\s*<script src="engine\.js"/);
+    const version = html.match(/<meta name="game-build" content="([a-f0-9]{32})">/)[1];
+    const scripts = [...html.matchAll(/<script src="([^"]+)">/g)].map(match => match[1]);
+    expect(scripts).toEqual(['audio.js', 'cinematics.js', 'game.js', 'engine.js'].map(file => file + '?v=' + version));
     expect(html).not.toContain('data-cinematic=');
     const sprite = await readFile(join(site, 'textures/ice/i06.webp'));
     expect(sprite.equals(await readFile(join(repo, 'web-game/textures/ice/i06.webp')))).toBe(true);
@@ -398,7 +401,7 @@ test('项目子路径缺少开场图时剧情仍继续，跳过后可移动且�
     page.on('pageerror', error => errors.push(error.message));
     const review = await page.request.get(server.url + 'review.html');
     expect(review.status()).toBe(404);
-    await page.route('**/textures/jungle/j01.webp', route => route.fulfill({ status: 404 }));
+    await page.route(url => url.pathname.endsWith('/textures/jungle/j01.webp'), route => route.fulfill({ status: 404 }));
     await page.goto(server.url);
     await page.locator('#start').click();
     await expectCinematic(page, 'opening');

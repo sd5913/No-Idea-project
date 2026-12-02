@@ -1,36 +1,27 @@
-const { execFileSync } = require('node:child_process');
-const { copyFile, mkdir, mkdtemp, readFile, rm, symlink } = require('node:fs/promises');
-const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { readFile } = require('node:fs/promises');
+const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
 const { skipCinematic } = require('./fixtures/cinematics.cjs');
+const { createReleaseWorkspace } = require('./fixtures/release-build.cjs');
 const { serveBuild } = require('./fixtures/serve-build.cjs');
 const manifest = require('../assets/audio/audio-manifest.json');
 
-const site = resolve(__dirname, '../_site-audio');
-const offlinePage = pathToFileURL(join(site, 'index.html')).href;
-let publicWorkspace;
+let workspace;
+let site;
+let offlinePage;
 let publicSite;
 
 test.beforeAll(async () => {
-  const repo = resolve(__dirname, '..');
-  const builder = join(repo, 'scripts/build-pages.mjs');
-  execFileSync(process.execPath, [builder, '--local-audio']);
-
-  // Isolate the standard build from other specs that rebuild the root _site directory.
-  publicWorkspace = await mkdtemp(join(tmpdir(), 'elemental-public-audio-'));
-  await Promise.all(['assets', 'web-game', 'analytics']
-    .map(directory => symlink(join(repo, directory), join(publicWorkspace, directory), 'dir')));
-  await mkdir(join(publicWorkspace, 'scripts'));
-  const script = join(publicWorkspace, 'scripts', 'build-pages.mjs');
-  await copyFile(builder, script);
-  execFileSync(process.execPath, [script], { env: { ...process.env, PLAYTEST_API_URL: '' } });
-  publicSite = join(publicWorkspace, '_site');
+  // Give repeated workers their own build outputs so audio cleanup cannot race another build.
+  workspace = await createReleaseWorkspace();
+  site = workspace.build({ local: true }).site;
+  offlinePage = pathToFileURL(join(site, 'index.html')).href;
+  publicSite = workspace.build().site;
 });
 
 test.afterAll(async () => {
-  if (publicWorkspace) await rm(publicWorkspace, { recursive: true, force: true });
+  await workspace?.close();
 });
 
 async function traceAudio(page, { rejectBgm = false, missingJump = false } = {}) {
@@ -43,7 +34,7 @@ async function traceAudio(page, { rejectBgm = false, missingJump = false } = {})
     };
     const mediaPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (...args) {
-      const file = this.src.split('/').at(-1);
+      const file = new URL(this.src).pathname.split('/').at(-1);
       trace.media.push(this);
       trace.requestedFiles.push(file);
       trace.mediaLevels.push({ file, volume: this.volume, muted: this.muted });
@@ -208,6 +199,9 @@ test('file:// 的真实 BGM 在可信交互后播放，跨菜单、世界和重�
     const [music] = audioTrace.bgm;
     return !music.seeking && music.currentTime > .02 && music.currentTime < 1;
   });
+  const version = await page.locator('meta[name="game-build"]').getAttribute('content');
+  expect(await page.evaluate(() => audioTrace.bgm[0].src))
+    .toBe(new URL('assets/audio/bgm/bgm_shared_theme.mp3?v=' + version, offlinePage).href);
   expect(errors).toEqual([]);
 });
 
@@ -270,7 +264,8 @@ test('标准构建在项目子路径解锁 BGM，切换世界后沿用同一声�
       return [audioTrace.musicSources.length, original.ended, preview.ended, preview.offset,
         original.node.buffer === preview.node.buffer, audioTrace.bgm.length];
     })).toEqual([2, true, false, offset, true, 0]);
-    expect(downloads).toEqual([new URL(`assets/audio/${file}`, server.url).href]);
+    const version = await page.locator('meta[name="game-build"]').getAttribute('content');
+    expect(downloads).toEqual([new URL(`assets/audio/${file}?v=${version}`, server.url).href]);
     expect(errors).toEqual([]);
   } finally {
     await page.close();
@@ -281,11 +276,11 @@ test('标准构建在项目子路径解锁 BGM，切换世界后沿用同一声�
 test('标准构建解码失败时原 MP3 仍可通过单个媒体实例播放', async ({ page }) => {
   const server = await serveBuild(publicSite);
   const errors = await traceAudio(page);
-  let decodeRequests = 0;
+  const decodeRequests = [];
   try {
-    await page.route('**/bgm_shared_theme.mp3', route => {
+    await page.route(url => url.pathname.endsWith('/bgm_shared_theme.mp3'), route => {
       if (route.request().resourceType() !== 'fetch') return route.continue();
-      decodeRequests++;
+      decodeRequests.push(route.request().url());
       return route.fulfill({ contentType: 'audio/mpeg', body: 'invalid MP3 bytes for decode test' });
     });
     await page.goto(server.url);
@@ -297,7 +292,10 @@ test('标准构建解码失败时原 MP3 仍可通过单个媒体实例播放', 
     await page.locator('#retry').click();
     expect(await page.evaluate(() => [audioTrace.contexts.length, audioTrace.musicSources.length, audioTrace.bgm.length,
       audioTrace.bgm[0].loop, audioTrace.bgm[0].paused])).toEqual([1, 0, 1, true, false]);
-    expect(decodeRequests).toBe(1);
+    const version = await page.locator('meta[name="game-build"]').getAttribute('content');
+    const track = new URL('assets/audio/bgm/bgm_shared_theme.mp3?v=' + version, server.url).href;
+    expect(decodeRequests).toEqual([track]);
+    expect(await page.evaluate(() => audioTrace.bgm[0].src)).toBe(track);
     expect(errors).toEqual([]);
   } finally {
     await page.close();
@@ -555,7 +553,7 @@ test('标准构建的 MP3 缺失时仍能操作游戏和调节音效', async ({ 
   const server = await serveBuild(publicSite);
   const errors = await traceAudio(page);
   try {
-    await page.route('**/bgm_shared_theme.mp3', route => route.fulfill({ status: 404 }));
+    await page.route(url => url.pathname.endsWith('/bgm_shared_theme.mp3'), route => route.fulfill({ status: 404 }));
     await page.goto(server.url);
     await page.locator('#start').click();
     await skipCinematic(page);
@@ -705,63 +703,86 @@ test('键盘与触屏共用元素切换音效，重复选择和加载关卡时�
 });
 
 test('file:// 的 E 键和鼠标施法保持静默，暂停、失去捕获、重试和失焦仍结束施法', async ({ page }) => {
+  await page.clock.install({ time: 0 });
   const errors = await traceAudio(page);
   await page.goto(offlinePage);
   const gameSounds = await recordGameSounds(page);
   await page.locator('#start').click();
   await skipCinematic(page);
+  await page.clock.pauseAt(60_000);
+
+  // Advance the real simulation for 250 ms, then keep the channel active while sending the interrupt.
+  async function expectSustainedCast(element, target = {}) {
+    await page.clock.runFor(250);
+    const cast = await page.evaluate(() => channel && ({
+      element: channel.el, held: castHeld, elapsed: gameTime - channel.startedAt,
+      kind: channel.target.kind, id: channel.target.id,
+    }));
+    expect(cast).toMatchObject({ element, held: true, ...target });
+    expect(cast.elapsed).toBeGreaterThanOrEqual(.2);
+  }
+
+  const expectCastEnded = () => expect.poll(() => page.evaluate(() => !channel && !castHeld)).toBe(true);
+  const canvas = page.locator('#game');
   await page.evaluate(() => { player.x = stage().start + 193; });
   await page.keyboard.press('e');
-  await waitForCastEnd(page);
+  await expectCastEnded();
   expect(await gameSounds()).toEqual(['SFX_01']);
   await page.keyboard.down('e');
   await page.keyboard.down('e');
-  await waitForSustainedCast(page, 'fire');
-  expect(await page.evaluate(() => channel.target.id)).toBe('thicket');
+  await expectSustainedCast('fire', { id: 'thicket' });
   expect(await gameSounds()).toEqual(['SFX_01']);
   await page.keyboard.press('m');
   await expect(page.locator('#map')).toBeVisible();
-  await waitForCastEnd(page);
+  await expectCastEnded();
   await page.keyboard.up('e');
   await page.keyboard.press('e');
   expect(await gameSounds()).toEqual(['SFX_01', 'SFX_01']);
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !paused);
+  await expect(page.locator('#map')).toBeHidden();
+  await expect(canvas).toBeFocused();
+  await expect.poll(() => page.evaluate(() => paused)).toBe(false);
 
   await page.keyboard.press('2');
-  const canvas = page.locator('#game');
   await canvas.evaluate(element => {
     element.addEventListener('gotpointercapture', event => {
-      audioTrace.capturedPointer = event.pointerId;
+      if (event.isTrusted) audioTrace.capturedPointer = event.pointerId;
     }, { once: true });
   });
   const box = await canvas.boundingBox();
   await page.mouse.move(box.x + box.width * .37, box.y + box.height * .67);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * .38, box.y + box.height * .67);
-  await page.waitForFunction(() => audioTrace.capturedPointer !== undefined);
-  await waitForSustainedCast(page, 'water');
-  expect(await page.evaluate(() => channel.target.kind)).toBe('air');
+  await expect.poll(() => canvas.evaluate(element => audioTrace.capturedPointer !== undefined &&
+    element.hasPointerCapture(audioTrace.capturedPointer))).toBe(true);
+  await expectSustainedCast('water', { kind: 'air' });
   expect(await gameSounds()).toEqual(['SFX_01', 'SFX_01', 'SFX_01', 'SFX_02']);
   await canvas.evaluate(element => {
-    element.addEventListener('lostpointercapture', () => { audioTrace.castStoppedOnLoss = channel === null; }, { once: true });
-    element.releasePointerCapture(audioTrace.capturedPointer);
+    const pointer = audioTrace.capturedPointer;
+    let activeAtLoss;
+    element.addEventListener('lostpointercapture', event => {
+      activeAtLoss = event.isTrusted && event.pointerId === pointer && channel?.el === 'water' && castHeld;
+    }, { capture: true, once: true });
+    element.addEventListener('lostpointercapture', () => {
+      audioTrace.captureLoss = { activeAtLoss, stopped: channel === null && !castHeld };
+    }, { once: true });
+    element.releasePointerCapture(pointer);
   });
   await page.mouse.move(box.x + box.width * .39, box.y + box.height * .67);
-  await page.waitForFunction(() => audioTrace.castStoppedOnLoss === true);
-  await waitForCastEnd(page);
+  await expect.poll(() => page.evaluate(() => audioTrace.captureLoss)).toEqual({ activeAtLoss: true, stopped: true });
+  await expectCastEnded();
   await page.mouse.up();
 
   await page.keyboard.down('e');
-  await waitForSustainedCast(page, 'water');
+  await expectSustainedCast('water');
   await page.keyboard.press('r');
-  await waitForCastEnd(page);
+  await expectCastEnded();
   expect(await page.evaluate(() => player.x - stage().start)).toBe(83);
   await page.keyboard.up('e');
   await page.keyboard.down('e');
-  await waitForSustainedCast(page, 'water');
+  await expectSustainedCast('water');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await waitForCastEnd(page);
+  await expectCastEnded();
   await page.keyboard.up('e');
   expect(await gameSounds()).toEqual(['SFX_01', 'SFX_01', 'SFX_01', 'SFX_02', 'SFX_01']);
   expect(await page.evaluate(() => audioTrace.gameLoopRequests)).toEqual([]);
