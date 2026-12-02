@@ -3,12 +3,14 @@
 ## GitHub Pages
 
 1. 在仓库 **Settings → Pages → Build and deployment** 中将 Source 设为 **GitHub Actions**。
-2. 通过 PR 将代码合入 `main`。工作流先运行测试，再构建并发布美术版到 `index.html`，并检查线上游戏与 `stats.html` 可以下载。也可从 Actions 手动运行 `Game tests and Pages`，分支选 `main`。
-3. 首次部署成功后，打开 [GitHub Pages 试玩入口](https://sd5913.github.io/No-Idea-project/) 并检查地图。也可以从本次工作流的 `github-pages` 环境打开站点。
+2. 本地运行 `node assets/tools/validate.mjs`、`npm --prefix testfolder test` 和 `node scripts/build-pages.mjs`。通过 PR 将源码合入 `main` 后，工作流构建并发布 `_site/`。也可从 Actions 手动运行 `Game tests and Pages`，分支选 `main`。
+3. 发布后，在常用浏览器重新打开游戏，核对 `game-build` 与本次 Actions 构建的一致，再检查地图、开场、BGM 和统计看板。 [GitHub Pages 试玩入口](https://sd5913.github.io/No-Idea-project/)
 
 本地打包使用 `node scripts/build-pages.mjs`，产物位于 `_site/`。发布回滚通过新的 PR 恢复上一稳定版本的相关改动，再从 `main` 运行工作流。
 
-正式版由 `web-game/play.html`、`game.css`、`game.js` 和 `engine.js` 构建，资源路径来自 `assets/catalog.json`。发布验证检查正式版标记、Start 按钮、游戏引擎和统计看板。离线分发时保留整个 `_site/` 的目录结构。原型和归档保存在 [process/](../process/README.md)。
+打包任务把预期版本和关键文件摘要传给发布验证。验证会重新请求正式游戏入口，解析实际脚本、样式、首页预加载和嵌入资源清单，再请求带版本的脚本、CSS、首页和 i06 贴图、角色图集、BGM 和一个 SFX，并核对入口、资源及 `stats.html` 的字节。校验最多尝试五次，保留 Start、施法逻辑、PNG 文件头和看板计数器检查。
+
+资源文件名和项目子路径保持固定，由新入口提供 `?v=` 以区分浏览器缓存。旧入口本身仍可能被缓存，CDN 也可能延迟更新或忽略查询参数。版本参数不会让服务器保留旧版资源的字节。离线分发时保留整个 `_site/` 目录。调试或演出审阅请用 `_site-audio/`，生成目录留在本地。 [版本算法与本地构建](../scripts/README.md) · [原型与归档](../process/README.md)
 
 ## 启用试玩统计
 

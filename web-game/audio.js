@@ -44,6 +44,7 @@
 
   function createAudioManager(pack, runtime = globalThis) {
     const base = pack?.base && new URL(pack.base, runtime.document.baseURI);
+    const audioUrl = asset => new URL(runtime.elementalJourneyResourceUrl?.(asset.file) ?? asset.file, base);
     const theme = pack?.manifest.bgm.find(asset => asset.id === 'BGM_01');
     const sounds = new Map(pack?.manifest.sfx
       .filter(asset => asset.integrationStatus !== 'retired')
@@ -139,7 +140,7 @@
       try {
         const media = new runtime.Audio();
         media.preload = 'none';
-        media.src = new URL(asset.file, base).href;
+        media.src = audioUrl(asset).href;
         return media;
       } catch {
         return null;
@@ -222,7 +223,7 @@
 
     async function decode(asset) {
       try {
-        const response = await runtime.fetch(new URL(asset.file, base));
+        const response = await runtime.fetch(audioUrl(asset));
         if (response.ok) return await context.decodeAudioData(await response.arrayBuffer());
       } catch {}
       return null;

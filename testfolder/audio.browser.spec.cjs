@@ -43,7 +43,7 @@ async function traceAudio(page, { rejectBgm = false, missingJump = false } = {})
     };
     const mediaPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (...args) {
-      const file = this.src.split('/').at(-1);
+      const file = new URL(this.src).pathname.split('/').at(-1);
       trace.media.push(this);
       trace.requestedFiles.push(file);
       trace.mediaLevels.push({ file, volume: this.volume, muted: this.muted });
@@ -208,6 +208,9 @@ test('file:// 的真实 BGM 在可信交互后播放，跨菜单、世界和重�
     const [music] = audioTrace.bgm;
     return !music.seeking && music.currentTime > .02 && music.currentTime < 1;
   });
+  const version = await page.locator('meta[name="game-build"]').getAttribute('content');
+  expect(await page.evaluate(() => audioTrace.bgm[0].src))
+    .toBe(new URL('assets/audio/bgm/bgm_shared_theme.mp3?v=' + version, offlinePage).href);
   expect(errors).toEqual([]);
 });
 
@@ -270,7 +273,8 @@ test('标准构建在项目子路径解锁 BGM，切换世界后沿用同一声�
       return [audioTrace.musicSources.length, original.ended, preview.ended, preview.offset,
         original.node.buffer === preview.node.buffer, audioTrace.bgm.length];
     })).toEqual([2, true, false, offset, true, 0]);
-    expect(downloads).toEqual([new URL(`assets/audio/${file}`, server.url).href]);
+    const version = await page.locator('meta[name="game-build"]').getAttribute('content');
+    expect(downloads).toEqual([new URL(`assets/audio/${file}?v=${version}`, server.url).href]);
     expect(errors).toEqual([]);
   } finally {
     await page.close();
@@ -281,11 +285,11 @@ test('标准构建在项目子路径解锁 BGM，切换世界后沿用同一声�
 test('标准构建解码失败时原 MP3 仍可通过单个媒体实例播放', async ({ page }) => {
   const server = await serveBuild(publicSite);
   const errors = await traceAudio(page);
-  let decodeRequests = 0;
+  const decodeRequests = [];
   try {
-    await page.route('**/bgm_shared_theme.mp3', route => {
+    await page.route(url => url.pathname.endsWith('/bgm_shared_theme.mp3'), route => {
       if (route.request().resourceType() !== 'fetch') return route.continue();
-      decodeRequests++;
+      decodeRequests.push(route.request().url());
       return route.fulfill({ contentType: 'audio/mpeg', body: 'invalid MP3 bytes for decode test' });
     });
     await page.goto(server.url);
@@ -297,7 +301,10 @@ test('标准构建解码失败时原 MP3 仍可通过单个媒体实例播放', 
     await page.locator('#retry').click();
     expect(await page.evaluate(() => [audioTrace.contexts.length, audioTrace.musicSources.length, audioTrace.bgm.length,
       audioTrace.bgm[0].loop, audioTrace.bgm[0].paused])).toEqual([1, 0, 1, true, false]);
-    expect(decodeRequests).toBe(1);
+    const version = await page.locator('meta[name="game-build"]').getAttribute('content');
+    const track = new URL('assets/audio/bgm/bgm_shared_theme.mp3?v=' + version, server.url).href;
+    expect(decodeRequests).toEqual([track]);
+    expect(await page.evaluate(() => audioTrace.bgm[0].src)).toBe(track);
     expect(errors).toEqual([]);
   } finally {
     await page.close();
@@ -555,7 +562,7 @@ test('标准构建的 MP3 缺失时仍能操作游戏和调节音效', async ({ 
   const server = await serveBuild(publicSite);
   const errors = await traceAudio(page);
   try {
-    await page.route('**/bgm_shared_theme.mp3', route => route.fulfill({ status: 404 }));
+    await page.route(url => url.pathname.endsWith('/bgm_shared_theme.mp3'), route => route.fulfill({ status: 404 }));
     await page.goto(server.url);
     await page.locator('#start').click();
     await skipCinematic(page);
