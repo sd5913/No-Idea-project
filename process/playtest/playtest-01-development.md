@@ -47,7 +47,11 @@ The 1 December 2026 run used Node.js 22.23.3 and Chromium on `feature/ice-playte
 | `git diff --check HEAD` | Passed. |
 | Original evidence integrity | All seven original PNGs matched the files archived at `f98b74c` and the B5 starting HEAD byte for byte. |
 
-Developer manual gameplay verification is recorded from the user's B4.4 approval. Narrow-screen browser tests used simulated touch. Independent player retesting and physical mobile device verification are pending.
+The user's B4.4 approval records the developer manual gameplay checks from that stage. Narrow-screen browser tests used simulated touch.
+
+## Follow-up retest
+
+The user's follow-up confirmation that PT01-01, PT01-02 and PT01-03 were resolved is recorded as a developer retest pass for each item. Independent player retesting and physical mobile device verification remain pending. [Room-by-room follow-up results](playtest-01.md#5-follow-up-retest)
 
 ## Development evidence
 
