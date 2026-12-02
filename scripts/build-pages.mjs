@@ -8,13 +8,15 @@ const output = new URL(outputDir, root);
 const read = path => readFile(new URL(path, root), 'utf8');
 const readJson = async path => JSON.parse(await readFile(new URL(path, sourceAssets), 'utf8'));
 
-const [engine, markup, catalog, css, frontend, audio] = await Promise.all([
+const [engine, markup, catalog, css, frontend, audio, cinematics, cinematicMarkup] = await Promise.all([
   read('web-game/engine.js'),
   read('web-game/play.html'),
   readJson('catalog.json'),
   read('web-game/game.css'),
   read('web-game/game.js'),
   read('web-game/audio.js'),
+  read('web-game/cinematics.js'),
+  read('web-game/cinematics.html'),
 ]);
 
 const api = process.env.PLAYTEST_API_URL?.trim() || '';
@@ -79,16 +81,18 @@ const data = Object.fromEntries(await Promise.all(catalog.packages.map(async pkg
 const gamePackage = catalog.packages.find(pkg => pkg.id === 'game');
 data.levels = await readJson(gamePackage.directory + '/' + gamePackage.levels);
 
-const shell = '<!doctype html>\n<html lang="en">\n<head>\n' +
-  '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+const head = '<!doctype html>\n<html lang="en">\n<head>\n' +
+  '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n';
+const sharedRuntime = cinematicMarkup + '\n<script id="game-data" type="application/json">' +
+  JSON.stringify(data).replaceAll('<', '\\u003c') +
+  '</script>\n<script src="audio.js"></script>\n<script src="cinematics.js"></script>\n';
+const shell = head +
   '<meta name="game-edition" content="release">\n' +
   '<meta name="playtest-api" content="' + origin + '">\n' +
   '<meta name="description" content="A side-scrolling elemental puzzle game across Jungle, Ice, and Volcano.">\n' +
   '<link rel="preload" as="image" href="textures/home.webp" fetchpriority="high">\n' +
   '<title>Elemental Journey</title>\n<link rel="stylesheet" href="game.css">\n</head>\n<body>\n' +
-  markup + '\n<script id="game-data" type="application/json">' +
-  JSON.stringify(data).replaceAll('<', '\\u003c') +
-  '</script>\n<script src="audio.js"></script>\n<script src="game.js"></script>\n<script src="engine.js"></script>\n</body>\n</html>\n';
+  markup + '\n' + sharedRuntime + '<script src="game.js"></script>\n<script src="engine.js"></script>\n</body>\n</html>\n';
 
 const marker = '<meta name="playtest-api" content="">';
 const stats = await read('analytics/stats.html');
@@ -101,6 +105,7 @@ await Promise.all([
   writeFile(new URL('game.css', output), css),
   writeFile(new URL('game.js', output), frontend),
   writeFile(new URL('audio.js', output), audio),
+  writeFile(new URL('cinematics.js', output), cinematics),
   writeFile(new URL('engine.js', output), engine),
   writeFile(new URL('stats.html', output), stats.replace(marker, '<meta name="playtest-api" content="' + origin + '">')),
   ...Array.from([...resources, ...audioFiles], async file => {
@@ -114,5 +119,14 @@ await Promise.all([
     await copyFile(new URL('web-game/textures/' + file, root), dest);
   }),
 ]);
+if (localAudio) {
+  const [review, reviewScript] = await Promise.all([read('web-game/cinematic-review.html'), read('web-game/cinematic-review.js')]);
+  await Promise.all([
+    writeFile(new URL('review.html', output), head +
+      '<title>Story preview · Elemental Journey</title>\n<link rel="stylesheet" href="game.css">\n</head>\n<body>\n' +
+      review + '\n' + sharedRuntime + '<script src="cinematic-review.js"></script>\n</body>\n</html>\n'),
+    writeFile(new URL('cinematic-review.js', output), reviewScript),
+  ]);
+}
 console.log('Built Elemental Journey in ' + outputDir + ' with ' + (resources.size + webTextures.size) +
   ' runtime textures and ' + audioFiles.size + ' audio files.');

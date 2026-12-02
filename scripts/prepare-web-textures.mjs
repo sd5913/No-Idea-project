@@ -8,9 +8,16 @@ const localRequire = createRequire(new URL('../testfolder/package.json', import.
 const { chromium } = localRequire('playwright');
 const readJson = async file => JSON.parse(await readFile(resolve(root, file), 'utf8'));
 const catalog = await readJson('assets/catalog.json');
+const rooms = new Set(process.argv.slice(2).map(arg => {
+  const match = /^--room=([a-z]+\/[a-z]\d+)$/.exec(arg);
+  if (!match) throw new Error('Expected --room=world/room');
+  return match[1];
+}));
+const remaining = new Set(rooms);
 const browser = await chromium.launch();
 
 function seamRowOffset(left, right) {
+  if (right.collision.solids?.some(block => block.closedEntrance)) return null;
   if (!left?.exit?.surfaceJoin || left.exit.next !== right.id) return 0;
   const leftGround = left.collision.ground.find(({ x, width }) => x + width === left.width);
   const rightGround = right.collision.ground.find(({ x }) => x === 0);
@@ -27,6 +34,11 @@ try {
     const output = resolve(root, 'web-game/textures', target);
     await mkdir(dirname(output), { recursive: true });
     await writeFile(output, Buffer.from(encoded, 'base64'));
+  }
+
+  async function saveRoom(world, room, encoded) {
+    const key = world + '/' + room.id;
+    if (!rooms.size || remaining.delete(key)) await save(key + '.webp', encoded);
   }
 
   await page.evaluate(() => {
@@ -92,6 +104,7 @@ try {
 
   for (const pkg of catalog.packages) {
     const base = 'assets/' + pkg.directory + '/';
+    if (rooms.size && (!pkg.world || ![...rooms].some(room => room.startsWith(pkg.id + '/')))) continue;
     if (pkg.world) {
       const world = await readJson(base + pkg.world);
       let previousRoom;
@@ -104,10 +117,10 @@ try {
           const previous = window.previousTexture;
           window.previousTexture = current;
           if (!previous) return null;
-          window.blendRoomEdges(previous, current, rowOffset);
+          if (rowOffset !== null) window.blendRoomEdges(previous, current, rowOffset);
           return window.encodeTexture(previous, .86);
         }, { sources, width: room.width, rowOffset });
-        if (previousRoom) await save(pkg.id + '/' + previousRoom.id + '.webp', encoded);
+        if (previousRoom) await saveRoom(pkg.id, previousRoom, encoded);
         previousRoom = room;
       }
       const last = await page.evaluate(() => {
@@ -115,7 +128,7 @@ try {
         window.previousTexture = null;
         return window.encodeTexture(texture, .86);
       });
-      await save(pkg.id + '/' + previousRoom.id + '.webp', last);
+      await saveRoom(pkg.id, previousRoom, last);
     } else if (pkg.id === 'home') {
       const home = await readJson(base + pkg.manifest);
       await render([base + home.background.file], 'home.webp', 1672, .84);
@@ -131,6 +144,7 @@ try {
       }
     }
   }
+  if (remaining.size) throw new Error('Unknown room: ' + [...remaining].join(', '));
 } finally {
   await browser.close();
 }

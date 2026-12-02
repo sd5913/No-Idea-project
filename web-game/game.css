@@ -194,3 +194,55 @@ dialog p { margin-top: 6px; color: #e1d8bd; }
   #fullscreen { display: grid; place-items: center; font-size: 0; }
   .hud-tools #fullscreen img { display: block; margin: 0; }
 }
+
+/* Approved V1 cinematic presentation. */
+#ej-cinema {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: #04080d; touch-action: manipulation;
+}
+#ej-cinema[open] { display: grid; place-items: center; }
+#ej-cinema::backdrop { background: #04080d; }
+.ej-cinema-stage { position: relative; width: min(100%, 177.7778svh); background: #08131a; }
+.ej-cinema-stage canvas { display: block; width: 100%; height: auto; }
+.ej-cinema-top, .ej-cinema-bottom { position: absolute; inset-inline: 0; padding-inline: 4.8%; pointer-events: none; }
+.ej-cinema-top { top: 0; padding-top: 3%; display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.ej-cinema-series, .ej-cinema-chapter { display: block; line-height: 1.5; }
+.ej-cinema-series { font-size: clamp(8px, 1.15vw, 14px); color: #d5bd83; font-weight: 700; letter-spacing: .15em; }
+.ej-cinema-chapter { font: clamp(9px, 1.55vw, 19px)/1.5 Georgia, serif; letter-spacing: .095em; }
+#cinematic-skip {
+  pointer-events: auto; min-height: 44px; border: 1px solid #cfbd8d8a; border-radius: 3px;
+  padding: 5px 14px; background: #0c1820c9; font-size: clamp(11px, 1.3vw, 16px); color: #f4e8c7; white-space: nowrap;
+}
+#cinematic-skip:hover { background: #263a3c; }
+#cinematic-skip span { margin-left: 7px; color: #d2ba82; }
+.ej-cinema-bottom { bottom: 0; padding-bottom: 3%; text-align: center; }
+.ej-cinema-rule { margin: 0 auto 1.25%; height: 1px; width: 48px; background: #cbb27e; }
+.ej-cinema-caption {
+  font: clamp(13px, 2.15vw, 26px)/1.25 Georgia, serif; max-width: 90%;
+  margin: 0 auto; color: #f3e8d0; text-shadow: 0 2px 8px #000;
+}
+.ej-cinema-cn { font-size: clamp(10px, 1.45vw, 17px); color: #d8d9d1; margin: 1% auto 2%; text-shadow: 0 2px 5px #000; }
+.ej-cinema-progress { width: 100%; height: 2px; background: #d5c8a43a; }
+.ej-cinema-progress i { display: block; height: 100%; background: #e1c78e; width: 0; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .ej-cinema-stage { display: grid; grid-template-areas: 'title' 'scene' 'captions'; background: transparent; }
+  .ej-cinema-stage canvas { grid-area: scene; background: #08131a; }
+  .ej-cinema-top { position: static; grid-area: title; align-items: center; padding: 0 4% 12px; }
+  .ej-cinema-bottom { position: static; grid-area: captions; min-height: 145px; padding: 14px 4%; }
+  .ej-cinema-caption { font-size: 17px; max-width: 100%; }
+  .ej-cinema-cn { font-size: 13px; margin: 8px auto 13px; }
+  .ej-cinema-series { font-size: 11px; }
+  .ej-cinema-chapter { font-size: 12px; }
+}
+
+.cinematic-review { width: min(100% - 32px, 520px); margin: 8svh auto; }
+.cinematic-review h1 { font: 2rem Georgia, serif; }
+.cinematic-review ul { list-style: none; padding: 0; margin: 24px 0; display: grid; gap: 8px; }
+.cinematic-review button {
+  width: 100%; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  padding: 8px 12px; text-align: left; border: 1px solid var(--line); border-radius: 5px; background: #21342e;
+}
+.cinematic-review button:hover { background: #3b4d3b; }
+.cinematic-review :is(span, time, a) { color: var(--gold); font-size: .875rem; }
+.cinematic-review time { margin-left: auto; white-space: nowrap; }
+.cinematic-review a span { margin-left: 6px; }

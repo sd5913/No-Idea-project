@@ -3,6 +3,7 @@ const { readFileSync } = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
+const { skipCinematic } = require('./fixtures/cinematics.cjs');
 
 const demoPath = '../process/demos/integrated/index.html';
 const gameUrl = pathToFileURL(join(__dirname, demoPath)).href;
@@ -11,8 +12,9 @@ const imageDataUrl = (file, type) => `data:image/${type};base64,${readFileSync(j
 test('三个世界的相邻关卡贴图没有明显的边缘色差', async ({ page }) => {
   const packs = ['jungle', 'ice', 'volcano'].map(world => {
     const { levels } = require(`../assets/worlds/${world}/world.json`);
-    return levels.map(({ id }) => ({
+    return levels.map(({ id, collision }) => ({
       id,
+      closedEntrance: collision.solids?.some(block => block.closedEntrance) ?? false,
       image: imageDataUrl(`web-game/textures/${world}/${id}.webp`, 'webp'),
     }));
   });
@@ -42,13 +44,17 @@ test('三个世界的相邻关卡贴图没有明显的边缘色差', async ({ pa
         for (let p = 0; p < data.length; p += 8) {
           for (let k = 0; k < 3; k++) delta += Math.abs(data[p + k] - data[p + 4 + k]);
         }
-        samples.push({ pair, mean: delta / (height * 3) });
+        samples.push({ pair, mean: delta / (height * 3), closedEntrance: rooms[i].closedEntrance });
       }
     }
     return samples;
   }, packs);
   expect(differences).toHaveLength(27);
-  for (const { pair, mean } of differences) expect(mean, pair).toBeLessThan(3);
+  expect(differences.filter(sample => sample.closedEntrance).map(sample => sample.pair)).toEqual(['i05/i06']);
+  for (const { pair, mean, closedEntrance } of differences) {
+    if (closedEntrance) expect(mean, pair).toBeGreaterThan(10);
+    else expect(mean, pair).toBeLessThan(3);
+  }
 });
 
 test('井道右接缝的非重叠区域保留原画颜色', async ({ page }) => {
@@ -127,6 +133,7 @@ test('美术版镜头贴齐世界边界，抬高后的崖壁可以沿藤蔓翻�
   try {
     await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
     await page.locator('#start').click();
+    await skipCinematic(page);
 
     for (const id of ['j03', 'i08']) {
       const wallTop = await page.evaluate(room => {
@@ -163,6 +170,7 @@ test('美术版镜头贴齐世界边界，抬高后的崖壁可以沿藤蔓翻�
         await page.keyboard.down('d');
         await page.waitForFunction(id => stage().id === id && camera === stage().start, to);
         await page.keyboard.up('d');
+        if (width === 1280) await skipCinematic(page);
       }
       await page.evaluate(() => {
         selectLevel(levels.length - 1);
@@ -191,6 +199,7 @@ test('美术版离线启动，加载三世界关卡并保留机关反应', async
     await expect(page.getByText('The Story')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await skipCinematic(page);
     await expect(page.locator('#scene-title')).toHaveText('Bramble Path');
     await expect.poll(() => [...requested].some(path => path.endsWith('/textures/jungle/j02.webp'))).toBe(true);
     expect([...requested].some(path => path.endsWith('/textures/jungle/j03.webp'))).toBe(false);
@@ -262,6 +271,7 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
     const map = page.locator('#map');
     await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
     await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await skipCinematic(page);
     await page.keyboard.press('m');
     await map.locator('[data-world="ice"]').click();
     await map.locator('[data-level="i05"]').click();
@@ -282,8 +292,20 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
     await expect.poll(draws).toEqual(closed);
 
     await page.keyboard.down('e');
+    await expect(page.locator('#ej-cinema')).toBeVisible();
+    await page.keyboard.up('e');
+    await skipCinematic(page);
+    await expect(page.locator('#view')).toHaveAttribute('data-room', 'i06');
+    await page.keyboard.press('m');
+    await map.locator('[data-world="ice"]').click();
+    await map.locator('[data-level="i05"]').click();
+    await expect.poll(draws).toEqual(closed);
+
+    await page.evaluate(() => { player.x = stage().start + 390; });
+    await page.keyboard.down('e');
     await page.waitForFunction(() => stage().state.open);
     await page.keyboard.up('e');
+    await expect(page.locator('#ej-cinema')).toBeHidden();
     await expect.poll(draws).toEqual([closed[1]]);
     await page.keyboard.press('r');
     await expect.poll(draws).toEqual(closed);
@@ -302,6 +324,7 @@ test.describe('正式版冰锥施法', () => {
   async function openIcicleRoom(page) {
     await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
     await page.locator('#start').click();
+    await skipCinematic(page);
     await page.locator('#map-open').click();
     const map = page.locator('#map');
     await map.locator('[data-world="ice"]').click();
@@ -419,6 +442,7 @@ test.describe('正式版蒸汽井道', () => {
   async function openIceRoom(page, id) {
     await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
     await page.locator('#start').click();
+    await skipCinematic(page);
     await page.locator('#map-open').click();
     const map = page.locator('#map');
     await map.locator('[data-world="ice"]').click();

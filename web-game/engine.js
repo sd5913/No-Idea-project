@@ -320,6 +320,7 @@ const iceLevels = [
         s.state.open = true;
         playReaction(s, 'SFX_17');
         say('洞门的冰层融化了。');
+        playCinematic('cave', () => enterNextRoom(s), { gateX: clamp(player.x - s.start, 320, 476) });
       }, { duration: 1.48, persistent: true, autoRange: 135, available: s => !s.state.open })
     ],
     blocks: s => s.state.open ? [] : [{ x: 429, y: 0, w: 96, h: FLOOR }],
@@ -648,6 +649,7 @@ for (const left of levels) {
   left.surfaceJoin = right.surfaceJoin = { x: left.end, leftIndex: left.index, leftY: leftGround[1], rightY: rightGround[1] };
 }
 const darkLevel = levels.find(s => s.darkGate);
+const closedEntrances = levels.filter(s => s.closedEntrance);
 
 function resetLevel(s) {
   s.time = 0;
@@ -742,9 +744,11 @@ function swapElement() {
 }
 
 function setCurrent(index) {
-  const previousWorld = stage().world;
+  const previous = stage();
   levelIndex = index;
-  if (webEdition && stage().world !== previousWorld) camera = cameraPosition(334);
+  const current = stage();
+  const entersCave = current.closedEntrance && index > previous.index;
+  if (entersCave || (webEdition && current.world !== previous.world)) camera = cameraPosition(334);
   stage().started = true;
   stageVersion++;
   gateFeedback = -10;
@@ -753,19 +757,25 @@ function setCurrent(index) {
 }
 
 function crossRoom(index) {
-  player.y += surfaceOffset(stage(), levels[index]);
+  const destination = levels[index];
+  if (index > levelIndex && destination.closedEntrance) positionAtSpawn(destination);
+  else player.y += surfaceOffset(stage(), destination);
   setCurrent(index);
   reportPlaytest('level_enter', stage());
+}
+
+function positionAtSpawn(s) {
+  Object.assign(player, {
+    x: s.start + (s.spawn?.x ?? 83), y: s.spawn?.y ?? FLOOR, vx: 0, vy: 0, facing: 1,
+    grounded: true, climbing: false, jumpBuffer: 0, coyote: 0, support: '', walk: 0, liftLock: 0
+  });
 }
 
 function placePlayer(index) {
   const s = levels[index];
   resetLevel(s);
   setCurrent(index);
-  Object.assign(player, {
-    x: s.start + 83, y: FLOOR, vx: 0, vy: 0, facing: 1,
-    grounded: true, climbing: false, jumpBuffer: 0, coyote: 0, support: '', walk: 0, liftLock: 0
-  });
+  positionAtSpawn(s);
   checkpointDelay = 0;
   camera = cameraPosition(296);
   finished = false;
@@ -789,6 +799,22 @@ function fail(message) {
   webEdition?.playSfx?.('SFX_12');
 }
 
+function playCinematic(id, done, options) {
+  if (!webEdition?.cinematics?.play(id, () => {
+    done?.();
+    paused = webEdition.atHome() || dialogs.some(item => item.open);
+    if (finished) updateHud();
+    else if (!paused) focusGame();
+  }, options)) return false;
+  paused = true;
+  keys.clear();
+  player.jumpBuffer = 0;
+  player.vx = 0;
+  stopCast();
+  travel = null;
+  return true;
+}
+
 function finishJourney() {
   const firstVictory = !finished;
   cleared.add(levelIndex);
@@ -801,7 +827,11 @@ function finishJourney() {
   player.vy = 0;
   stopCast();
   stageVersion++;
-  if (firstVictory) webEdition?.playSfx?.('SFX_14');
+  if (firstVictory) {
+    webEdition?.playSfx?.('SFX_14');
+    const owned = [...treasures].map(world => ({ jungle: 'green', ice: 'blue', fire: 'red' })[world]);
+    playCinematic('ending', undefined, { owned });
+  }
 }
 
 function closestCastPoint(s, f, x, y) {
@@ -1221,8 +1251,10 @@ function collisionSurfaces(s) {
       const top = y + dy;
       solids.push({ x: x + offset, y: top, w, h: VIEW_H + 60 - top, wall: true, solid });
     }
-    for (const item of region.solidBlocks ?? [])
+    for (const item of region.solidBlocks ?? []) {
+      if (region !== s && item === region.closedEntrance) continue;
       solids.push({ ...item, x: item.x + offset, y: item.y + dy, wall: true, solid: true });
+    }
     for (const item of region.blocks?.(region) || [])
       solids.push({ ...item, x: item.x + offset, y: item.y + dy, wall: true });
     for (const item of region.state.surfaces.values()) {
@@ -1276,6 +1308,12 @@ function beginTravel(kind) {
   if (kind === 'volcano') say('进入火山世界。', 'info', 2.4);
 }
 
+function enterNextRoom(s) {
+  cleared.add(s.index);
+  reportPlaytest('level_clear', s);
+  crossRoom(s.index + 1);
+}
+
 function advance(dt) {
   if (paused || finished) return;
   gameTime += dt;
@@ -1297,6 +1335,7 @@ function advance(dt) {
     movingSurfaces(region, dt);
   }
   updateCast(s, dt);
+  if (paused) return;
   const local = player.x - s.start;
   const halted = s.id === 'i14' && s.time < (s.state.stopUntil || 0);
   const right = keys.has('d') || keys.has('arrowright');
@@ -1338,7 +1377,8 @@ function advance(dt) {
     x = s.width - 13;
     player.vx = Math.min(player.vx, 0);
   }
-  player.x = clamp(s.start + x, 18, levels.at(-1).end - 22);
+  const leftBound = s.closedEntrance ? s.start + s.closedEntrance.x + s.closedEntrance.w + HALF : 18;
+  player.x = clamp(s.start + x, leftBound, levels.at(-1).end - 22);
   x = player.x - s.start;
 
   player.coyote = player.grounded ? 0.1 : Math.max(0, player.coyote - dt);
@@ -1438,24 +1478,32 @@ function advance(dt) {
   }
 
   if (player.x >= s.end && levelIndex < levels.length - 1) {
-    cleared.add(levelIndex);
-    reportPlaytest('level_clear', s);
-    crossRoom(levelIndex + 1);
-    if (s.transition) beginTravel(s.transition);
-  } else if (player.x < s.start && levelIndex > 0) {
+    enterNextRoom(s);
+    if (s.transition && !playCinematic(s.transition)) beginTravel(s.transition);
+  } else if (player.x < s.start && levelIndex > 0 && !s.closedEntrance) {
     crossRoom(levelIndex - 1);
   }
 }
 
+function cameraStart(s) {
+  const cut = closedEntrances.findLast(room => room.world === s.world && room.index <= s.index);
+  return cut?.start ?? webEdition?.worldStart(s) ?? 0;
+}
+
+function cameraEnd(s) {
+  const cut = closedEntrances.find(room => room.world === s.world && room.index > s.index);
+  return cut?.start ?? webEdition?.worldEnd(s) ?? levels.at(-1).end;
+}
+
 function cameraPosition(anchor) {
-  const min = webEdition ? webEdition.worldStart(stage()) : 0;
-  const end = webEdition ? webEdition.worldEnd(stage()) : levels.at(-1).end;
-  return clamp(player.x - anchor * VIEW_W / 1120, min, end - VIEW_W);
+  const s = stage();
+  return clamp(player.x - anchor * VIEW_W / 1120, cameraStart(s), cameraEnd(s) - VIEW_W);
 }
 
 function followCamera(dt) {
+  const s = stage();
   const target = cameraPosition(334);
-  if (webEdition) camera = clamp(camera, webEdition.worldStart(stage()), webEdition.worldEnd(stage()) - VIEW_W);
+  if (webEdition) camera = clamp(camera, cameraStart(s), cameraEnd(s) - VIEW_W);
   camera += (target - camera) * (1 - Math.exp(-7.2 * dt));
   if (Math.abs(target - camera) < 0.08) camera = target;
 }
@@ -2716,11 +2764,14 @@ function paint() {
   ctx.save();
   ctx.translate(-camera, 0);
   const current = stage();
+  const firstX = cameraStart(current);
+  const lastX = cameraEnd(current);
   for (const s of levels) {
-    if (webEdition && s.world !== current.world) continue;
+    if (s.end <= firstX || s.start >= lastX) continue;
     if (s.end > camera - 30 && s.start < camera + VIEW_W + 30) levelArt(s, surfaceViewOffset(s.index));
   }
   for (const fx of effects) {
+    if (fx.x < firstX || fx.x >= lastX) continue;
     const join = current.surfaceJoin;
     ctx.save();
     if (join) ctx.translate(0, surfaceViewOffset(fx.x < join.x ? join.leftIndex : join.leftIndex + 1));
@@ -2826,7 +2877,7 @@ for (const dialog of dialogs) {
   dialog.addEventListener('cancel', playClose);
   dialog.querySelector('form[method="dialog"] button[type="submit"]')?.addEventListener('click', playClose);
   dialog.addEventListener('close', () => {
-    paused = Boolean(webEdition?.atHome()) || dialogs.some(item => item.open);
+    paused = Boolean(webEdition?.atHome() || webEdition?.cinematics?.active) || dialogs.some(item => item.open);
     if (!paused) focusGame();
   });
 }
@@ -2954,7 +3005,7 @@ function updateHud() {
   toast.hidden = !visibleNotice;
   if (visibleNotice && toast.textContent !== notice.text) toast.textContent = notice.text;
   if (visibleNotice) toast.dataset.tone = notice.tone;
-  if (finished && !winPresented) {
+  if (finished && !winPresented && !webEdition?.cinematics?.active) {
     winPresented = true;
     byId('win-count').textContent = webEdition
       ? `${treasures.size} of ${worlds.length} treasures found · ${cleared.size} of ${levels.length} rooms cleared`
@@ -2977,6 +3028,8 @@ byId('win-replay').addEventListener('click', event => {
   reportPlaytest('run_start', stage());
   reportPlaytest('level_enter', stage());
   webEdition?.playUiClick?.(event);
+  webEdition?.cinematics?.reset();
+  playCinematic('opening');
 });
 byId('win-map').addEventListener('click', openMap);
 
@@ -2986,7 +3039,7 @@ window.addEventListener('keydown', event => {
   if (moveKeys.includes(key)) {
     if (key === ' ' && event.target instanceof HTMLButtonElement) return;
     event.preventDefault();
-    keys.add(key);
+    if (!event.repeat) keys.add(key);
     if (!event.repeat && (key === ' ' || key === 'w' || key === 'arrowup')) requestJump();
     return;
   }
@@ -3039,6 +3092,7 @@ canvas.addEventListener('pointerdown', event => {
 });
 const touchCast = byId('touch-cast');
 touchCast.addEventListener('pointerdown', event => {
+  if (paused || finished) return;
   event.preventDefault();
   touchCast.setPointerCapture(event.pointerId);
   startCast();
@@ -3049,6 +3103,7 @@ for (const target of [canvas, touchCast]) {
 }
 for (const b of document.querySelectorAll('[data-hold]')) {
   b.addEventListener('pointerdown', event => {
+    if (paused || finished) return;
     event.preventDefault();
     b.setPointerCapture(event.pointerId);
     keys.add(b.dataset.hold);
@@ -3066,12 +3121,15 @@ function frame(now) {
   lastFrame = now;
   if (!paused && !document.hidden) {
     accumulator += dt;
-    while (accumulator >= STEP) {
+    while (accumulator >= STEP && !paused) {
       advance(STEP);
       accumulator -= STEP;
     }
-    followCamera(dt);
-    renderTime += dt;
+    if (paused) accumulator = 0;
+    else {
+      followCamera(dt);
+      renderTime += dt;
+    }
   } else {
     accumulator = 0;
   }
@@ -3079,7 +3137,7 @@ function frame(now) {
     updateHud();
     nextHud = now + 42;
   }
-  if (!webEdition?.atHome()) paint();
+  if (!webEdition?.atHome() && !webEdition?.cinematics?.active) paint();
   requestAnimationFrame(frame);
 }
 
