@@ -1,4 +1,30 @@
-# 构建与发布工具
+# Build and Release Tools
+
+[English](#english) · [中文](#中文)
+
+## English
+
+Run `node scripts/build-pages.mjs` from the repository root. It uses `web-game/` and `assets/catalog.json` to generate `_site/index.html` and copies the release scripts, runtime textures and analytics dashboard. The Pages workflow passes the optional `PLAYTEST_API_URL`.
+
+The standard build includes 16 one-shot sound effects and the original `BGM_01`, which has approval for public release with the game. The `--local-audio` flag packages the same audio manifest and files into the separate `_site-audio/` directory. [Audio build and listening guide](../assets/audio/README.md#build)
+
+Both builds include five V1 cutscenes. The local build's `_site-audio/review.html` lets reviewers replay any cutscene on its own.
+
+The build prints a 32-character hexadecimal version. It computes each packaged file's SHA-256, sorts the files by relative path, hashes the list of paths and digests, then takes the first 128 bits. It includes the entry HTML before version injection, so changes to runtime data, `PLAYTEST_API_URL`, scripts, styles, templates or assets affect the version. Git, directory location and file timestamps have no effect. The local build also hashes its review page and scripts, so it has a distinct version.
+
+The entry point exposes the version through `game-build` metadata and `game-data.buildVersion`. Scripts, styles, preloads, WebP and PNG images, and audio share the same `?v=` parameter. Both packages run over HTTP or directly from a local file when the output directory is kept intact. [Deployment and cache verification](../docs/deployment.md#github-pages)
+
+`node scripts/verify-pages.mjs --describe _site` prints the entry version and key file SHA-256 hashes for deployment verification.
+
+The Release API workflow runs `release-snapshot.mjs` to record the latest GitHub Release response in `release-api.json`. [Deployment guide](../docs/deployment.md)
+
+After changing static room layers, backgrounds or effect PNGs, install Playwright and Chromium for `testfolder/`. Run `node scripts/prepare-web-textures.mjs` at the repository root and commit the corresponding WebPs in `web-game/textures/`. The release copies these runtime files directly, while asset previews still load layered PNGs. [Test dependency setup](../testfolder/README.md)
+
+Repeat `--room=world/room` to update only the specified rooms. After revising the i05/i06 cave boundary, for example, run `node scripts/prepare-web-textures.mjs --room=ice/i05 --room=ice/i06`. The script still reads the neighbouring rooms' source images to compute the seams.
+
+## 中文
+
+**构建与发布工具**
 
 在仓库根目录运行 `node scripts/build-pages.mjs`。脚本从 `web-game/` 和 `assets/catalog.json` 生成 `_site/index.html`，同时复制正式版脚本、运行纹理和统计看板。可选的 `PLAYTEST_API_URL` 由 Pages 工作流传入。
 

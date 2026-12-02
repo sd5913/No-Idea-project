@@ -1,8 +1,35 @@
-# 世界地图接入
+# World Map Integration
+
+[English](#english) · [中文](#中文)
+
+## English
+
+All three worlds use a top-left origin, with positive x to the right and positive y down, measured in pixels. Rooms are 528 pixels tall, with a default ground baseline of y = 425. Room images align to local coordinates. Add `room.offsetX` to local x for the world position. Ice and Volcano also supply `demoOffsetX`, measured from the start of the three-world demo.
+
+### Rendering and collision
+
+1. Find the world pack in the catalog and load its `world.json`. Look up the room by ID and use its `width` and `height` for the canvas. English room names are in `ui/game/levels.json`.
+2. Use `room.layers.map` for a complete starting view. To show layers separately, draw the layers present in that room in `world.renderOrder`. Terrain, water and lava stack differently by world.
+3. For interactive rooms, draw layers in `staticRenderOrder` and then draw individual platforms and mechanisms. The `initial-objects` layer already combines those mechanisms in their starting state. Use either that layer or the individual objects to avoid drawing them twice.
+4. Use `collision.ground` for terrain, `platforms[].bounds` for platforms and `objects[].initialCollision` for mechanisms that start solid. Respawn at `spawn`. Some ground collision extends below the canvas. Interaction points, image pivots and collision shapes are stored separately.
+5. Use `exit.next` to link rooms. Jungle and Ice require their treasure at the final exit. Collecting the final Volcano treasure shows the results. Game logic updates gate opening, melting, platform movement and timers.
+
+| Pack | Texture manifest and pivots | Drawing dynamic objects |
+| --- | --- | --- |
+| Jungle | `sprites` is indexed by ID. `file` is relative to the pack and `pivot` uses image pixels | Use `platforms` bounds and the `objects` pivots, targets and state fields. Use `pools`, `vineBanks` and `climbableCliffs` where needed |
+| Ice and Volcano | Look up `path` by `id` in the `sprites` array. `pivot` ranges from 0 to 1 | Draw sprites in `placements` order into their `bounds`. `owner` identifies the mechanism or rule. When the placement is sized as a rectangle, draw it from the top-left |
+
+In Ice `i01`, `mound` uses `snowdrift`. Draw it from `placements` and use `initialCollision` until Fire melts it, then remove the sprite and collision. In Volcano `v01`, casting Water creates a cooled platform through `activatedPlatform`. Key stored mechanism state by world, room and mechanism ID.
+
+Each preview can toggle its layers and collision. The `*-overview.png` shows the set of rooms, and `*-map.png` shows the continuous panorama. Load individual rooms at runtime to avoid decoding the entire panorama for one room.
+
+## 中文
+
+**世界地图接入**
 
 三张世界地图共用左上角原点，向右为正 x，向下为正 y，单位是像素。每关高 528 像素，默认地面基线 y = 425。所有房间图片均按关卡局部坐标对齐；世界内的位置等于局部 x 加 `room.offsetX`。雪山和火山另提供 `demoOffsetX`，从整个三世界 Demo 的起点计量。
 
-## 绘制与碰撞
+### 绘制与碰撞
 
 1. 从总目录找到世界包，按清单加载 `world.json`。以 ID 查找房间，按该房间的 `width` 和 `height` 创建画布。英文小关名称由 `ui/game/levels.json` 管理。
 2. 完整初始画面可直接读 `room.layers.map`。要控制图层显隐，按 `world.renderOrder` 绘制当前房间实际包含的图层。地形、水与岩浆的遮挡顺序因世界而异。

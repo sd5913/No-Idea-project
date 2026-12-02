@@ -1,4 +1,23 @@
-# 致谢与来源 · Credits
+# Credits and Sources
+
+[English](#english) · [中文](#中文)
+
+## English
+
+| Item | Source and use |
+| --- | --- |
+| Pixel Nature | The project began as an individual Assignment 3 elemental sandbox. The group added character controls, side-scrolling levels, elemental mechanisms, a route through three worlds and a completion system |
+| Game artwork | The release uses Canvas 2D to draw rooms, the character and mechanisms from asset manifests and PNG files. [Art assets and references](../assets/README.md) |
+| Shared background music | The project owner confirmed approval for public distribution with the game. [Track, arrangement, source and use](../assets/audio/README.md#production-and-sources) |
+| Development and testing tools | Git, GitHub, VS Code, Node.js and Playwright. See the test lockfile for version constraints |
+| Hosting, data and APIs | GitHub Pages and GitHub Actions host the game and run its tests. Playtest analytics use Cloudflare Workers and D1. Release records come from the GitHub Releases REST API |
+| Generative AI | Assisted with drafting code, debugging, writing tests and preparing documentation |
+
+When external assets, code or data are added, record the author, source URL, licence and actual use here. Team contributions are visible through the project board, pull requests and weekly records. [Weekly progress](progress.md)
+
+## 中文
+
+**致谢与来源 · Credits**
 
 | 项目 | 来源及用途 |
 | --- | --- |

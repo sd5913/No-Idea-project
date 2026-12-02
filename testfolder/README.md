@@ -1,8 +1,55 @@
-# 《元素旅途》自动化测试
+# Elemental Journey Automated Tests
+
+[English](#english) · [中文](#中文)
+
+## English
+
+The logic suite runs the game engine directly. The browser suite builds the release and opens it from a local file URL. It also covers the archived integrated demo and playtest analytics. You do not need to start a server manually. [Game engine](../web-game/engine.js)
+
+### Running the tests
+
+Run these commands in `testfolder` with Node.js 22.13 or later and npm. On Windows, use `npm.cmd` and `npx.cmd` if PowerShell restricts script execution.
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+```
+
+If the workspace already has a `.playwright-browsers` cache, reuse the downloaded Chromium by running these PowerShell commands in `testfolder`.
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.playwright-browsers'
+npm.cmd test
+```
+
+- `npm run test:logic` runs only the logic suite and works before Chromium is installed.
+- `npm run test:browser` runs only the headless Chromium suite.
+- `npm run test:browser -- --headed` opens browser windows while the tests run.
+
+### Coverage
+
+| Area | Checks |
+| --- | --- |
+| Startup and map | Startup, room counts in all three worlds, IDs and connections for all 30 rooms, and the HUD after choosing a room |
+| Controls and dialogs | Keyboard movement, jumping, element selection, and pause and resume when opening the map. The archived demo still uses Q, and the release uses 1–4 |
+| Casting and collision | Cast progress freezes on early release, burning brambles removes collision, a growing vine bridge becomes walkable, and cooled lava supports the player |
+| Retry and progress | Falling into lava or pressing `R` restores the room's start and mechanisms while keeping cleared rooms and treasures |
+| Transitions and ending | Treasure requirements at the Jungle and Ice exits, the Volcano treasure triggering results, and replay clearing progress |
+| Release regression | Entry point, Start, two-level map, camera bounds and taller vine-climb rooms. Representative rooms cover casting, progression and touch |
+| Playtest analytics | In-memory SQLite migrations and Worker queries for online session deduplication and expiry, room selection groups, API validation and cleanup, opt-in and dashboard display |
+
+The logic suite reloads the simulation for each case and runs it with the game's fixed time step. Representative collision, transition and ending tests set a player position or initial progress and then run the real game logic. The suite checks map data for all 30 rooms and gameplay in representative rooms.
+
+GitHub Actions uploads the browser HTML report, failure screenshots and traces as `browser-test-evidence` in each run's Artifacts. Analytics tests use isolated in-memory data.
+
+## 中文
+
+**《元素旅途》自动化测试**
 
 逻辑测试直接运行 [engine.js](../web-game/engine.js)。浏览器测试构建正式版，再通过本地文件地址打开游戏，同时覆盖归档整合 Demo 与试玩统计。无需手动启动服务器。
 
-## 运行
+### 运行
 
 在 `testfolder` 内执行以下命令。需要 Node.js 22.13 或更高版本及 npm。Windows PowerShell 如限制脚本执行，可将 `npm` 和 `npx` 分别写成 `npm.cmd` 和 `npx.cmd`。
 
@@ -23,7 +70,7 @@ npm.cmd test
 - `npm run test:browser` 仅运行无头 Chromium 测试。
 - `npm run test:browser -- --headed` 可在浏览器窗口中观察测试过程。
 
-## 覆盖范围
+### 覆盖范围
 
 | 分组 | 用例 |
 | --- | --- |

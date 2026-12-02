@@ -1,18 +1,78 @@
-# 每周进度与协作记录
+# Weekly Progress and Collaboration
+
+[English](#english) · [中文](#中文)
+
+## English
+
+Course dates use Hong Kong time in 2026. The task tables reproduce the iterations, dates and statuses shown in the group's GitHub Projects screenshot. The linked evidence records the dates of commits, releases and playtests. The board link and tutor access are awaiting team confirmation. [Team responsibilities](team-responsibilities.md) · [GitHub Issues](https://github.com/sd5913/No-Idea-project/issues?q=is%3Aissue)
+
+### 5 November · First playable interaction
+
+- **Goal and delivery.** Chen Junyu committed the Broken Bridge browser prototype. Players choose two elements, place a material and hold cast until the vine or stone bridge lets them cross the ravine. The demo collection preserves this prototype. [Prototype commit](https://github.com/sd5913/No-Idea-project/commit/c78d059) · [Demo index from the week](https://github.com/sd5913/No-Idea-project/commit/3123d40) · [Demo archive](../process/demos/README.md)
+- **Follow-up.** Player instructions were added on 12 November. The team still needs to record any in-person verification and tutor feedback from 5 November.
+
+### 12 November · Integrated core experience
+
+- **Goal and delivery.** Zhou Ran rewrote the player README to explain the story, controls and elemental interactions. It also outlined the Ice and Volcano designs. The archived playable prototype covers Jungle. [Player guide commit](https://github.com/sd5913/No-Idea-project/commit/005db79) · [Version reviewed by the tutor](https://github.com/sd5913/No-Idea-project/commit/cd9d103)
+- **Feedback and follow-up.** On 15 November the tutor flagged the prototype link's local path and differences between the documented elemental rules and the code. The tutor suggested testing casting range, facing and hold feedback. [Tutor feedback #1](https://github.com/sd5913/No-Idea-project/issues/1)
+
+### 19 November · Week 11 · Playtest and feedback
+
+| Task | Assignee | Board date | Status |
+| --- | --- | --- | --- |
+| [#10 Establish a complete game development specification](https://github.com/sd5913/No-Idea-project/issues/10) | Chen Junyu | 19 November | Done |
+
+- **Available review evidence.** The 15 November feedback reviewed source code and documentation for this week. The meeting and any in-person testing on 19 November remain unverified. The first documented in-person playtest took place on 30 November. [Tutor feedback #1](https://github.com/sd5913/No-Idea-project/issues/1) · [First recorded playtest](../process/playtest/playtest-01.md)
+- **Follow-up.** The three-world demo was committed on 25 November. Gameplay and browser tests and the GitHub Pages workflow followed on 26 November. [Three-world demo](https://github.com/sd5913/No-Idea-project/commit/8e45a8d) · [Initial tests](https://github.com/sd5913/No-Idea-project/commit/8ec053b) · [Deployment workflow PR #5](https://github.com/sd5913/No-Idea-project/pull/5)
+
+### 26 November · Week 12 · Release candidate
+
+| Task | Assignees | Board date | Status |
+| --- | --- | --- | --- |
+| [#2 Find art references and create art assets](https://github.com/sd5913/No-Idea-project/issues/2) | Zhou Ran and Chen Junyu | 26 November | Done |
+| [#15 Establish CI for automated project checks](https://github.com/sd5913/No-Idea-project/issues/15) | Chen Junyu | 26 November | Done |
+| [#11 Create three-world maps and standard art packs](https://github.com/sd5913/No-Idea-project/issues/11) | Chen Junyu | 28 November | Done |
+| [#13 Produce audio, design the narrative and create CG](https://github.com/sd5913/No-Idea-project/issues/13) | Lu Yan | 28 November | Done |
+| [#3 Adjust gameplay and develop the game](https://github.com/sd5913/No-Idea-project/issues/3) | Chen Junyu | 29 November | Done |
+| [#4 Produce special events and animations](https://github.com/sd5913/No-Idea-project/issues/4) | Lu Yan | 29 November | Done |
+| [#12 Develop the release from the existing assets and demo and deploy to GitHub Pages](https://github.com/sd5913/No-Idea-project/issues/12) | Chen Junyu | 30 November | Done |
+| [#14 Playtest with peers, document feedback and adjust the game](https://github.com/sd5913/No-Idea-project/issues/14) | Lu Yan | 1 December | Done |
+
+- **26–30 November · Build and release.** Chen Junyu added the first gameplay and browser tests and Pages workflow, delivered the high-fidelity browser game, archived the prototypes, improved texture loading and fixed seams between rooms. The release candidate record reports 17 local tests passing. Worker and D1 checks used simulated sessions. [Test record from the time](../process/demos/asset-review/docs/progress.md) · [Test and release setup](https://github.com/sd5913/No-Idea-project/commit/93738df) · [High-fidelity release](https://github.com/sd5913/No-Idea-project/commit/5ee4e79) · [Loading and seam fixes PR #7](https://github.com/sd5913/No-Idea-project/pull/7)
+- **30 November · First documented in-person playtest.** Lu Yan recorded feedback from one classmate who tried the Pages build on a MacBook Pro for about five minutes. The player noticed overlapping arches during melting in Ice 04, limited Fire range in Ice 05 and an unclear upward route in Ice 08. The report contains seven screenshots and annotated proposals. [Playtest report and screenshots](../process/playtest/playtest-01.md)
+- **1 December · Revisions from feedback.** Lu Yan separated the cave gate from the melting ice, increased the effective casting range for icicles and redesigned the route from the steam shaft to the surface. Background music, sound effects and volume controls were merged the same day. [Ice fixes PR #16](https://github.com/sd5913/No-Idea-project/pull/16) · [Audio PR #17](https://github.com/sd5913/No-Idea-project/pull/17)
+
+### 3 December · Final tutor review
+
+- **Preparation.** On 2 December Lu Yan recorded that all three Ice fixes passed developer retesting. Asset versioning, post-deployment Pages verification and updated story cutscenes were also merged. The online game, playtest report and CI results are available for the review. [Play online](https://sd5913.github.io/No-Idea-project/) · [Developer retest PR #20](https://github.com/sd5913/No-Idea-project/pull/20) · [Deployment verification PR #19](https://github.com/sd5913/No-Idea-project/pull/19) · [Cutscene PR #21](https://github.com/sd5913/No-Idea-project/pull/21) · [CI runs](https://github.com/sd5913/No-Idea-project/actions/workflows/game.yml)
+- **Pending.** Record the tutor's feedback, changes due before submission and their owners after the review. Follow-up testing with an independent player and on physical mobile devices is pending. [Limitations and follow-up](../process/playtest/playtest-01.md#6-testing-limitations)
+
+### Playtest record format
+
+- **Task** plus build, device and browser.
+- **Observation** of the step where the player paused, retried or needed help.
+- **Decision** on the change, owner and related issue or pull request.
+- **Retest** date, sample size, outcome and remaining limitations. Record enough detail to explain the observation.
+
+The submission deadline is **6 December 2026 at 23:59 Hong Kong time**. Submit the URL of the project's public repository owned by `sd5913`.
+
+## 中文
+
+**每周进度与协作记录**
 
 课程日期均为 2026 年香港时间。任务表照录小组 GitHub Projects 看板截图中的迭代、日期和状态。实际提交、发布及试玩日期以链接的记录为准。看板链接及导师访问权限待小组确认。 [小组分工](team-responsibilities.md) · [GitHub 任务列表](https://github.com/sd5913/No-Idea-project/issues?q=is%3Aissue)
 
-## 11 月 5 日 · 首个可玩的互动
+### 11 月 5 日 · 首个可玩的互动
 
 - **目标与交付。** Chen Junyu 提交「林间断桥」浏览器原型。玩家选择两种元素、放置材料并长按施法，待藤蔓桥或石桥完成后过峡谷。该原型已保存在 Demo 合集中。 [原型提交](https://github.com/sd5913/No-Idea-project/commit/c78d059) · [当周 Demo 索引](https://github.com/sd5913/No-Idea-project/commit/3123d40) · [Demo 归档](../process/demos/README.md)
 - **后续。** 11 月 12 日补充了面向玩家的玩法说明。11 月 5 日的现场验证结果和导师意见仍待小组补录。
 
-## 11 月 12 日 · 整合核心体验
+### 11 月 12 日 · 整合核心体验
 
 - **目标与交付。** Zhou Ran 改写玩家 README，补充故事设定、基础操作和元素互动说明，也描述了冰雪与火山的设计方向。已留存的可玩原型为丛林关卡。 [玩家说明提交](https://github.com/sd5913/No-Idea-project/commit/005db79) · [导师评审所查阅的版本](https://github.com/sd5913/No-Idea-project/commit/cd9d103)
 - **反馈与后续。** 11 月 15 日的导师评审指出试玩入口使用了本地路径、元素规则与原型代码有出入，并建议验证施法距离、朝向和长按反馈。 [导师反馈 #1](https://github.com/sd5913/No-Idea-project/issues/1)
 
-## 11 月 19 日 · Week 11 · 试玩与反馈
+### 11 月 19 日 · Week 11 · 试玩与反馈
 
 | 任务 | 负责人 | 看板日期 | 状态 |
 | --- | --- | --- | --- |
@@ -21,7 +81,7 @@
 - **已有评审证据。** 11 月 15 日的导师反馈是面向该周的源码与文档评审。11 月 19 日当天的会议和真人试玩结果待核实。首次留有现场试玩记录的日期为 11 月 30 日。 [导师反馈 #1](https://github.com/sd5913/No-Idea-project/issues/1) · [首次现场试玩](../process/playtest/playtest-01.md)
 - **后续。** 11 月 25 日提交三世界整合 Demo，11 月 26 日加入玩法与浏览器测试，并配置 GitHub Pages 发布流程。 [三世界 Demo](https://github.com/sd5913/No-Idea-project/commit/8e45a8d) · [首批测试](https://github.com/sd5913/No-Idea-project/commit/8ec053b) · [发布流程 PR #5](https://github.com/sd5913/No-Idea-project/pull/5)
 
-## 11 月 26 日 · Week 12 · 发布候选版
+### 11 月 26 日 · Week 12 · 发布候选版
 
 | 任务 | 负责人 | 看板日期 | 状态 |
 | --- | --- | --- | --- |
@@ -38,12 +98,12 @@
 - **11 月 30 日 · 首次有记录的现场试玩。** Lu Yan 记录了一位同学用 MacBook Pro 试玩 GitHub Pages 版约 5 分钟的反馈。玩家指出冰雪第 4 关洞门融化时重叠、第 5 关冰锥施法距离过短，以及第 8 关蒸汽井上升路线不清楚。报告附有 7 张截图与设计标注图。 [试玩报告与截图](../process/playtest/playtest-01.md)
 - **12 月 1 日 · 按反馈修订。** Lu Yan 将洞门结构与可融化冰块分开，扩大冰锥施法的有效范围，并重做蒸汽井通往地面的路线。同日合入背景音乐、音效与音量设置。 [冰雪修复 PR #16](https://github.com/sd5913/No-Idea-project/pull/16) · [音频集成 PR #17](https://github.com/sd5913/No-Idea-project/pull/17)
 
-## 12 月 3 日 · 最终导师评审
+### 12 月 3 日 · 最终导师评审
 
 - **评审准备。** 12 月 2 日，Lu Yan 记录了三项冰雪修订通过开发者复测的结果，并合入资源版本管理、Pages 发布后验证和新版剧情过场。评审可使用当前在线游戏、试玩报告和 CI 结果。 [在线版本](https://sd5913.github.io/No-Idea-project/) · [开发者复测 PR #20](https://github.com/sd5913/No-Idea-project/pull/20) · [发布验证 PR #19](https://github.com/sd5913/No-Idea-project/pull/19) · [过场 PR #21](https://github.com/sd5913/No-Idea-project/pull/21) · [CI 记录](https://github.com/sd5913/No-Idea-project/actions/workflows/game.yml)
 - **待记录。** 评审后补录导师反馈、截止前的改动及负责人。独立玩家复测和手机真机验证仍待进行。 [试玩限制与后续验证](../process/playtest/playtest-01.md#6-testing-limitations)
 
-## 试玩记录格式
+### 试玩记录格式
 
 - **任务**及使用的版本、设备、浏览器。
 - **观察**到玩家在哪一步停顿、重试，或需要何种提示。

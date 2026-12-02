@@ -1,4 +1,22 @@
-# 致谢与来源 · Credits
+# Credits and Sources
+
+[English](#english) · [中文](#中文)
+
+## English
+
+| Item | Source and use |
+| --- | --- |
+| Pixel Nature | The game began as an individual Assignment 3 elemental sandbox. The group added character controls, side-scrolling levels, elemental mechanisms, a route through three worlds and a completion system |
+| Game visuals | The integrated version draws scenes, the player, mechanisms and casting effects at runtime using Canvas 2D. The interface uses HTML and CSS |
+| Development and testing tools | Git, GitHub, VS Code, Node.js and Playwright. See the test lockfile for version constraints |
+| Hosting, data and APIs | GitHub Pages and GitHub Actions support publishing and testing. Playtest analytics use Cloudflare Workers and D1. Release records come from the GitHub Releases REST API |
+| Generative AI | Assisted with code drafts, debugging, tests and documentation |
+
+Record the author, source link, licence and actual use of any external assets, code or data introduced by the team. Team contributions are visible in the project board, pull requests and weekly records. [Weekly progress](progress.md)
+
+## 中文
+
+**致谢与来源 · Credits**
 
 | 项目 | 来源及用途 |
 | --- | --- |

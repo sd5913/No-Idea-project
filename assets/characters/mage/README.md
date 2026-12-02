@@ -1,4 +1,31 @@
-# 法师图集
+# Mage Sprite Atlas
+
+[English](#english) · [中文](#中文)
+
+## English
+
+The transparent atlas measures 512 × 384 pixels, with four columns and three rows of 128 × 128 cells. Use nearest-neighbour scaling. Crop frames using the manifest or load the separate image under each entry's `file`. [Atlas](mage-atlas.png) · [Manifest](mage-atlas.json)
+
+| Use | Frame IDs |
+| --- | --- |
+| Facing and poses | `idle-side-right`, `walk-right`, `cast-right`, `run-right`, `idle-front`, `idle-back` |
+| Props | `wand`, `spellbook` |
+| Dialogue portraits | `portrait-alert`, `portrait-surprised`, `portrait-smile`, `portrait-curious` |
+
+`frame` is the atlas crop rectangle. `pivot` and `bounds` use pixel coordinates within the cropped frame, measured from its top-left. Character poses use the pivot (64, 112). For engines with a bottom-left origin and pivots from 0 to 1, convert it using `(pivot.x / frame.w, 1 - pivot.y / frame.h)`. Side poses face right. Flip them horizontally around the pivot to face left.
+
+This Canvas 2D example aligns the foot pivot with the game coordinates. Each action has a single pose, and the game determines how long to show it. The `cast-right` frame includes a casting effect.
+
+```js
+const { frame, pivot } = atlas.frames["idle-side-right"];
+ctx.imageSmoothingEnabled = false;
+ctx.drawImage(texture, frame.x, frame.y, frame.w, frame.h,
+  playerX - pivot.x, playerY - pivot.y, frame.w, frame.h);
+```
+
+## 中文
+
+**法师图集**
 
 [图集](mage-atlas.png) 尺寸为 512 × 384 像素，按 4 列 × 3 行排列，每格 128 × 128。图像有透明通道，缩放使用最近邻采样。可按[清单](mage-atlas.json)切图，也可直接加载每个条目的 `file` 独立帧。
 

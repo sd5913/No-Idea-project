@@ -1,4 +1,19 @@
-# 项目文档
+# Project Documentation
+
+[English](#english) · [中文](#中文)
+
+## English
+
+- Installation, GitHub Pages, playtest analytics and rollback. [Deployment guide](deployment.md)
+- Team members, GitHub usernames and task owners. [Team responsibilities](team-responsibilities.md)
+- Weekly development progress and the playtest record format. [Weekly progress](progress.md)
+- In-person player feedback, room issues and proposed fixes. [Playtest Feedback 01](../process/playtest/playtest-01.md)
+- Project origins, artwork and tools. [Credits](credits.md)
+- Repository structure, collaboration and acceptance checks. [Contributing guide](../CONTRIBUTING.md)
+
+## 中文
+
+**项目文档**
 
 - 安装、GitHub Pages、试玩统计配置和回滚方式。 [部署指南](deployment.md)
 - 组员姓名、GitHub 账号与任务负责人。 [小组分工表](team-responsibilities.md)

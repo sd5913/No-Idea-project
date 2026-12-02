@@ -1,4 +1,27 @@
-# 正式网页版
+# Web Game Release
+
+[English](#english) · [中文](#中文)
+
+## English
+
+Run `node scripts/build-pages.mjs` in the repository root and open `_site/index.html` in a browser. The release runs from local files and can be hosted on GitHub Pages.
+
+| File | Responsibility |
+| --- | --- |
+| [play.html](play.html) | HTML fragments for the home screen, canvas, HUD, map and results dialogs |
+| [game.css](game.css) | Home screen, gameplay and touch layouts |
+| [game.js](game.js) | Loads art manifests, renders the character, maps and mechanisms, and connects the English interface |
+| [engine.js](engine.js) | Three worlds, movement, collision, casting, camera, progress and analytics integration |
+| [cinematics.js](cinematics.js) and [cinematics.html](cinematics.html) | V1 bilingual cutscenes, playback state and visual layers |
+| [resource-url.mjs](resource-url.mjs) | Relative resource URL versioning shared by the build and runtime |
+
+Build with `node scripts/build-pages.mjs --local-audio` and open `_site-audio/review.html` to review the five cutscenes individually. [Cutscene development and acceptance](../process/playtest/cinematics-development.md)
+
+Room geometry comes from the world packs and uses room IDs to match engine mechanisms. When changing collision or map dimensions, update the art layers, previews and room manifests together. [World packs](../assets/worlds/README.md) · [Test guide](../testfolder/README.md) · [Deployment guide](../docs/deployment.md)
+
+## 中文
+
+**正式网页版**
 
 在仓库根目录运行 `node scripts/build-pages.mjs`，用浏览器打开 `_site/index.html`。正式版可在本地文件模式下运行，也可由 GitHub Pages 托管。
 

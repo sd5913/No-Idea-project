@@ -1,6 +1,65 @@
 # Elemental Journey · 元素旅途
 
-[在线试玩 / Play online](https://sd5913.github.io/No-Idea-project/) · [课程项目仓库 / Course repository](https://github.com/sd5913/No-Idea-project) · [中文](#中文) · [English](#english)
+[Play online / 在线试玩](https://sd5913.github.io/No-Idea-project/) · [Course repository / 课程项目仓库](https://github.com/sd5913/No-Idea-project) · [English](#english) · [中文](#中文)
+
+## English
+
+Elemental Journey is a single-player browser game for players who enjoy platforming and environmental puzzles. Play as a mage and use Fire, Water, Earth and Grass to change the terrain and recover three treasures across 30 rooms in Jungle, Ice and Volcano. Fire clears brambles, and Grass grows climbable vines. Scene animations and sound effects show how obstacles react. Five skippable cutscenes tell the story, and a looping soundtrack accompanies play.
+
+### Play the game
+
+Open the game in a desktop or mobile browser and choose **Start**. Choose **Game Guide** from the home screen for the story and controls. The hosted game runs without installation or a build step. [GitHub Pages](https://sd5913.github.io/No-Idea-project/)
+
+To run locally, download or clone the full repository and use Node.js 22.13 or later. From the repository root, run the following command.
+
+```sh
+node scripts/build-pages.mjs
+```
+
+Open the generated `_site/index.html` in your browser and choose **Start**. Keep the full `_site/` directory together to play offline. A local server is optional.
+
+| Action | Input |
+| --- | --- |
+| Move | A / D or ← / → |
+| Jump | Space, W, or ↑ |
+| Climb a vine | W / ↑ to climb and S / ↓ to descend |
+| Select an element | 1 Fire, 2 Water, 3 Earth, 4 Grass, or click an element |
+| Cast | Hold E to cast ahead, or press and hold a target on the canvas |
+| Map, retry, and hints | M for the world and room map, R to retry, H for a hint |
+
+Touch controls appear below the scene. Falling or choosing **Retry** resets the current room while keeping rooms cleared and treasures collected in that run. Refreshing the page or choosing **Play again** starts a new run.
+
+### Platforms and known limitations
+
+The automated browser tests use Chromium and include simulated touch at narrow screen sizes. The revised Ice rooms 04, 05 and 08 still await testing on a physical phone. The interface is in English, and cutscenes include English and Chinese text. [Test coverage](testfolder/README.md) · [Playtest limitations](process/playtest/playtest-01.md#6-testing-limitations)
+
+### Team workflow and playtest evidence
+
+- The team responsibilities table lists members, GitHub usernames and issue assignees. Pull requests and commits show implementation, review and testing. The weekly record gathers delivery evidence and marks gaps in the record. [Team responsibilities](docs/team-responsibilities.md) · [Issues](https://github.com/sd5913/No-Idea-project/issues?q=is%3Aissue) · [Pull requests](https://github.com/sd5913/No-Idea-project/pulls?q=is%3Apr) · [Commit history](https://github.com/sd5913/No-Idea-project/commits/main/) · [Weekly progress](docs/progress.md)
+- The tutor’s feedback on the early prototype covers access to a playable build, casting feedback and follow-up testing. [Tutor feedback](https://github.com/sd5913/No-Idea-project/issues/1)
+- On 30 November 2026, one classmate played the hosted game in person and reported three issues in the Ice world involving the melting cave gate, icicle casting range and steam shaft route. All three fixes passed developer retesting. An independent player retest is pending. [Playtest task](https://github.com/sd5913/No-Idea-project/issues/14) · [Playtest notes and screenshots](process/playtest/playtest-01.md) · [Fixes](https://github.com/sd5913/No-Idea-project/pull/16) · [Retest results](process/playtest/playtest-01.md#5-follow-up-retest)
+
+### Testing and deployment
+
+The test guide covers installation and commands. GitHub Actions runs game logic tests, Chromium browser tests and asset validation. On `main`, it also builds, deploys and verifies the GitHub Pages game. [Local tests](testfolder/README.md) · [CI and deployment runs](https://github.com/sd5913/No-Idea-project/actions/workflows/game.yml) · [Contributing guide](CONTRIBUTING.md)
+
+Playing and building the game require no account or secrets. To enable optional playtest analytics, set the public Worker origin in the `PLAYTEST_API_URL` GitHub Actions variable. Keep Cloudflare credentials in the account or in CI Secrets. [Deployment and credential setup](docs/deployment.md#enable-playtest-analytics) · [Example configuration](analytics/wrangler.example.toml)
+
+### Repository structure
+
+| Directory | Contents |
+| --- | --- |
+| [web-game/](web-game/README.md) | Game interface, logic and rendering |
+| [assets/](assets/README.md) | Character art, interface art, effects, maps, audio and asset manifests |
+| [process/](process/README.md) | Early demos and their archive, design notes and playtest evidence |
+| [testfolder/](testfolder/README.md) | Logic and Playwright browser tests |
+| [analytics/](analytics/README.md) | Optional playtest analytics Worker, migrations and dashboard |
+| [scripts/](scripts/README.md) | Build and release tools |
+| [docs/](docs/README.md) | Deployment, progress and credits |
+
+### Credits, asset sources and AI use
+
+The credits cover code, tools, analytics data and external services. The asset notes cover visual references, the soundtrack and synthesised sound effects. The authors and licences of four early visual references still need verification. Generative AI assisted with drafting code, debugging, writing tests and documentation, and creating artwork for the ice cavern wall. [Credits](docs/credits.md) · [Visual sources](assets/docs/sources.md) · [Audio sources](assets/audio/README.md#production-and-sources) · [Ice cavern artwork notes](process/playtest/cinematics-development.md)
 
 ## 中文
 
@@ -60,62 +119,3 @@ node scripts/build-pages.mjs
 ### 致谢、素材来源与 AI 使用
 
 致谢文档记录代码、工具、统计数据和接口来源。素材文档记录美术参考、BGM 和合成音效。四张早期美术参考图的作者和许可仍待核实。生成式 AI 用于辅助代码草拟、排错、测试、文档和冰窟岩壁素材制作。 [致谢](docs/credits.md) · [美术来源](assets/docs/sources.md) · [音频来源](assets/audio/README.md#制作与来源) · [冰窟岩壁制作记录](process/playtest/cinematics-development.md)
-
-## English
-
-Elemental Journey is a single-player browser game for players who enjoy platforming and environmental puzzles. Play as a mage and use Fire, Water, Earth and Grass to change the terrain and recover three treasures across 30 rooms in Jungle, Ice and Volcano. Fire clears brambles, and Grass grows climbable vines. Scene animations and sound effects show how obstacles react. Five skippable cutscenes tell the story, and a looping soundtrack accompanies play.
-
-### Play the game
-
-Open the game in a desktop or mobile browser and choose **Start**. Choose **Game Guide** from the home screen for the story and controls. The hosted game runs without installation or a build step. [GitHub Pages](https://sd5913.github.io/No-Idea-project/)
-
-To run locally, download or clone the full repository and use Node.js 22.13 or later. From the repository root, run the following command.
-
-```sh
-node scripts/build-pages.mjs
-```
-
-Open the generated `_site/index.html` in your browser and choose **Start**. Keep the full `_site/` directory together to play offline. A local server is optional.
-
-| Action | Input |
-| --- | --- |
-| Move | A / D or ← / → |
-| Jump | Space, W, or ↑ |
-| Climb a vine | W / ↑ to climb and S / ↓ to descend |
-| Select an element | 1 Fire, 2 Water, 3 Earth, 4 Grass, or click an element |
-| Cast | Hold E to cast ahead, or press and hold a target on the canvas |
-| Map, retry, and hints | M for the world and room map, R to retry, H for a hint |
-
-Touch controls appear below the scene. Falling or choosing **Retry** resets the current room while keeping rooms cleared and treasures collected in that run. Refreshing the page or choosing **Play again** starts a new run.
-
-### Platforms and known limitations
-
-The automated browser tests use Chromium and include simulated touch at narrow screen sizes. The revised Ice rooms 04, 05 and 08 still await testing on a physical phone. The interface is in English, and cutscenes include English and Chinese text. [Test coverage](testfolder/README.md) · [Playtest limitations](process/playtest/playtest-01.md#6-testing-limitations)
-
-### Team workflow and playtest evidence
-
-- The team responsibilities table lists members, GitHub usernames and issue assignees. Pull requests and commits show implementation, review and testing. The weekly record gathers delivery evidence and marks gaps in the record. [Team responsibilities](docs/team-responsibilities.md) · [Issues](https://github.com/sd5913/No-Idea-project/issues?q=is%3Aissue) · [Pull requests](https://github.com/sd5913/No-Idea-project/pulls?q=is%3Apr) · [Commit history](https://github.com/sd5913/No-Idea-project/commits/main/) · [Weekly progress](docs/progress.md)
-- The tutor’s feedback on the early prototype covers access to a playable build, casting feedback and follow-up testing. [Tutor feedback](https://github.com/sd5913/No-Idea-project/issues/1)
-- On 30 November 2026, one classmate played the hosted game in person and reported three issues in the Ice world involving the melting cave gate, icicle casting range and steam shaft route. All three fixes passed developer retesting. An independent player retest is pending. [Playtest task](https://github.com/sd5913/No-Idea-project/issues/14) · [Playtest notes and screenshots](process/playtest/playtest-01.md) · [Fixes](https://github.com/sd5913/No-Idea-project/pull/16) · [Retest results](process/playtest/playtest-01.md#5-follow-up-retest)
-
-### Testing and deployment
-
-The test guide covers installation and commands. GitHub Actions runs game logic tests, Chromium browser tests and asset validation. On `main`, it also builds, deploys and verifies the GitHub Pages game. [Local tests](testfolder/README.md) · [CI and deployment runs](https://github.com/sd5913/No-Idea-project/actions/workflows/game.yml) · [Contributing guide](CONTRIBUTING.md)
-
-Playing and building the game require no account or secrets. To enable optional playtest analytics, set the public Worker origin in the `PLAYTEST_API_URL` GitHub Actions variable. Keep Cloudflare credentials in the account or in CI Secrets. [Deployment and credential setup](docs/deployment.md#启用试玩统计) · [Example configuration](analytics/wrangler.example.toml)
-
-### Repository structure
-
-| Directory | Contents |
-| --- | --- |
-| [web-game/](web-game/README.md) | Game interface, logic and rendering |
-| [assets/](assets/README.md) | Character art, interface art, effects, maps, audio and asset manifests |
-| [process/](process/README.md) | Early demos and their archive, design notes and playtest evidence |
-| [testfolder/](testfolder/README.md) | Logic and Playwright browser tests |
-| [analytics/](analytics/README.md) | Optional playtest analytics Worker, migrations and dashboard |
-| [scripts/](scripts/README.md) | Build and release tools |
-| [docs/](docs/README.md) | Deployment, progress and credits |
-
-### Credits, asset sources and AI use
-
-The credits cover code, tools, analytics data and external services. The asset notes cover visual references, the soundtrack and synthesised sound effects. The authors and licences of four early visual references still need verification. Generative AI assisted with drafting code, debugging, writing tests and documentation, and creating artwork for the ice cavern wall. [Credits](docs/credits.md) · [Visual sources](assets/docs/sources.md) · [Audio sources](assets/audio/README.md#制作与来源) · [Ice cavern artwork notes](process/playtest/cinematics-development.md)

@@ -1,3 +1,5 @@
+[English]
+
 ELEMENTAL JOURNEY / JUNGLE ART PACK
 
 Open index.html in a browser to inspect the ten rooms and toggle their
@@ -28,3 +30,31 @@ Package layout
   the composited view. The water layer is present where used.
 - jungle-map.png is the continuous composition. jungle-overview.png
   is a labeled reference sheet for all ten rooms.
+
+[中文]
+
+元素旅途 / 丛林美术包
+
+用浏览器打开 index.html，可查看十个房间，并切换美术和碰撞图层。预览无需本地服务器。
+
+导入房间
+
+- 从 jungle-assets.json 查找纹理路径、尺寸和精灵锚点。
+  关卡几何和物体放置数据位于 world.json。
+- 坐标单位为世界像素，原点为左上角。局部 x 加房间的 offsetX
+  得到连续地图坐标。
+- 按 staticRenderOrder 加载 PNG 图层。按 platforms 和 objects 中的
+  资产 ID 绘制平台和机关。可选的 initial-objects.png 用于审阅开场外观。
+- 地形使用 collision.ground，平台使用边界，枯藤在烧毁前使用
+  initialCollision。景物和水图层用于显示。world.json 也记录出生点、
+  出口、藤蔓所在的岸边、水池及可攀爬崖壁目标。
+- 丛林布局沿用归档的三世界 Demo。接入美术时可复用 Demo 的反应和状态变化。
+
+包内容
+
+- backgrounds/ 保存森林与洞穴的原始全景。
+- tiles/ 保存独立的苔藓边缘、岩石填充和水面波纹。
+- sprites/ 保存独立道具、植物、平台与特效。
+- maps/j01 到 maps/j10 保存各关 PNG 图层和合成图 map.png。
+  使用水的房间包含水图层。
+- jungle-map.png 是连续合成图。jungle-overview.png 是十个房间的标注参考图。

@@ -1,4 +1,19 @@
-# 主页与游戏介绍
+# Home Screen and Game Guide
+
+[English](#english) · [中文](#中文)
+
+## English
+
+Open the preview to see desktop and narrow layouts. Start opens the integrated demo. Game Guide opens the story, controls and touch instructions. [Open the preview](index.html)
+
+- `home-ui.json` lists the background, wordmark, element strip, buttons and panel. The background fills the viewport using `cover`. The desktop and narrow-screen focal positions are in `background.position`. [UI manifest](home-ui.json)
+- `imageScale.interface` is 2. Interface images are exported at double resolution, so a 422 × 118 button displays at 211 × 59 logical pixels. Button art includes icons. Start and Game Guide use separate text layers. Switch art using `default`, `hover` and `pressed`.
+- `guidePanel` is a 128 × 128 nine-slice texture with 18 source pixels on each edge. Scale the centre to fit the English paragraphs.
+- Read player-facing copy from `story` and `controls` in `guide-copy.json`. Update the offline preview dialogue when editing the copy. In the game, Start's click handler loads the first room. [Guide copy](guide-copy.json)
+
+## 中文
+
+**主页与游戏介绍**
 
 打开 [index.html](index.html) 可预览桌面和窄屏布局。Start 进入仓库整合版 Demo，Game Guide 打开包含故事背景、操作和触屏说明的弹窗。
 

@@ -1,3 +1,5 @@
+[English]
+
 ELEMENTAL JOURNEY / SNOW MOUNTAIN MAP ASSETS
 
 Install this complete Snow Mountain pack at assets/worlds/ice/ in No-Idea-project, preserving the internal paths. The ZIP mirrors the repository layout. Open this folder's index.html in a browser to review all 11 rooms and toggle their layers and collisions.
@@ -17,3 +19,25 @@ Objects retain Demo IDs and element types. Map interactions to the archived thre
 The new paintings follow the supplied Snow Mountain reference for palette, ice formations, snow caps, and stonework. Art provenance is recorded in ../../docs/sources.md#ice. The layout follows ../../../process/demos/integrated/index.html. English titles are in ../../ui/game/levels.json.
 
 The repaint used AI-assisted image generation and compositing with the supplied Snow Mountain reference. The stage geometry, art placements and carried-over assets are from the original Elemental Journey world pack.
+
+[中文]
+
+元素旅途 / 雪山地图资产
+
+将完整的雪山包安装到 No-Idea-project 的 assets/worlds/ice/，保留内部路径。ZIP 的目录结构与仓库一致。用浏览器打开本目录的 index.html，可查看全部 11 个房间，并切换图层及碰撞。
+
+本地打开 index.html 可审阅画面和碰撞。总览图标注了全部 11 个房间。ice-map.png 将各房间的初始画面拼成 8951 × 528 像素的地图。
+
+从 ice-assets.json 读取 PNG 尺寸、精灵 ID 和锚点。world.json 提供房间顺序、地面、平台、交互目标和绘制位置。尺寸以像素为单位。局部坐标从左上角起算，局部 x 加 offsetX 得到世界坐标。demoOffsetX 相对于三世界 Demo 的起点。
+
+静态地图使用 maps/<id>/map.png。可玩场景先按 staticRenderOrder 绘制，再依次将 room.placements 的精灵绘制到各自的 bounds。使用合成的 initial-objects 图层时，跳过各独立摆件。
+
+backgrounds/ice-panorama.png 是原生地图比例的世界全景。房间背景 PNG 是 [offsetX, offsetX + width) 的精确裁切，相邻房间无需重采样即可对齐。可从世界 x = 0 绘制全图，或在各自的 offsetX 绘制房间切片。其余三张背景 PNG 是山谷、洞窟和冰冻梯地的源画稿。i07 的 dark-chamber 为独立可移除的叠层，在房间两端淡出。
+
+初始实体由 collision.ground、collision.solids、平台边界和 object.initialCollision 表示。i06 中的 closedEntrance 实体在洞内侧生效，同时标出 i05/i06 交界处的镜头和纹理切口。暗色出口门由游戏规则限制通行。深沟和岩浆属于视觉或危险区域。目标点、图片矩形与碰撞矩形用途各异。碰撞叠层显示初始实体、出生点和 Demo 出口标记。
+
+物体沿用 Demo 的 ID 和元素类型。使用房间与物体 ID 对应归档的三世界 Demo 交互。状态变体引用不同纹理。Demo 提供相关几何数据时，升降台和临时落脚面会保留这些数据。根据状态更换或移除画面。此包包含美术和放置数据。计时、输入、物理和动画由游戏运行。
+
+新画稿参考 Snow Mountain 的配色、冰体、雪盖和石造结构。美术来源见 ../../docs/sources.md#ice。布局沿用 ../../../process/demos/integrated/index.html，英文关名见 ../../ui/game/levels.json。
+
+重绘时结合 Snow Mountain 参考图使用 AI 辅助生成与合成。关卡几何、美术摆放和沿用素材来自原《元素旅途》世界包。

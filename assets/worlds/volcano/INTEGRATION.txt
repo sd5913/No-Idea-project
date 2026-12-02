@@ -1,3 +1,5 @@
+[English]
+
 ELEMENTAL JOURNEY / VOLCANO MAP ASSETS
 
 Install this complete Volcano pack at assets/worlds/volcano/ in No-Idea-project, preserving the internal paths. The ZIP mirrors the repository layout. Open this folder's index.html in a browser to review all 9 rooms and toggle their layers and collisions.
@@ -15,3 +17,23 @@ Objects retain Demo IDs and element types. Map interactions to the archived thre
 The repainted caldera, two cave halls and temple basin follow the supplied volcano reference for smoke, basalt, ruins and magma. Art provenance is recorded in ../../docs/sources.md#volcano. The layout follows ../../../process/demos/integrated/index.html. English titles are in ../../ui/game/levels.json.
 
 The repaint used AI-assisted image generation and compositing with the supplied Volcano reference. The stage geometry, art placements and carried-over assets are from the original Elemental Journey world pack.
+
+[中文]
+
+元素旅途 / 火山地图资产
+
+将完整的火山包安装到 No-Idea-project 的 assets/worlds/volcano/，保留内部路径。ZIP 的目录结构与仓库一致。在浏览器打开本目录的 index.html 可查看全部 9 个房间，并切换图层和碰撞。
+
+本地打开 index.html 可审阅房间画面和碰撞。总览标注每个房间。连续地图按 Demo 的偏移量拼接房间。
+
+从 volcano-assets.json 读取 PNG 尺寸、精灵 ID 和锚点。world.json 提供房间顺序、地面、平台、交互目标和绘制位置。尺寸以像素为单位。局部坐标从左上角起算，局部 x 加 offsetX 得到世界坐标。demoOffsetX 相对于三世界 Demo 的起点。
+
+静态地图使用 maps/<id>/map.png。可玩场景先按 staticRenderOrder 绘制，再依次将 room.placements 的精灵绘制到各自的 bounds，即可重建 initial-objects.png。使用合成的 initial-objects 图层时，跳过各独立摆件。房间背景从 backgrounds/volcano-panorama.png 按各自 offsetX 精确裁切。可绘制 8193 × 528 像素的完整背景，或在原偏移量处绘制各房间切片。
+
+初始实体由 collision.ground、平台边界和 object.initialCollision 描述。暗色出口门由游戏规则限制通行。深沟和岩浆属于视觉或危险区域。目标点、图片矩形和碰撞矩形用途各异。碰撞叠层显示初始实体、出生点和 Demo 出口标记。
+
+物体沿用 Demo 的 ID 和元素类型。使用房间与物体 ID 对应归档的三世界 Demo 交互。状态变体引用不同纹理。Demo 提供相关几何数据时，升降台和临时落脚面会保留这些数据。根据状态更换或移除画面。此包包含美术和放置数据。计时、输入、物理和动画由游戏运行。
+
+重绘的火山口、两个洞厅和神殿盆地在烟雾、玄武岩、遗迹和岩浆方面参考 Volcano 图像。美术来源见 ../../docs/sources.md#volcano。布局沿用 ../../../process/demos/integrated/index.html，英文关名见 ../../ui/game/levels.json。
+
+重绘时结合 Volcano 参考图使用 AI 辅助生成与合成。关卡几何、美术摆放及沿用素材来自原《元素旅途》世界包。

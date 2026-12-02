@@ -1,4 +1,23 @@
-# Demo 合集
+# Demo Collection
+
+[English](#english) · [中文](#中文)
+
+## English
+
+Choose an HTML entry point and open it in a browser. Each directory includes the prototype's scripts, styles and related design notes.
+
+| Version | Entry point | Contents |
+| --- | --- | --- |
+| Three-world integrated demo | [integrated/index.html](integrated/index.html) | Chinese interface, procedural drawing, 30 rooms and two-element switching |
+| Art review snapshot | [asset-review/index.html](asset-review/index.html) | The three-world demo delivered with the early art pack, with a snapshot of the design and documentation |
+| Broken Bridge | [bridge/dist/index.html](bridge/dist/index.html) | Early standalone room where you choose two elements and repair the bridge |
+| Forest Echoes | [jungle/index.html](jungle/index.html) | Ten-room Jungle prototype with an entry page restored from the original script. [Design notes](jungle/JUNGLE_LEVEL_DESIGN.md) |
+
+The integrated and art-review demos preserve the prototype controls and visuals. See the repository homepage for the release controls.
+
+## 中文
+
+**Demo 合集**
 
 选择一个 HTML 入口在浏览器里打开。各目录同时保留该原型所需的脚本、样式和相关设计资料。
 
