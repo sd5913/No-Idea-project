@@ -36,4 +36,4 @@ The release has its own build and publishing workflow. [Release source](../web-g
 - 冰雪世界 PT01 修订、开发测试进展、B5 回归结果与截图。[开发总结](playtest/playtest-01-development.md)
 - PT01 三项修订均通过开发者复测。独立玩家复测和手机真机验证待进行。 [复测结果](playtest/playtest-01.md#5-follow-up-retest)
 - 音频设计取舍、C3.2 最终回归、构建差异与英文 PR 草案。 [音频开发与验收](playtest/audio-development.md)
-- 冰窟入口修订、V1 过场接入、试玩方法与截图。 [过场开发与验收](playtest/cinematics-development.md)
+- 冰窟入口修订、V1 开发记录、获批 V2.2 的接入与画面对照。 [过场开发与验收](playtest/cinematics-development.md)
