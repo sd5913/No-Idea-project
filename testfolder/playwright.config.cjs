@@ -3,7 +3,8 @@ const { join } = require('node:path');
 
 module.exports = defineConfig({
   testDir: __dirname,
-  testMatch: ['browser.spec.cjs', 'audio.browser.spec.cjs', 'cinematics.browser.spec.cjs', 'release.browser.spec.cjs'],
+  testMatch: ['browser.spec.cjs', 'audio.browser.spec.cjs', 'cinematics.browser.spec.cjs', 'release.browser.spec.cjs',
+    'readability.browser.spec.cjs'],
   reporter: process.env.CI
     ? [['line'], ['html', { open: 'never', outputFolder: join(__dirname, 'playwright-report') }]]
     : 'list',

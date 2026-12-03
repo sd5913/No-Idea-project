@@ -239,7 +239,7 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
   const page = await browser.newPage();
   try {
     await page.addInitScript(() => {
-      const gate = window.gateTest = { drawn: [], frameReady: false, releaseIce: null };
+      const gate = window.gateTest = { drawn: [], iceClip: null, frameReady: false, releaseIce: null };
       const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
       Object.defineProperty(HTMLImageElement.prototype, 'src', {
         ...src,
@@ -256,11 +256,27 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
         },
       });
       const context = CanvasRenderingContext2D.prototype;
-      const { setTransform, drawImage } = context;
+      const { setTransform, drawImage, rect, clip } = context;
       const tracked = new Set(['ice-gate.png', 'open-cave-entry.png', 'cave-entry-ice.png']);
+      let pendingIceClip;
       context.setTransform = function (...args) {
-        if (this.canvas.id === 'game') gate.drawn = [];
+        if (this.canvas.id === 'game') {
+          gate.drawn = [];
+          gate.iceClip = null;
+          pendingIceClip = null;
+        }
         return setTransform.apply(this, args);
+      };
+      context.rect = function (x, y, w, h) {
+        if (this.canvas.id === 'game' && x === 453 && w === 50) pendingIceClip = [x, y, w, h];
+        return rect.call(this, x, y, w, h);
+      };
+      context.clip = function (...args) {
+        if (this.canvas.id === 'game' && pendingIceClip) {
+          gate.iceClip = pendingIceClip;
+          pendingIceClip = null;
+        }
+        return clip.apply(this, args);
       };
       context.drawImage = function (image, ...args) {
         const file = image.src && new URL(image.src).pathname.split('/').at(-1);
@@ -269,6 +285,7 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
       };
     });
     const draws = () => page.evaluate(() => window.gateTest.drawn);
+    const iceClip = () => page.evaluate(() => window.gateTest.iceClip);
     const map = page.locator('#map');
     await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
     await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -284,6 +301,7 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
     await expect.poll(async () => (await draws()).map(([file]) => file))
       .toEqual(['cave-entry-ice.png', 'open-cave-entry.png']);
     const closed = await draws();
+    expect(await iceClip()).toEqual([453, 314, 50, 74]);
     await page.evaluate(() => { player.x = stage().start + 390; });
     await page.keyboard.press('1');
     await page.keyboard.down('e');
@@ -291,6 +309,10 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
     await page.keyboard.up('e');
     expect(await page.evaluate(() => !!stage().state.open)).toBe(false);
     await expect.poll(draws).toEqual(closed);
+    const [, cutTop, , cutHeight] = await iceClip();
+    expect(cutTop).toBeGreaterThan(349);
+    expect(cutHeight).toBeLessThan(39);
+    expect(cutTop + cutHeight).toBeCloseTo(388);
 
     await page.keyboard.down('e');
     await expect(page.locator('#ej-cinema')).toBeVisible();
@@ -308,8 +330,10 @@ test('正式版冰封洞门在冷加载、融化和重试时只绘制一个固�
     await page.keyboard.up('e');
     await expect(page.locator('#ej-cinema')).toBeHidden();
     await expect.poll(draws).toEqual([closed[1]]);
+    expect(await iceClip()).toBeNull();
     await page.keyboard.press('r');
     await expect.poll(draws).toEqual(closed);
+    expect(await iceClip()).toEqual([453, 314, 50, 74]);
   } finally {
     await page.close();
   }
