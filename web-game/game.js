@@ -717,7 +717,6 @@
     panel.append(node('h3', '', copy.controls.title));
     const entries = node('dl', '');
     for (const entry of copy.controls.entries) entries.append(node('dt', '', entry.input), node('dd', '', entry.action));
-    entries.append(node('dt', '', 'S or ↓'), node('dd', '', 'Climb down while beside a vine.'));
     panel.append(entries, node('p', '', copy.controls.touch));
   }
 

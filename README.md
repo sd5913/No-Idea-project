@@ -38,6 +38,7 @@ The automated browser tests use Chromium and include simulated touch at narrow s
 - The team responsibilities table lists members, GitHub usernames and issue assignees. Pull requests and commits show implementation, review and testing. The weekly record gathers delivery evidence and marks gaps in the record. [Team responsibilities](docs/team-responsibilities.md) · [Issues](https://github.com/sd5913/No-Idea-project/issues?q=is%3Aissue) · [Pull requests](https://github.com/sd5913/No-Idea-project/pulls?q=is%3Apr) · [Commit history](https://github.com/sd5913/No-Idea-project/commits/main/) · [Weekly progress](docs/progress.md)
 - The tutor’s feedback on the early prototype covers access to a playable build, casting feedback and follow-up testing. [Tutor feedback](https://github.com/sd5913/No-Idea-project/issues/1)
 - On 30 November 2026, one classmate played the hosted game in person and reported three issues in the Ice world involving the melting cave gate, icicle casting range and steam shaft route. All three fixes passed developer retesting. An independent player retest is pending. [Playtest task](https://github.com/sd5913/No-Idea-project/issues/14) · [Playtest notes and screenshots](process/playtest/playtest-01.md) · [Fixes](https://github.com/sd5913/No-Idea-project/pull/16) · [Retest results](process/playtest/playtest-01.md#5-follow-up-retest)
+- D5 addresses the 3 December tutor feedback on spell and obstacle readability and the `j04` steam route. The final asset audit covers all eight packs and 30 rooms. [Merged PR #22](https://github.com/sd5913/No-Idea-project/pull/22) · [D5 playtest record](process/playtest/readability-polish.md) · [Final asset audit](process/playtest/asset-consistency-audit.md)
 
 ### Testing and deployment
 
@@ -97,6 +98,7 @@ node scripts/build-pages.mjs
 - 小组分工表列出成员、GitHub 账号和任务负责人。PR 和提交历史展示实现、评审和测试，每周进度汇总各课周的交付证据和待补记录。 [小组分工表](docs/team-responsibilities.md) · [任务列表](https://github.com/sd5913/No-Idea-project/issues?q=is%3Aissue) · [Pull Requests](https://github.com/sd5913/No-Idea-project/pulls?q=is%3Apr) · [提交历史](https://github.com/sd5913/No-Idea-project/commits/main/) · [每周进度](docs/progress.md)
 - 导师反馈记录包含对早期原型的试玩链接、施法反馈及后续验证要求。 [导师反馈](https://github.com/sd5913/No-Idea-project/issues/1)
 - 2026 年 11 月 30 日，一位同学现场试玩网页版，反馈了冰雪世界的洞门融化、冰锥施法距离和蒸汽井路线三个问题。修订均已通过开发者复测，下一轮独立玩家复测待进行。 [试玩任务](https://github.com/sd5913/No-Idea-project/issues/14) · [试玩与截图](process/playtest/playtest-01.md) · [修订 PR](https://github.com/sd5913/No-Idea-project/pull/16) · [复测结果](process/playtest/playtest-01.md#5-follow-up-retest)
+- D5 根据 12 月 3 日导师反馈改善元素和机关辨识度，简化 `j04` 蒸汽路线。最终资产审计覆盖全部 8 个包及 30 关。 [已合并的 PR #22](https://github.com/sd5913/No-Idea-project/pull/22) · [D5 试玩记录](process/playtest/readability-polish.md) · [最终资产审计](process/playtest/asset-consistency-audit.md)
 
 ### 测试与发布
 

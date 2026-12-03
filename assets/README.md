@@ -48,6 +48,8 @@ Audio validation checks the manifest version, the BGM and SFX arrays, unique ass
 
 For a new texture, record the filename, dimensions and pivot in its pack manifest. Use forward slashes and match the filename's case. When changing a map, update the room data, embedded offline preview data, room PNGs and overview. Register new packs in the catalog. Keep the directory layout intact when delivering the project so previews and sources remain accessible.
 
+The release bundles prebuilt WebPs for room backgrounds, home and HUD backgrounds, and runtime effects. Follow the generation instructions when the corresponding source PNG layers change. [Texture generation](../scripts/README.md) · [Final asset audit](../process/playtest/asset-consistency-audit.md)
+
 ## 中文
 
 **Elemental Journey 资产工程**
@@ -95,3 +97,5 @@ node assets/tools/validate.mjs
 音频校验检查清单版本、BGM 和 SFX 数组、资产 ID 的唯一性，以及引用文件是否位于包内、使用受支持的扩展名且为非空文件。
 
 新增纹理时，把文件名、实际尺寸和锚点写入对应包清单。路径用正斜杠，大小写与磁盘一致。变更地图时，同时更新关卡数据、离线预览内嵌的数据、分关 PNG 和总览图。新增包时登记到总目录。项目交付时保留目录结构，以便查阅预览和来源。
+
+正式版打包预先生成的分关背景、主页及 HUD 背景和特效 WebP。相应的源 PNG 图层变更后，按生成说明更新派生纹理。 [纹理生成](../scripts/README.md) · [最终资产审计](../process/playtest/asset-consistency-audit.md)

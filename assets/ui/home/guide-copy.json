@@ -29,6 +29,10 @@
       {
         "input": "M / R / H",
         "action": "Open the map, retry the room, or get a hint when one is available."
+      },
+      {
+        "input": "S or ↓",
+        "action": "Climb down while beside a vine."
       }
     ],
     "touch": "On touchscreens, use the on-screen buttons to move, jump, climb, and cast."
