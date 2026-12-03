@@ -19,7 +19,7 @@ The release has its own build and publishing workflow. [Release source](../web-g
 - Audio design decisions, final C3.2 regression checks, build differences and a draft pull request. [Audio development and acceptance](playtest/audio-development.md)
 - Ice cavern entrance revisions, V1 cutscene integration, review steps and screenshots. [Cutscene development and acceptance](playtest/cinematics-development.md)
 - D5 tutor feedback, readability changes and visual comparisons. [D5 playtest and acceptance](playtest/readability-polish.md)
-- D5.2 audit of eight asset packs and 30 rooms, with D5.3 fixes and archived evidence. [Final asset consistency audit](playtest/asset-consistency-audit.md)
+- D5.2 audit of eight asset packs and 30 rooms, with D5.3 fixes and archived evidence. [Asset consistency audit](playtest/asset-consistency-audit.md)
 
 ## 中文
 
@@ -40,4 +40,4 @@ The release has its own build and publishing workflow. [Release source](../web-g
 - 音频设计取舍、C3.2 最终回归、构建差异与英文 PR 草案。 [音频开发与验收](playtest/audio-development.md)
 - 冰窟入口修订、V1 开发记录、获批 V2.2 的接入与画面对照。 [过场开发与验收](playtest/cinematics-development.md)
 - D5 导师反馈、辨识度修订和画面对照。 [D5 试玩与验收](playtest/readability-polish.md)
-- D5.2 的 8 个资产包与 30 关审计，以及 D5.3 修复与归档证据。 [最终资产一致性审计](playtest/asset-consistency-audit.md)
+- D5.2 的 8 个资产包与 30 关审计，以及 D5.3 修复与归档证据。 [资产一致性审计](playtest/asset-consistency-audit.md)

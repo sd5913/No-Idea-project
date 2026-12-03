@@ -1,4 +1,4 @@
-# Elemental Journey — Final Asset Consistency Audit
+# Elemental Journey — Asset Consistency Audit
 
 [English](#english) · [中文](#中文) · [Asset packs / 资产包](#asset-packs--资产包) · [Room audit / 关卡核对](#room-audit--关卡核对)
 
@@ -6,9 +6,13 @@
 
 The D5.2 audit on 3 December 2026 and the D5.3 fixes on 4 December 2026 used Hong Kong dates and the branch `feature/asset-consistency-audit`. The baseline is `bb32005efd82160418e712d6ef69e02cac0a5316`, the merge of PR #22. The team reviewed the D5.2 findings before approving the consistency fixes. [PR #22](https://github.com/sd5913/No-Idea-project/pull/22) · [D5 visual acceptance](readability-polish.md)
 
-The audit checked delivery and traceability across eight packs, 30 rooms, six offline preview entries and the release build. Chromium decoded 319 PNGs, 50 runtime WebPs and 25 source audio files. Each room map matches its continuous-map slice. Regeneration in isolation confirmed 26 identical WebPs and small decoded colour differences in the other 24. The existing artwork and textures remain the approved production files. [Asset inventory](asset-consistency-evidence/asset-inventory.json) · [Pixel comparisons](asset-consistency-evidence/pixel-comparison.json)
+The audit checked asset completeness and traceability across eight packs, 30 rooms, six offline preview entries and the reviewed build. Chromium decoded 319 PNGs, 50 runtime WebPs and 25 source audio files. Each room map matches its continuous-map slice. Regeneration in isolation confirmed 26 identical WebPs and small decoded colour differences in the other 24. The reviewed build used the artwork and textures that had passed visual review. [Asset inventory](asset-consistency-evidence/asset-inventory.json) · [Pixel comparisons](asset-consistency-evidence/pixel-comparison.json)
 
 D5.2 found no P0 issue. D5.3 aligned the Game Guide, V2.2 build description, runtime integration notes and delivery records. The provenance notes now identify the outstanding visual sources and distinguish the recorded project-owner decision to release the BGM from independently verifiable rights-holder permission. Physical phone and Safari tests, an independent player retest, the tutor's follow-up visual review and source-rights verification remain open.
+
+### Current version verification
+
+This record documents the completed asset consistency checks, verification and documentation updates within the audit owner's scope for the reviewed build. Teammates can continue developing the game and updating its assets.
 
 ## 中文
 
@@ -68,7 +72,7 @@ D5.2 于 **2026 年 12 月 3 日**审计，D5.3 于 **12 月 4 日**修复，日
 | v08 | 两处气孔、汽柱高度及跨越路线对应 | 轻微色差 |
 | v09 | 凝石、吊桥、宝物台及结算条件对应 | 轻微色差 |
 
-临时重生成 50 张 WebP，6 张房间纹理及全部 20 张非房间纹理与仓库文件字节一致。其余 24 张房间纹理解码后的平均单通道差为 0.08604–1.54202/255，最大单通道差为 24/255。像素对照支持这些差异属于轻微编码色差，检查未见过时的场景内容。以当前正式贴图为交付版本，临时生成物仅用于对照。 [纹理生成说明](../../scripts/README.md) · [逐关像素摘要](asset-consistency-evidence/pixel-comparison.json)
+临时重生成 50 张 WebP，6 张房间纹理及全部 20 张非房间纹理与仓库文件字节一致。其余 24 张房间纹理解码后的平均单通道差为 0.08604–1.54202/255，最大单通道差为 24/255。像素对照支持这些差异属于轻微编码色差，检查未见过时的场景内容。本轮以仓库中的现有贴图为验证对象，临时生成物仅用于对照。 [纹理生成说明](../../scripts/README.md) · [逐关像素摘要](asset-consistency-evidence/pixel-comparison.json)
 
 ## D5 source art and runtime / D5 源素材与运行时
 
@@ -83,7 +87,7 @@ D5.2 于 **2026 年 12 月 3 日**审计，D5.3 于 **12 月 4 日**修复，日
 
 | Priority / 优先级 | D5.2 finding / 发现 | D5.3 disposition / 处理 |
 | --- | --- | --- |
-| P0 | 未发现阻断运行或打包的问题 | 保留已验收的正式资产。 |
+| P0 | 未发现阻断当时版本运行或打包的问题 | 本轮使用已验收的资产进行核验。 |
 | P1-1 | 构建说明英文仍标为 V1 | 已同步为五段已验收的 V2.2。 [构建说明](../../scripts/README.md) |
 | P1-2 | 正式 Guide 单独追加 `S or ↓`，文案清单和离线预览缺项 | 下攀说明纳入清单，离线预览同步。浏览器回归核对两处的完整操作顺序，并检查下攀说明只出现一次。 [Guide 文案](../../assets/ui/home/guide-copy.json) · [离线预览](../../assets/ui/home/index.html) · [浏览器回归](../../testfolder/browser.spec.cjs) |
 | P1-3 | D5 实时高光、静态预览与派生纹理的关系记录不足 | 已补参数、生命周期、减少动态效果及三个世界的接入说明。 [运行时指南](../../assets/effects/runtime/README.md) · [世界接入](../../assets/docs/worlds.md) |
@@ -113,8 +117,8 @@ D5.2 于 **2026 年 12 月 3 日**审计，D5.3 于 **12 月 4 日**修复，日
 
 用同一 Chromium 视口 1280 × 800 对照基线与修复后版本。正式 Guide 的标记和截图一致，草、火、土、i05 冰门、v02 裂缝和 j04 热石的六个固定取样画面逐像素一致。变更仅涉及 Guide 文案及其回归、文档和归档摘要。PNG、WebP、音频、地图数据和归档 Demo 均保持原样。
 
-### Pending checks and delivery / 待验证与交付
+### Current version verification and pending checks / 当前版本验证与待验证项
 
 手机真机、Safari 的可用性与听感、独立玩家复测、导师对修改后效果的再次确认，以及尚无可核验依据的素材来源与许可仍待确认。两阶段均核对本地构建，线上部署实际字节留待单独核验。30 关均已核对加载与配置，通关验证覆盖回归用例中的代表路线。
 
-课程项目的技术交付具备完整的源资产、正式构建、离线预览和可复核的验证记录。可继续使用已验收的美术、地图、纹理、音频和历史 Demo。外部权利核实及设备复测作为交付限制保留。
+本人负责的现阶段资产一致性检查、验证和文档维护已完成，结果以本轮核验的版本为准。其他组员可以继续开发游戏及更新资产。
