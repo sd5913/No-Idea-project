@@ -116,6 +116,56 @@
     return drawEffect(ctx, 'flame', x - size * .31 + sway, base - size * pulse, size * .62, size * pulse);
   }
 
+  function drawCaveIce(ctx, { asset, bounds }, progress) {
+    const { x, y, width, height } = bounds;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y + height * progress, width, height * (1 - progress));
+    ctx.clip();
+    ctx.filter = 'saturate(1.55) hue-rotate(-18deg) contrast(1.17) brightness(1.12)';
+    drawSprite(ctx, 'ice', asset, bounds);
+    ctx.filter = 'none';
+
+    // Follow the rim and fractures of the ice sprite inside the melt clip.
+    ctx.translate(x, y);
+    ctx.scale(width / 50, height / 74);
+    poly([[12, 8], [26, 18], [29, 35], [17, 48], [10, 63], [13, 35]], '#14567630');
+    line([[4.8, 23], [6.9, 10], [12, 5], [20, 9], [28, 11], [39, 7], [45, 13]], '#e2fbffd4', 1.15);
+    line([[7, 60], [12, 43], [20, 37], [26, 31], [32, 16]], '#baf0ffcc', 1);
+    line([[12, 43], [13, 30], [11, 24]], '#c7f3ff96', .7);
+    line([[27, 63], [35, 52], [43, 47], [46, 36]], '#d5f8ffb8', .95);
+    ctx.restore();
+  }
+
+  function drawFissure(ctx, scene, f, bounds) {
+    if (!drawSprite(ctx, 'volcano', 'open-fissure', bounds)) return false;
+    const pulse = fissurePulse(scene, f);
+    if (pulse === null) return true;
+
+    ctx.save();
+    ctx.translate(bounds.x, bounds.y);
+    ctx.scale(bounds.width / 64, bounds.height / 14);
+    const rim = [[17, 9.4], [22, 9.6], [26, 10.6], [34, 10.8], [40, 10.1], [46, 9.4], [48, 8.8]];
+    line(rim, '#692a30ac', 3.4);
+    line([[20, 8.1], [24, 8.8], [26, 10.6]], '#e15b37', .8);
+    line([[40, 10.1], [42, 8.5], [45, 7.6]], '#e56a39', .8);
+    const lava = ctx.createLinearGradient(17, 0, 48, 0);
+    lava.addColorStop(0, '#bb472a');
+    lava.addColorStop(.49, blend('#ffa249', '#ffeca7', pulse));
+    lava.addColorStop(1, '#d9562e');
+    line(rim, lava, 1.6 + .35 * pulse);
+
+    if (f.kind === 'vent' && !reducedMotion) {
+      for (let i = 0; i < 2; i++) {
+        const rise = wrap(renderTime / 1.9 + f.x * .004 + i * .5, 1);
+        ctx.fillStyle = `rgb(255 200 122 / ${.72 * Math.sin(rise * Math.PI) ** 2})`;
+        ctx.fillRect(28 + i * 9 + (i ? -1 : 1) * rise * 2, 10 - rise * 13, 1.3, 1.5);
+      }
+    }
+    ctx.restore();
+    return true;
+  }
+
   function drawDarkGate(ctx, scene) {
     if (scene.darkGate && scene.state.litAt === undefined) {
       return drawEffect(ctx, 'cavern-gate', scene.exit - 42, FLOOR - 151, 84, 151);
@@ -368,9 +418,16 @@
       drawDarkGate: () => drawDarkGate(ctx, scene),
       drawWeather: () => drawWeather(ctx, scene),
       drawFire(fire) {
+        if (!available(prepareSprite('effects', 'flame'))) return false;
+        const age = scene.time - fire.born;
+        const size = 27;
+        const width = size * .62;
+        const height = size + (readabilityPulse(elementHighlights.fire.period, age) - .5) * 1.2;
         ctx.save();
-        ctx.globalAlpha *= Math.min(1, (fire.until - scene.time) / .8);
-        const drawn = drawTorch(ctx, fire.x, fire.y, 27);
+        ctx.globalAlpha *= clamp((fire.until - scene.time) / .8, 0, 1);
+        groundFireGlow(fire);
+        ctx.filter = elementHighlight('fire', age);
+        const drawn = drawEffect(ctx, 'flame', fire.x - width / 2, fire.y - height, width, height);
         ctx.restore();
         return drawn;
       },
@@ -410,7 +467,8 @@
         const burn = plant.burnAt === undefined ? 0 : clamp((scene.time - plant.burnAt) / .72, 0, 1);
         ctx.save();
         ctx.globalAlpha *= clamp((plant.until - scene.time) / .65, 0, 1) * (1 - burn * .65);
-        if (burn) ctx.filter = 'saturate(' + (1 - burn) + ') brightness(' + (1 - burn * .65) + ')';
+        if (plant.burnAt === undefined) ctx.filter = elementHighlight('grass', scene.time - plant.born);
+        else if (burn) ctx.filter = 'saturate(' + (1 - burn) + ') brightness(' + (1 - burn * .65) + ')';
         let drawn;
         if (plant.kind === 'vine') drawn = drawClimbingVine(ctx, plant.x, plant.y, vineTip(scene, plant));
         else if (plant.kind === 'bridge') {
@@ -419,7 +477,7 @@
           drawn = drawBridge(ctx, { x: plant.x1, y: plant.y, w: plant.w, arc: plant.arc }, start, start + portion);
         } else drawn = drawEffect(ctx, 'seedling', plant.x - 16, plant.y - 29 * progress, 32, 29 * progress);
         ctx.restore();
-        if (burn) drawTorch(ctx, plant.x, plant.y, 24 * (1 - burn * .6));
+        if (drawn && burn) drawTorch(ctx, plant.x, plant.y, 24 * (1 - burn * .6));
         return drawn;
       },
       drawResidue(item) {
@@ -460,15 +518,9 @@
               if (!available(prepareSprite(pack, position?.asset)) ||
                   (!state.open && !available(prepareSprite(pack, ice?.asset)))) return false;
               if (!state.open) {
-                const { x, y, width, height } = ice.bounds;
-                const progress = reaction(scene, f.id, 'fire');
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(x, y + height * progress, width, height * (1 - progress));
-                ctx.clip();
-                place(ice.asset, ice.bounds);
-                ctx.restore();
+                drawCaveIce(ctx, ice, reaction(scene, f.id, 'fire'));
               }
+              // The stone surround covers the rim of the ice, including while it melts.
               return place(position.asset, position.bounds);
             }
             if (state.open) return place(object.openState.asset, object.openState.bounds);
@@ -500,11 +552,14 @@
             break;
           case 'vent':
             if (scene.world === 'jungle') return place(object?.asset, { x: f.x - 34, y: f.y - 16, width: 68, height: 21 });
+            if (pack === 'volcano' && position?.asset === 'open-fissure') {
+              return drawFissure(ctx, scene, f, position.bounds);
+            }
             break;
           case 'jet':
             if (state.sealed.has(f.id)) return place(object.sealedAsset, object.sealedBounds);
             // The animated column is drawn by the game at its current pressure.
-            return place('open-fissure', { x: f.x - 22, y: f.y - 5, width: 44, height: 14 });
+            return drawFissure(ctx, scene, f, { x: f.x - 22, y: f.y - 5, width: 44, height: 14 });
         }
         return !!position && place(position.asset, position.bounds);
       },
@@ -525,8 +580,12 @@
         if (item.kind === 'earthWall') {
           const shape = earthWallShape(scene, item);
           const height = shape.h * ease(clamp((scene.time - item.born) / .2, 0, 1));
-          return drawEffect(ctx, 'earth-wall', shape.x, item.base - height, shape.w, height,
+          ctx.save();
+          ctx.filter = earthWallHighlight(scene, item);
+          const drawn = drawEffect(ctx, 'earth-wall', shape.x, item.base - height, shape.w, height,
             Math.min(1, (item.until - scene.time) / .6));
+          ctx.restore();
+          return drawn;
         }
         if (item.kind === 'vineBridge') {
           return scene.state.plants.has(item.id) || drawBridge(ctx, item, item.x, item.x + item.w);
