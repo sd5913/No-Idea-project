@@ -8,11 +8,13 @@ Open index.html locally to inspect room art and toggle collision. The overview l
 
 Import volcano-assets.json for PNG dimensions, sprite IDs and pivots. Load world.json for room order, ground, platforms, interaction targets and draw placements. All dimensions are pixels. Local coordinates start at the upper left. Add offsetX to convert local x to this world. demoOffsetX uses the full three-world Demo origin.
 
-For a static map, use maps/<id>/map.png. For gameplay, draw layers in staticRenderOrder, then iterate room.placements in order and draw each sprite into its bounds. This exactly reconstructs initial-objects.png. When using the flattened initial-objects layer, skip the individual placements. The room backgrounds are exact crops of backgrounds/volcano-panorama.png at their offsetX positions. Draw the complete 8193 × 528 px background or draw its room slices at their original offsets.
+For a static map, use maps/<id>/map.png. For gameplay, draw layers in staticRenderOrder, then iterate room.placements in order and draw each sprite into its bounds. These placements correspond to the initial layout shown in initial-objects.png. When using the flattened initial-objects layer, skip the individual placements. The room backgrounds are exact crops of backgrounds/volcano-panorama.png at their offsetX positions. Draw the complete 8193 × 528 px background or draw its room slices at their original offsets.
 
 Only collision.ground, platform bounds and object.initialCollision describe initial solid geometry. A dark exit gate restricts movement through a game rule. Chasms and lava are visual/hazard regions. A target point, an image rectangle and a collision rectangle serve different purposes. The collision overlay displays initial solids, spawn and the Demo exit marker.
 
 Objects retain Demo IDs and element types. Map interactions to the archived three-world Demo using the room and object IDs. State variants are texture references. Activated lifts and temporary surfaces include geometry where exposed by the Demo. Swap or remove art as the state changes. The pack contains art and placement data. Timers, input, physics and animation run in the game.
+
+For D5, open-fissure.png supplies the static vent mouth in v02, v05, v07 and v08 and the open base in v06. The idle steam vents add a 1.55-second pulse and two small sparks in Canvas 2D. Reduced motion holds the pulse at its midpoint and omits the sparks. Active steam and cooled stepping stones suppress the heat overlay. In v06, the open base has a steady hot rim and the eruption uses the lava-jet sprite at its current pressure. A sealed vent uses the sealed-vent sprite. Per-room steam PNGs such as v02-first-vent-steam.png are state references. The release draws its live steam columns with the shared textures/effects/steam.webp, derived from the runtime effects pack.
 
 The repainted caldera, two cave halls and temple basin follow the supplied volcano reference for smoke, basalt, ruins and magma. Art provenance is recorded in ../../docs/sources.md#volcano. The layout follows ../../../process/demos/integrated/index.html. English titles are in ../../ui/game/levels.json.
 
@@ -28,11 +30,13 @@ The repaint used AI-assisted image generation and compositing with the supplied 
 
 从 volcano-assets.json 读取 PNG 尺寸、精灵 ID 和锚点。world.json 提供房间顺序、地面、平台、交互目标和绘制位置。尺寸以像素为单位。局部坐标从左上角起算，局部 x 加 offsetX 得到世界坐标。demoOffsetX 相对于三世界 Demo 的起点。
 
-静态地图使用 maps/<id>/map.png。可玩场景先按 staticRenderOrder 绘制，再依次将 room.placements 的精灵绘制到各自的 bounds，即可重建 initial-objects.png。使用合成的 initial-objects 图层时，跳过各独立摆件。房间背景从 backgrounds/volcano-panorama.png 按各自 offsetX 精确裁切。可绘制 8193 × 528 像素的完整背景，或在原偏移量处绘制各房间切片。
+静态地图使用 maps/<id>/map.png。可玩场景先按 staticRenderOrder 绘制，再依次将 room.placements 的精灵绘制到各自的 bounds，对应 initial-objects.png 的初始摆位。使用合成的 initial-objects 图层时，跳过各独立摆件。房间背景从 backgrounds/volcano-panorama.png 按各自 offsetX 精确裁切。可绘制 8193 × 528 像素的完整背景，或在原偏移量处绘制各房间切片。
 
 初始实体由 collision.ground、平台边界和 object.initialCollision 描述。暗色出口门由游戏规则限制通行。深沟和岩浆属于视觉或危险区域。目标点、图片矩形和碰撞矩形用途各异。碰撞叠层显示初始实体、出生点和 Demo 出口标记。
 
 物体沿用 Demo 的 ID 和元素类型。使用房间与物体 ID 对应归档的三世界 Demo 交互。状态变体引用不同纹理。Demo 提供相关几何数据时，升降台和临时落脚面会保留这些数据。根据状态更换或移除画面。此包包含美术和放置数据。计时、输入、物理和动画由游戏运行。
+
+D5 的 open-fissure.png 提供 v02、v05、v07 和 v08 的静态喷口，以及 v06 的敞开基座。待激活的汽孔由 Canvas 2D 绘制 1.55 秒热脉冲和两颗小火星。启用减少动态效果时，脉冲固定在中点，火星隐藏。产生蒸汽或形成冷却踏石时隐藏热量叠层。v06 的敞开基座使用固定高光，喷发按当前压力绘制 lava-jet 精灵，封堵后使用 sealed-vent 精灵。v02-first-vent-steam.png 等分关蒸汽 PNG 用于参考状态。正式版绘制实时汽柱时使用运行时特效包派生的共用 textures/effects/steam.webp。
 
 重绘的火山口、两个洞厅和神殿盆地在烟雾、玄武岩、遗迹和岩浆方面参考 Volcano 图像。美术来源见 ../../docs/sources.md#volcano。布局沿用 ../../../process/demos/integrated/index.html，英文关名见 ../../ui/game/levels.json。
 

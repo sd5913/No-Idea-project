@@ -45,7 +45,9 @@ Course dates use Hong Kong time in 2026. The task tables reproduce the iteration
 ### 3 December · Final tutor review
 
 - **Preparation.** On 2 December Lu Yan recorded that all three Ice fixes passed developer retesting. Asset versioning, post-deployment Pages verification and updated story cutscenes were also merged. The online game, playtest report and CI results are available for the review. [Play online](https://sd5913.github.io/No-Idea-project/) · [Developer retest PR #20](https://github.com/sd5913/No-Idea-project/pull/20) · [Deployment verification PR #19](https://github.com/sd5913/No-Idea-project/pull/19) · [Cutscene PR #21](https://github.com/sd5913/No-Idea-project/pull/21) · [CI runs](https://github.com/sd5913/No-Idea-project/actions/workflows/game.yml)
-- **Pending.** Record the tutor's feedback, changes due before submission and their owners after the review. Follow-up testing with an independent player and on physical mobile devices is pending. [Limitations and follow-up](../process/playtest/playtest-01.md#6-testing-limitations)
+- **D5 tutor feedback and release.** On 3 December 2026, the tutor reported that cast Grass, Fire and Earth, the ice over the `i05` gate and the dormant Volcano fissure were hard to distinguish. The tutor also asked to remove the left pool in `j04`. D5 improved the three visual cues and kept the right hot rock as the steam route. PR #22 merged, and the project confirmed deployment to GitHub Pages. Local visual acceptance passed along with 71 logic tests and 59 Chromium browser tests. [PR #22](https://github.com/sd5913/No-Idea-project/pull/22) · [D5 playtest and comparison images](../process/playtest/readability-polish.md)
+- **D5.2 asset consistency audit.** The reviewed build was checked across all eight packs, 30 rooms and six offline preview entries. The audit found no release-blocking asset issues and identified Guide, documentation and provenance discrepancies. [Asset consistency audit](../process/playtest/asset-consistency-audit.md)
+- **Pending.** Physical phone and Safari checks, an independent player retest and the tutor's follow-up review of the revised visuals remain open. [D5 follow-up](../process/playtest/readability-polish.md)
 
 ### Playtest record format
 
@@ -101,7 +103,9 @@ The submission deadline is **6 December 2026 at 23:59 Hong Kong time**. Submit t
 ### 12 月 3 日 · 最终导师评审
 
 - **评审准备。** 12 月 2 日，Lu Yan 记录了三项冰雪修订通过开发者复测的结果，并合入资源版本管理、Pages 发布后验证和新版剧情过场。评审可使用当前在线游戏、试玩报告和 CI 结果。 [在线版本](https://sd5913.github.io/No-Idea-project/) · [开发者复测 PR #20](https://github.com/sd5913/No-Idea-project/pull/20) · [发布验证 PR #19](https://github.com/sd5913/No-Idea-project/pull/19) · [过场 PR #21](https://github.com/sd5913/No-Idea-project/pull/21) · [CI 记录](https://github.com/sd5913/No-Idea-project/actions/workflows/game.yml)
-- **待记录。** 评审后补录导师反馈、截止前的改动及负责人。独立玩家复测和手机真机验证仍待进行。 [试玩限制与后续验证](../process/playtest/playtest-01.md#6-testing-limitations)
+- **D5 导师反馈与发布。** 2026 年 12 月 3 日，导师试玩发现施放后的草、火、土，`i05` 洞门冰层和火山待激活裂缝不易辨认，并要求移除 `j04` 左侧浅池。D5 增强了三处视觉提示，`j04` 保留右侧热石作为蒸汽路线。PR #22 已合并，项目已确认正式版部署至 GitHub Pages。本地人工视觉验收通过，71 项逻辑测试和 59 项 Chromium 浏览器测试全部通过。 [PR #22](https://github.com/sd5913/No-Idea-project/pull/22) · [D5 试玩与对照图](../process/playtest/readability-polish.md)
+- **D5.2 资产一致性审计。** 已核对当时版本的 8 个资产包、30 个关卡和 6 个离线预览入口。未发现阻断该版本发布的资产问题，记录了 Guide、文档及素材来源方面的一致性问题。 [资产一致性审计](../process/playtest/asset-consistency-audit.md)
+- **待验证。** 手机真机、Safari、独立玩家复测及导师对修改后画面的再次确认仍待完成。 [D5 后续验证](../process/playtest/readability-polish.md)
 
 ### 试玩记录格式
 

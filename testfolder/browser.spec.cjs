@@ -192,11 +192,21 @@ test('美术版离线启动，加载三世界关卡并保留机关反应', async
     page.on('request', request => requested.add(new URL(request.url()).pathname));
     page.on('pageerror', error => errors.push(error.message));
     page.on('requestfailed', request => errors.push(request.url()));
+    const { controls } = require('../assets/ui/home/guide-copy.json');
+    const guideText = controls.entries.flatMap(({ input, action }) => [input, action]);
+    expect(controls.entries.filter(entry => entry.input === 'S or ↓')).toEqual([
+      { input: 'S or ↓', action: 'Climb down while beside a vine.' },
+    ]);
+    await page.goto(pathToFileURL(join(__dirname, '../assets/ui/home/index.html')).href);
+    await page.getByRole('button', { name: 'Game Guide', exact: true }).click();
+    await expect(page.locator('#controls dl :is(dt, dd)')).toHaveText(guideText);
+
     await page.goto(pathToFileURL(join(__dirname, '../_site/index.html')).href);
     await expect(page.locator('meta[name="game-edition"]')).toHaveAttribute('content', 'release');
     expect([...requested].some(path => path.includes('/textures/jungle/') || path.includes('/textures/effects/'))).toBe(false);
     await page.getByRole('button', { name: 'Game Guide', exact: true }).click();
     await expect(page.getByText('The Story')).toBeVisible();
+    await expect(page.locator('#guide-copy dl > :is(dt, dd)')).toHaveText(guideText);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await skipCinematic(page);
