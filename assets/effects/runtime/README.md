@@ -23,6 +23,18 @@ The project's built-in ImageGen produced artwork that was separated into transpa
 
 The browser still renders movement effects, aiming beams, lighting and transition colour blending to track the character, camera and mechanisms.
 
+### D5 temporary elements
+
+The transparent PNGs remain single-frame sources. The release uses their derived WebPs and applies a cosine brightness cycle with a coloured rim in Canvas 2D. The procedural fallback uses the same cycle. The effect follows temporary ground fire, spell-grown plants and raised earth walls. Scenery, torches and permanent terrain keep their own rendering.
+
+| Element | Cycle | Brightness | Rim | Base lifetime | Fade before expiry |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Fire | 0.8 s | 1.00–1.20 | Warm orange | 5 s | 0.8 s |
+| Grass | 1.1 s | 1.00–1.15 | Yellow-green | 10 s | 0.65 s |
+| Earth | 1.2 s | 1.00–1.10 | Warm yellow | 20 s | 0.6 s |
+
+Reduced motion holds the cycle at its midpoint and removes the slight variation in ground-flame height. The effect uses the existing element timers and opacity fades. Grass switches to its burn effect when ignited, and the Earth highlight weakens as the wall softens or hardens. The wall keeps its shape during the brightness cycle. [Runtime rendering](../../../web-game/game.js) · [D5 playtest record](../../../process/playtest/readability-polish.md)
+
 ## 中文
 
 **运行时机关与特效**
@@ -45,3 +57,15 @@ The browser still renders movement effects, aiming beams, lighting and transitio
 | 冰层消融、加热后的井口、起伏岩浆喷口 | 沿用对应世界的入口、井口、喷口和开门纹理，按进度调整高度、光照或贴图 |
 
 动作、瞄准光束、照明和转场混色由浏览器实时绘制，以跟随角色、镜头和机关坐标。
+
+### D5 临时元素
+
+透明 PNG 是单帧源素材。正式版读取派生 WebP，在 Canvas 2D 中用余弦周期调节亮度和有色轮廓。程序绘制的回退效果沿用同一周期。高光用于施法生成的地火、植物和土墙。场景摆设、火把和永久地形沿用各自的绘制逻辑。
+
+| 元素 | 周期 | 亮度 | 轮廓 | 基础寿命 | 到期前淡出 |
+| --- | ---: | ---: | --- | ---: | ---: |
+| 火 | 0.8 秒 | 1.00–1.20 | 暖橙色 | 5 秒 | 0.8 秒 |
+| 草 | 1.1 秒 | 1.00–1.15 | 黄绿色 | 10 秒 | 0.65 秒 |
+| 土 | 1.2 秒 | 1.00–1.10 | 暖黄色 | 20 秒 | 0.6 秒 |
+
+启用减少动态效果时，周期固定在中点，并取消地火高度的轻微起伏。高光沿用元素原有的计时与透明度淡出。草木点燃后切换为燃烧效果，土墙软化或加固时高光减弱。土墙在亮度周期内保持形状。 [运行时绘制](../../../web-game/game.js) · [D5 试玩记录](../../../process/playtest/readability-polish.md)

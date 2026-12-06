@@ -1,0 +1,310 @@
+{
+  "baseline": "bb32005efd82160418e712d6ef69e02cac0a5316",
+  "auditDate": "2026-12-03",
+  "scale": "Channel differences are measured on a 0–255 scale. Mean RGB differences average the three colour channels.",
+  "png": {
+    "exactRoomPanoramaSlices": 30,
+    "maxRecomposedLayerChannelDelta": 2,
+    "exactIceAndVolcanoBackgroundCrops": 20
+  },
+  "regeneratedWebp": {
+    "byteIdenticalRoomTextures": 6,
+    "byteIdenticalOtherTextures": 20,
+    "differingRoomTextures": 24,
+    "differingRoomMeanRgbDeltaRange": [
+      0.08604,
+      1.54202
+    ],
+    "maxRoomChannelDelta": 24
+  },
+  "j04FormerPool": {
+    "roomRectXYWH": [
+      157,
+      419,
+      95,
+      11
+    ],
+    "overviewRectXYWH": [
+      683,
+      561,
+      43,
+      5
+    ],
+    "cleanLayerVsRoomMapMeanRgbDelta": 0,
+    "roomMapVsPanoramaMeanRgbDelta": 0,
+    "overviewVsCleanMapMeanRgbDelta": 1.57054,
+    "overviewVsPreD5WaterMapMeanRgbDelta": 30.66047
+  },
+  "rooms": [
+    {
+      "id": "j01",
+      "layerMaxChannelDelta": 2,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 1.48159,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.97715,
+      "webpMaxChannelDelta": 21
+    },
+    {
+      "id": "j02",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 1.00848,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.08604,
+      "webpMaxChannelDelta": 16
+    },
+    {
+      "id": "j03",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 2.61647,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.82422,
+      "webpMaxChannelDelta": 19
+    },
+    {
+      "id": "j04",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 1.03304,
+      "webpByteEqual": true,
+      "webpMeanRgbDelta": 0,
+      "webpMaxChannelDelta": 0
+    },
+    {
+      "id": "j05",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 1.1241,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.12468,
+      "webpMaxChannelDelta": 20
+    },
+    {
+      "id": "j06",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.9783,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.18577,
+      "webpMaxChannelDelta": 22
+    },
+    {
+      "id": "j07",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.19183,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 1.54202,
+      "webpMaxChannelDelta": 22
+    },
+    {
+      "id": "j08",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 1.17676,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.69305,
+      "webpMaxChannelDelta": 20
+    },
+    {
+      "id": "j09",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.7357,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.18605,
+      "webpMaxChannelDelta": 17
+    },
+    {
+      "id": "j10",
+      "layerMaxChannelDelta": 2,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 1.01834,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.38135,
+      "webpMaxChannelDelta": 18
+    },
+    {
+      "id": "i01",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.13585,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.21236,
+      "webpMaxChannelDelta": 17
+    },
+    {
+      "id": "i02",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.28498,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.13895,
+      "webpMaxChannelDelta": 20
+    },
+    {
+      "id": "i03",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.25546,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.30359,
+      "webpMaxChannelDelta": 16
+    },
+    {
+      "id": "i05",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.55169,
+      "webpByteEqual": true,
+      "webpMeanRgbDelta": 0,
+      "webpMaxChannelDelta": 0
+    },
+    {
+      "id": "i06",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.14687,
+      "webpByteEqual": true,
+      "webpMeanRgbDelta": 0,
+      "webpMaxChannelDelta": 0
+    },
+    {
+      "id": "i07",
+      "layerMaxChannelDelta": 2,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.23901,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.10179,
+      "webpMaxChannelDelta": 15
+    },
+    {
+      "id": "i08",
+      "layerMaxChannelDelta": 2,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.79532,
+      "webpByteEqual": true,
+      "webpMeanRgbDelta": 0,
+      "webpMaxChannelDelta": 0
+    },
+    {
+      "id": "i10",
+      "layerMaxChannelDelta": 0,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.47039,
+      "webpByteEqual": true,
+      "webpMeanRgbDelta": 0,
+      "webpMaxChannelDelta": 0
+    },
+    {
+      "id": "i12",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.14572,
+      "webpByteEqual": true,
+      "webpMeanRgbDelta": 0,
+      "webpMaxChannelDelta": 0
+    },
+    {
+      "id": "i14",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.20161,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.09291,
+      "webpMaxChannelDelta": 14
+    },
+    {
+      "id": "i15",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.04728,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.40091,
+      "webpMaxChannelDelta": 24
+    },
+    {
+      "id": "v01",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.49886,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.1704,
+      "webpMaxChannelDelta": 15
+    },
+    {
+      "id": "v02",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.48421,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.33307,
+      "webpMaxChannelDelta": 21
+    },
+    {
+      "id": "v03",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.49524,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.44843,
+      "webpMaxChannelDelta": 17
+    },
+    {
+      "id": "v04",
+      "layerMaxChannelDelta": 2,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.48008,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.31973,
+      "webpMaxChannelDelta": 18
+    },
+    {
+      "id": "v05",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.43532,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.207,
+      "webpMaxChannelDelta": 15
+    },
+    {
+      "id": "v06",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.40629,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.17873,
+      "webpMaxChannelDelta": 16
+    },
+    {
+      "id": "v07",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.4214,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.40058,
+      "webpMaxChannelDelta": 15
+    },
+    {
+      "id": "v08",
+      "layerMaxChannelDelta": 2,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.4715,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.22688,
+      "webpMaxChannelDelta": 21
+    },
+    {
+      "id": "v09",
+      "layerMaxChannelDelta": 1,
+      "panoramaSliceEqual": true,
+      "overviewMeanRgbDelta": 0.50513,
+      "webpByteEqual": false,
+      "webpMeanRgbDelta": 0.35413,
+      "webpMaxChannelDelta": 16
+    }
+  ]
+}

@@ -1,0 +1,356 @@
+{
+  "baseline": "bb32005efd82160418e712d6ef69e02cac0a5316",
+  "auditDate": "2026-12-03",
+  "chromium": "159.0.8154.6",
+  "packages": [
+    {
+      "id": "mage",
+      "manifest": "assets/characters/mage/mage-atlas.json",
+      "source": {
+        "png": 13
+      },
+      "release": {
+        "png": 1,
+        "webp": 0
+      }
+    },
+    {
+      "id": "home",
+      "manifest": "assets/ui/home/home-ui.json",
+      "source": {
+        "png": 12
+      },
+      "release": {
+        "png": 9,
+        "webp": 1
+      }
+    },
+    {
+      "id": "game",
+      "manifest": "assets/ui/game/game-ui.json",
+      "source": {
+        "png": 29
+      },
+      "release": {
+        "png": 23,
+        "webp": 3
+      }
+    },
+    {
+      "id": "effects",
+      "manifest": "assets/effects/runtime/effects.json",
+      "source": {
+        "png": 16
+      },
+      "release": {
+        "png": 0,
+        "webp": 16
+      }
+    },
+    {
+      "id": "jungle",
+      "manifest": "assets/worlds/jungle/jungle-assets.json",
+      "source": {
+        "png": 81
+      },
+      "release": {
+        "png": 13,
+        "webp": 10
+      }
+    },
+    {
+      "id": "ice",
+      "manifest": "assets/worlds/ice/ice-assets.json",
+      "source": {
+        "png": 90
+      },
+      "release": {
+        "png": 24,
+        "webp": 11
+      }
+    },
+    {
+      "id": "volcano",
+      "manifest": "assets/worlds/volcano/volcano-assets.json",
+      "source": {
+        "png": 78
+      },
+      "release": {
+        "png": 17,
+        "webp": 9
+      }
+    },
+    {
+      "id": "audio",
+      "manifest": "assets/audio/audio-manifest.json",
+      "source": {
+        "mp3": 1,
+        "wav": 24
+      },
+      "release": {
+        "audio": 17
+      }
+    }
+  ],
+  "builds": {
+    "_site": {
+      "files": 161,
+      "png": 87,
+      "webp": 50,
+      "audio": 17,
+      "mediaCopyMismatches": 0
+    },
+    "_site-audio": {
+      "files": 163,
+      "png": 87,
+      "webp": 50,
+      "audio": 17,
+      "mediaCopyMismatches": 0
+    }
+  },
+  "checks": {
+    "pngDecoded": 319,
+    "webpDecoded": 50,
+    "matchingAtlasCrops": 12,
+    "audioDecoded": 25,
+    "invalidFileReferences": 0,
+    "checkedMetadataMismatches": 0,
+    "roomConfigurationMismatches": 0,
+    "byteIdenticalTransparentLayers": [
+      "assets/worlds/jungle/maps/j03/initial-objects.png",
+      "assets/worlds/jungle/maps/j08/initial-objects.png"
+    ]
+  },
+  "audio": [
+    {
+      "id": "BGM_01",
+      "path": "assets/audio/bgm/bgm_shared_theme.mp3",
+      "status": "integrated",
+      "durationSeconds": 222.12,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_01",
+      "path": "assets/audio/sfx/sfx_ui_click.wav",
+      "status": "integrated",
+      "durationSeconds": 0.09,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_02",
+      "path": "assets/audio/sfx/sfx_element_select.wav",
+      "status": "integrated",
+      "durationSeconds": 0.12,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_03",
+      "path": "assets/audio/sfx/sfx_footstep.wav",
+      "status": "retired",
+      "durationSeconds": 0.11,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_04",
+      "path": "assets/audio/sfx/sfx_jump.wav",
+      "status": "integrated",
+      "durationSeconds": 0.18,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_05",
+      "path": "assets/audio/sfx/sfx_land.wav",
+      "status": "retired",
+      "durationSeconds": 0.16,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_06",
+      "path": "assets/audio/sfx/sfx_cast_fire.wav",
+      "status": "retired",
+      "durationSeconds": 0.23,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_07",
+      "path": "assets/audio/sfx/sfx_cast_water.wav",
+      "status": "retired",
+      "durationSeconds": 0.23,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_08",
+      "path": "assets/audio/sfx/sfx_cast_earth.wav",
+      "status": "retired",
+      "durationSeconds": 0.25,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_09",
+      "path": "assets/audio/sfx/sfx_cast_grass.wav",
+      "status": "retired",
+      "durationSeconds": 0.24,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_10",
+      "path": "assets/audio/sfx/sfx_reaction_confirm.wav",
+      "status": "integrated",
+      "durationSeconds": 0.29,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_11",
+      "path": "assets/audio/sfx/sfx_steam_start.wav",
+      "status": "integrated",
+      "durationSeconds": 0.46,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_12",
+      "path": "assets/audio/sfx/sfx_fail.wav",
+      "status": "integrated",
+      "durationSeconds": 0.38,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_13",
+      "path": "assets/audio/sfx/sfx_treasure.wav",
+      "status": "integrated",
+      "durationSeconds": 0.52,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_14",
+      "path": "assets/audio/sfx/sfx_victory.wav",
+      "status": "integrated",
+      "durationSeconds": 1.24,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_16",
+      "path": "assets/audio/sfx/sfx_cast_sustain.wav",
+      "status": "retired",
+      "durationSeconds": 0.6,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_17",
+      "path": "assets/audio/sfx/sfx_ice_melt.wav",
+      "status": "integrated",
+      "durationSeconds": 0.36,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_18",
+      "path": "assets/audio/sfx/sfx_ignite.wav",
+      "status": "integrated",
+      "durationSeconds": 0.28,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_19",
+      "path": "assets/audio/sfx/sfx_growth.wav",
+      "status": "integrated",
+      "durationSeconds": 0.49,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_20",
+      "path": "assets/audio/sfx/sfx_earth_wall.wav",
+      "status": "integrated",
+      "durationSeconds": 0.37,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_21",
+      "path": "assets/audio/sfx/sfx_earth_harden.wav",
+      "status": "integrated",
+      "durationSeconds": 0.33,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_22",
+      "path": "assets/audio/sfx/sfx_earth_soften.wav",
+      "status": "integrated",
+      "durationSeconds": 0.39,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_23",
+      "path": "assets/audio/sfx/sfx_lava_cool.wav",
+      "status": "integrated",
+      "durationSeconds": 0.49,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_24",
+      "path": "assets/audio/sfx/sfx_icicle_drop.wav",
+      "status": "integrated",
+      "durationSeconds": 0.24,
+      "sha256MatchesManifest": true
+    },
+    {
+      "id": "SFX_27",
+      "path": "assets/audio/sfx/sfx_steam_loop.wav",
+      "status": "retired",
+      "durationSeconds": 1.4,
+      "sha256MatchesManifest": true
+    }
+  ],
+  "previews": [
+    {
+      "path": "assets/characters/mage/mage-atlas.png",
+      "sizePixels": [
+        512,
+        384
+      ],
+      "issues": 0
+    },
+    {
+      "path": "assets/ui/home/index.html",
+      "guideEntriesChecked": 5,
+      "startOpenedArchivedDemo": true,
+      "issues": 0
+    },
+    {
+      "path": "assets/ui/game/index.html",
+      "roomsChecked": 30,
+      "issues": 0
+    },
+    {
+      "path": "assets/worlds/jungle/index.html",
+      "roomsChecked": 10,
+      "issues": 0
+    },
+    {
+      "path": "assets/worlds/ice/index.html",
+      "roomsChecked": 11,
+      "issues": 0
+    },
+    {
+      "path": "assets/worlds/volcano/index.html",
+      "roomsChecked": 9,
+      "issues": 0
+    }
+  ],
+  "browserChecks": {
+    "httpRoomsAndHints": 30,
+    "httpIssues": 0,
+    "offlineRooms": [
+      "j04",
+      "i05",
+      "v02"
+    ],
+    "offlineNativeBgm": true,
+    "offlineIssues": 0,
+    "localCinematics": [
+      "opening",
+      "snow",
+      "cave",
+      "volcano",
+      "ending"
+    ],
+    "localCinematicsIssues": 0
+  }
+}

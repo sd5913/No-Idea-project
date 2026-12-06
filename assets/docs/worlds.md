@@ -23,6 +23,8 @@ In Ice `i01`, `mound` uses `snowdrift`. Draw it from `placements` and use `initi
 
 Each preview can toggle its layers and collision. The `*-overview.png` shows the set of rooms, and `*-map.png` shows the continuous panorama. Load individual rooms at runtime to avoid decoding the entire panorama for one room.
 
+The release packages one WebP per room, generated from the PNG layers in `staticRenderOrder`. The live renderer draws mechanism sprites and their current effects above that background. The offline previews use the PNG layers and the world overview shows initial room states. D5 keeps the `i05` ice tint and fracture highlights and the Volcano vent pulse in the live renderer. Jungle `j04` has the right-side hot rock as its steam target, and its PNG compositions and room WebP reflect the removed pool. [Texture generation](../../scripts/README.md) · [Runtime effects](../effects/runtime/README.md) · [Jungle](../worlds/jungle/INTEGRATION.txt) · [Ice](../worlds/ice/INTEGRATION.txt) · [Volcano](../worlds/volcano/INTEGRATION.txt)
+
 ## 中文
 
 **世界地图接入**
@@ -45,3 +47,5 @@ Each preview can toggle its layers and collision. The `*-overview.png` shows the
 例如雪山 `i01` 的 `mound` 对应 `snowdrift`。开场按 `placements` 显示雪堆，并启用 `initialCollision`；火元素融化成功后移除该摆件和碰撞。火山 `v01` 的冷却踏石在施水后由 `activatedPlatform` 创建。跨房间存储机关状态时，用世界 ID、关卡 ID、机关 ID 联合定位。
 
 各世界预览均可分别开关图层和碰撞。文件夹里的 `*-overview.png` 用于查看整组关卡，`*-map.png` 给出连续全景。运行时可以分关加载，避免为单个房间解码整张长图。
+
+正式版为每关打包一张 WebP，由 `staticRenderOrder` 指定的 PNG 图层生成。运行时在该背景之上绘制机关精灵和当前状态的特效。离线预览读取 PNG 图层，世界总览展示关卡初始状态。D5 的 `i05` 冰层调色与裂纹高光、火山喷口脉冲均在运行时绘制。丛林 `j04` 的蒸汽目标为右侧热石，PNG 合成图与分关 WebP 均已同步去除浅水池。 [纹理生成](../../scripts/README.md) · [运行时特效](../effects/runtime/README.md) · [丛林](../worlds/jungle/INTEGRATION.txt) · [冰雪](../worlds/ice/INTEGRATION.txt) · [火山](../worlds/volcano/INTEGRATION.txt)

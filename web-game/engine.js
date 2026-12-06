@@ -209,7 +209,6 @@ const jungleLevels = [
   }),
   jungleRoom('j04', '古树热泉', 860, {
     ground: [[0, FLOOR, 345], [345, 247, 285], [630, FLOOR, 230]],
-    pools: [[157, 252, FLOOR]],
     features: [hotVent('hot-rock', 282, FLOOR, '热石', 243, 13, 110)]
   }),
   jungleRoom('j05', '悬崖花架', 815, {
@@ -1558,6 +1557,38 @@ const hash = n => {
 };
 const wrap = (x, n) => ((x % n) + n) % n;
 
+const elementHighlights = {
+  fire: { period: .8, gain: .20, rim: '255 167 91', blur: 1.9 },
+  grass: { period: 1.1, gain: .15, rim: '220 245 132', blur: 1.2 },
+  earth: { period: 1.2, gain: .10, rim: '255 215 135', blur: 1.4 }
+};
+
+function readabilityPulse(period, elapsed = renderTime) {
+  return reducedMotion ? .5 : .5 - .5 * Math.cos(elapsed / period * 2 * Math.PI);
+}
+
+function elementHighlight(element, age, strength = 1) {
+  const { period, gain, rim, blur } = elementHighlights[element];
+  const pulse = readabilityPulse(period, age);
+  const brightness = (1 + pulse * gain * strength).toFixed(3);
+  const opacity = ((.44 + .25 * pulse) * strength).toFixed(3);
+  return `brightness(${brightness}) drop-shadow(0 ${-dpr}px ${blur * dpr}px rgb(${rim} / ${opacity}))`;
+}
+
+function earthWallHighlight(s, item) {
+  const work = Math.max(reaction(s, `soften-${item.id}`, 'water'), reaction(s, `harden-${item.id}`, 'fire'));
+  return elementHighlight('earth', s.time - item.born, 1 - work);
+}
+
+function groundFireGlow(fire) {
+  glow(fire.x, fire.y - 14, 30, '#ff9d5b59');
+}
+
+function fissurePulse(s, f) {
+  if (isLiftOn(s, f.id) || s.state.sealed?.has(f.id) || s.state.surfaces.has(f.id)) return null;
+  return f.kind === 'jet' ? .18 : readabilityPulse(1.55, renderTime + f.x * .004);
+}
+
 function poly(points, fill, stroke, width = 1) {
   ctx.beginPath();
   ctx.moveTo(points[0][0], points[0][1]);
@@ -1900,7 +1931,8 @@ function plantArt(s, plant) {
   const burn = plant.burnAt === undefined ? 0 : clamp((s.time - plant.burnAt) / .72, 0, 1);
   ctx.save();
   ctx.globalAlpha = Math.min(1, (plant.until - s.time) / .65) * (1 - burn * .65);
-  if (burn) ctx.filter = `saturate(${1 - burn}) brightness(${1 - burn * .65})`;
+  if (plant.burnAt === undefined) ctx.filter = elementHighlight('grass', s.time - plant.born);
+  else if (burn) ctx.filter = `saturate(${1 - burn}) brightness(${1 - burn * .65})`;
   if (plant.kind === 'bridge') {
     vineSpan({ x: plant.x1, y: plant.y, w: plant.w, arc: plant.arc },
       plant.fromRight ? 1 - grow : 0, plant.fromRight ? 1 : grow);
@@ -1983,8 +2015,10 @@ function earthWallArt(s, item) {
   ctx.translate(-x, -FLOOR);
   const top = FLOOR - 88;
   oval(x, FLOOR, 43, 4.2, '#4f5a5847');
+  if (item.kind === 'earthWall') ctx.filter = earthWallHighlight(s, item);
   poly([[x - 33, FLOOR], [x - 33, top + 14], [x - 4, top], [x + 33, top + 14], [x + 33, FLOOR]],
     shade(top, FLOOR, blend('#bea487', '#9d9490', soft), blend('#8b7268', '#706c70', soft)), '#6b6164', 1.8);
+  ctx.filter = 'none';
   poly([[x - 33, top + 14], [x - 4, top], [x + 33, top + 14], [x + 2, top + 27]], blend('#e0bf98', '#b1afab', soft));
   line([[x + 3, top + 30], [x + 17, top + 44], [x + 9, top + 54], [x + 21, top + 65]],
     blend('#ac8a77', '#ffd29a', heat), 2);
@@ -2226,8 +2260,8 @@ function gateArt(s, f) {
     ctx.translate(0, FLOOR);
     ctx.scale(1, 1 - amount * .82);
     ctx.translate(0, -FLOOR);
-    box(x - 50, y + 25, 100, 133, [26, 26, 1, 1], shade(y, 425, '#d8f7f6', '#94cadf'), '#f0ffffc5');
-    line([[x - 17, y + 39], [x - 8, y + 77], [x - 18, y + 98], [x + 1, y + 140]], '#74aabd', 2.4);
+    box(x - 50, y + 25, 100, 133, [26, 26, 1, 1], shade(y + 25, FLOOR, '#c0eef6', '#61b3d5', '#387792'), '#e4fbff');
+    line([[x - 17, y + 39], [x - 8, y + 77], [x - 18, y + 98], [x + 1, y + 140]], '#d8f7ffcc', 2.4);
     line([[x + 22, y + 38], [x + 14, y + 72], [x + 25, y + 91]], '#f1fffdce', 3);
     line([[x - 9, y + 77], [x - 34, y + 93]], '#f1fffdaf', 2);
     ctx.restore();
@@ -2288,17 +2322,25 @@ function ventArt(s, f) {
   const on = isLiftOn(s, f.id);
   const sealed = s.state.sealed?.has(f.id);
   const w = ice ? 66 : f.kind === 'jet' ? 48 : 60;
-  if (heated && !sealed) glow(x, y - 1, 43, '#ff9e6578');
+  const pulse = s.world === 'fire' ? fissurePulse(s, f) : null;
+  ctx.save();
+  if (heated && !sealed && s.world !== 'fire') glow(x, y - 1, 43, '#ff9e6578');
   oval(x, y, w * .62, 5, ice ? '#2c668399' : '#21192590');
   poly([[x - w / 2, y], [x - w * .33, y - 9], [x + w * .29, y - 9], [x + w / 2, y]],
     ice ? '#67a6bf' : '#63505a', ice ? '#caeefa' : '#a1746e', 2);
-  line([[x - w * .34, y - 2], [x - 11, y - 5], [x + 6, y - 2], [x + w * .34, y - 5]],
-    sealed ? '#8c7165' : on ? '#e0fff0' : heated ? '#ff9f64' : '#add9ef', 2);
+  const crack = [[x - w * .34, y - 2], [x - 11, y - 5], [x + 6, y - 2], [x + w * .34, y - 5]];
+  if (pulse !== null) {
+    line(crack, '#8a342e', 3.6);
+    line(crack, blend('#ff9b55', '#ffe298', pulse), 1.6);
+  } else {
+    line(crack, sealed || s.state.surfaces.has(f.id) ? '#8c7165' : on ? '#e0fff0' : heated ? '#ff9f64' : '#add9ef', 2);
+  }
   if (sealed) {
     poly([[x - 18, y - 2], [x - 10, y - 15], [x + 6, y - 17], [x + 18, y - 3]],
       '#a88a72', '#5a4649', 1.5);
     line([[x - 9, y - 13], [x + 5, y - 15]], '#ddc29a', 2);
   }
+  ctx.restore();
 }
 
 function jetArt(s, f) {
@@ -2572,7 +2614,8 @@ function levelArt(s, offsetY) {
     const fading = Math.min(1, (fire.until - s.time) / .8);
     ctx.save();
     ctx.globalAlpha = fading;
-    glow(fire.x, fire.y - 10, 39, '#ffa95176');
+    groundFireGlow(fire);
+    ctx.filter = elementHighlight('fire', s.time - fire.born);
     flame(fire.x, fire.y - 6, 25, fire.x);
     ctx.restore();
   }

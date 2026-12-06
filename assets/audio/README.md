@@ -37,7 +37,7 @@ File size was checked with `stat`. The audio parameters came from `afinfo`.
 
 ### Production and sources
 
-A-Sun performed the original song *一直很安静*. AudioWrench converted E8r's piano arrangement to chiptune style. In C3.3, the project owner confirmed copyright approval and permission to release `BGM_01` with Elemental Journey. The manifest's `publicRelease` field records that confirmation. [E8r piano arrangement on NetEase Cloud Music](https://music.163.com/song?id=512983678)
+A-Sun performed the original song *一直很安静*. AudioWrench converted E8r's piano arrangement to chiptune style. The manifest's `publicRelease` field records the project owner's C3.3 confirmation to include `BGM_01` in the public game. Independently verifiable permission from the relevant rights holders for the adaptation and public distribution remains pending. [E8r piano arrangement on NetEase Cloud Music](https://music.163.com/song?id=512983678) · [Audio manifest](audio-manifest.json)
 
 ### Sound effects
 
@@ -142,7 +142,7 @@ HTTP 和 HTTPS 通过现有 AudioContext 解码原曲，由一个循环声源执
 
 ### 制作与来源
 
-原曲为阿桑（A-Sun）演唱的《一直很安静》。以 E8r 钢琴版为素材，通过 AudioWrench 转换为 Chiptune 风格。项目所有者在 C3.3 确认现有 `BGM_01` 已获版权批准，并授权随《元素旅途》正式版公开发布。清单的 `publicRelease` 字段记录这项确认。 [E8r 钢琴版（网易云音乐）](https://music.163.com/song?id=512983678)
+原曲为阿桑（A-Sun）演唱的《一直很安静》。以 E8r 钢琴版为素材，通过 AudioWrench 转换为 Chiptune 风格。清单的 `publicRelease` 字段记录了项目所有者在 C3.3 确认将 `BGM_01` 纳入公开构建的决定。改编及公开分发所涉及的权利人授权依据仍待独立核实。 [E8r 钢琴版（网易云音乐）](https://music.163.com/song?id=512983678) · [音频清单](audio-manifest.json)
 
 ### 音效
 

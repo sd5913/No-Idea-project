@@ -10,6 +10,8 @@ Import ice-assets.json for PNG dimensions, sprite IDs and pivots. Load world.jso
 
 For a static map, use maps/<id>/map.png. For gameplay, draw layers in staticRenderOrder, then iterate room.placements in order and draw each sprite into its bounds. When using the flattened initial-objects layer, skip the individual placements.
 
+In i05, cave-entry-ice.png is the ice and open-cave-entry.png is the fixed stone frame. The initial-objects layer and static preview show their starting placement. In the release, Canvas 2D adds the D5 cyan-blue tint, bright rim and fractures to the ice under the same clip that advances as it melts. The frame is drawn over the ice and remains after it melts. Keep the two source PNGs so that the live effect is applied once and can disappear with the ice.
+
 backgrounds/ice-panorama.png covers the whole world at native map scale. The room background PNGs are exact crops at [offsetX, offsetX + width), so adjacent rooms align without resampling. Draw the backdrop at world x = 0 or draw each room slice at its offsetX. The three other background PNGs are the source paintings for the valley, cavern, and frozen terraces. In i07, dark-chamber remains a separate, removable overlay that fades at both room edges.
 
 Initial solid geometry uses collision.ground, collision.solids, platform bounds and object.initialCollision. In i06, the solid marked closedEntrance is active from the cave side and also marks a camera and texture cut at the i05/i06 join. A dark exit gate restricts movement through a game rule. Chasms and lava are visual/hazard regions. A target point, an image rectangle and a collision rectangle serve different purposes. The collision overlay displays initial solids, spawn and the Demo exit marker.
@@ -31,6 +33,8 @@ The repaint used AI-assisted image generation and compositing with the supplied 
 从 ice-assets.json 读取 PNG 尺寸、精灵 ID 和锚点。world.json 提供房间顺序、地面、平台、交互目标和绘制位置。尺寸以像素为单位。局部坐标从左上角起算，局部 x 加 offsetX 得到世界坐标。demoOffsetX 相对于三世界 Demo 的起点。
 
 静态地图使用 maps/<id>/map.png。可玩场景先按 staticRenderOrder 绘制，再依次将 room.placements 的精灵绘制到各自的 bounds。使用合成的 initial-objects 图层时，跳过各独立摆件。
+
+i05 的 cave-entry-ice.png 是冰层，open-cave-entry.png 是固定石门框。initial-objects 图层和静态预览展示两者的初始摆放。正式版用 Canvas 2D 绘制 D5 的青蓝调色、亮边和裂纹，与冰层共用随融化进度推进的裁切区。石门框盖在冰层上方，融化后仍留在场景中。保留两张原始 PNG，让动态强化只绘制一次，并随冰层消失。
 
 backgrounds/ice-panorama.png 是原生地图比例的世界全景。房间背景 PNG 是 [offsetX, offsetX + width) 的精确裁切，相邻房间无需重采样即可对齐。可从世界 x = 0 绘制全图，或在各自的 offsetX 绘制房间切片。其余三张背景 PNG 是山谷、洞窟和冰冻梯地的源画稿。i07 的 dark-chamber 为独立可移除的叠层，在房间两端淡出。
 

@@ -512,7 +512,7 @@
         "markerX": 791,
         "next": "j05"
       },
-      "designCue": "A shallow pool and a hot rock for a steam lift.",
+      "designCue": "Cast Water on the hot rock. Ride the steam up, then move right onto the ledge.",
       "collision": {
         "ground": [
           {
@@ -564,24 +564,7 @@
           }
         }
       ],
-      "pools": [
-        {
-          "left": 157,
-          "right": 252,
-          "y": 425,
-          "accepts": [
-            "fire"
-          ],
-          "reaction": {
-            "asset": "steam",
-            "top": 238,
-            "width": 114,
-            "seconds": 12
-          },
-          "castSeconds": 0.72,
-          "range": 215
-        }
-      ],
+      "pools": [],
       "climbableCliffs": [
         {
           "id": "cliff-345--1",
@@ -668,8 +651,7 @@
         "terrain": "maps/j04/terrain.png",
         "scenery": "maps/j04/scenery.png",
         "initial-objects": "maps/j04/initial-objects.png",
-        "map": "maps/j04/map.png",
-        "water": "maps/j04/water.png"
+        "map": "maps/j04/map.png"
       }
     },
     {

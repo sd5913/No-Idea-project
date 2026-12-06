@@ -8,7 +8,7 @@ Run `node scripts/build-pages.mjs` from the repository root. It uses `web-game/`
 
 The standard build includes 16 one-shot sound effects and the original `BGM_01`, which has approval for public release with the game. The `--local-audio` flag packages the same audio manifest and files into the separate `_site-audio/` directory. [Audio build and listening guide](../assets/audio/README.md#build)
 
-Both builds include five V1 cutscenes. The local build's `_site-audio/review.html` lets reviewers replay any cutscene on its own.
+Both builds include the five approved V2.2 cutscenes. The local build's `_site-audio/review.html` lets reviewers replay any cutscene on its own.
 
 The build prints a 32-character hexadecimal version. It computes each packaged file's SHA-256, sorts the files by relative path, hashes the list of paths and digests, then takes the first 128 bits. It includes the entry HTML before version injection, so changes to runtime data, `PLAYTEST_API_URL`, scripts, styles, templates or assets affect the version. Git, directory location and file timestamps have no effect. The local build also hashes its review page and scripts, so it has a distinct version.
 

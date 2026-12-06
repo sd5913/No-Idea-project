@@ -18,8 +18,12 @@ Importing rooms
   platforms, and initialCollision on brambles until they burn. The
   scenery and water layers are visual. Spawn and exit data, vine banks,
   pools, and cliff targets are also recorded in world.json.
-- The Jungle layout follows the archived three-world Demo. Reuse
-  the Demo's reactions and state changes when integrating the art.
+- The archived three-world Demo documents the original layout. Use
+  world.json and the release engine for current room behavior.
+- In j04, D5 removed the shallow pool and its Fire-to-Steam reaction.
+  The preview and room WebP show the original ground at that spot.
+  Cast Water on the right-side hot rock, ride the steam, then move
+  right onto the ledge. The pools in j08 and j10 retain their reactions.
 
 Package layout
 
@@ -48,7 +52,9 @@ Package layout
 - 地形使用 collision.ground，平台使用边界，枯藤在烧毁前使用
   initialCollision。景物和水图层用于显示。world.json 也记录出生点、
   出口、藤蔓所在的岸边、水池及可攀爬崖壁目标。
-- 丛林布局沿用归档的三世界 Demo。接入美术时可复用 Demo 的反应和状态变化。
+- 归档的三世界 Demo 记录原始布局。当前关卡以 world.json 和正式版引擎为准。
+- D5 移除了 j04 的浅水池及其火生蒸汽反应。离线预览和分关 WebP 均显示原有地表。
+  对右侧热石施水，搭乘蒸汽后向右登台。j08 和 j10 的水池保留原反应。
 
 包内容
 

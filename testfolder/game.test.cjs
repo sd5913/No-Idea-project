@@ -1313,6 +1313,28 @@ test('草藤仍可沿右壁攀到雪地，且贴壁不会穿进冰体', () => {
   `);
 });
 
+test('只有保留水池的丛林关卡能在原水池位置用火产生蒸汽', () => {
+  newGame({ formal: true })(`
+    const hotSpring = enter('j04');
+    const formerPool = { x: hotSpring.start + 205, y: FLOOR - 5 };
+    arm('fire');
+    assert.ok(startCast(formerPool));
+    assert.equal(channel.target.id, 'terrain-fire');
+    ticks(100);
+    stopCast();
+    assert.equal(hotSpring.state.fires.size, 1);
+    assert.equal(hotSpring.state.lifts.size, 0);
+
+    for (const [id, left, center] of [['j08', 174, 247], ['j10', 158, 222]]) {
+      const room = enter(id);
+      cast('fire', 100, { x: room.start + center, y: FLOOR - 5 });
+      const column = room.state.lifts.get('pool-steam-' + left);
+      assert.ok(column && isLiftOn(room, column.id), id);
+      assert.equal(column.top, FLOOR - 187, id);
+    }
+  `);
+});
+
 test('火山单向平台仍可从下跳上，热裂缝仍可直接用水启动蒸汽', () => {
   newGame({ formal: true })(`
     const s = enter('v02');

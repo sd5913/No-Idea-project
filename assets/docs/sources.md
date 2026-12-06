@@ -6,7 +6,7 @@
 
 Map geometry, mechanism positions and states follow the integrated three-world demo. Jungle also has separate prototype design notes. The interface and maps share one English list of room titles. [Integrated demo](../../process/demos/integrated/index.html) · [Jungle design](../../process/demos/jungle/JUNGLE_LEVEL_DESIGN.md) · [Room titles](../ui/game/levels.json)
 
-The four reference filenames below come from the original manifests. The source images were not included in the current project delivery. The finished game loads PNGs listed in each pack. The project records do not identify the source artists or licences. [Other credits](../../docs/credits.md)
+The four external references below are named in the original manifests. Their original files are outside the delivered packs, which contain the finished artwork. The creators, source URLs and licences for those references still need verification. [Other credits](../../docs/credits.md)
 
 #### Mage
 
@@ -26,9 +26,15 @@ For D2, ImageGen created the i06 left wall from the existing cave map and terrai
 
 `Volcano.png` informed the shapes and palette of the caldera, cave halls, lava terrain and ruins.
 
+### Interface and generated assets
+
+The Home and Game UI packs appear in the asset-package commit `2679403` with their PNGs, manifests and preview pages. Their guides describe the files, dimensions and states. The original creators, upstream sources and licences still need confirmation. [Home UI guide](../ui/home/README.md) · [Game UI guide](../ui/game/README.md)
+
+The runtime effects pack records the ImageGen artwork that was separated into transparent PNGs. The release uses derived WebPs for room backgrounds, the home and HUD backgrounds, and runtime effects. Canvas 2D adds the D5 element highlights, ice tint and vent pulse during play. The PNGs provide the source artwork, and the static previews show the initial appearance. [Effect production notes](../effects/runtime/README.md) · [Texture generation](../../scripts/README.md) · [D5 changes](../../process/playtest/readability-polish.md)
+
 ### Audio
 
-A-Sun performed the original song *一直很安静*. The shared `BGM_01` (Shared Theme) uses E8r's piano arrangement, converted to a chiptune style with AudioWrench. It plays in the main menu, Jungle, Ice, Volcano and world transitions. The project owner confirmed permission to release it with the game in C3.3. [E8r piano arrangement on NetEase Cloud Music](https://music.163.com/song?id=512983678) · [Audio asset guide](../audio/README.md)
+A-Sun performed the original song *一直很安静*. The shared `BGM_01` (Shared Theme) uses E8r's piano arrangement, converted to a chiptune style with AudioWrench. It plays in the main menu, Jungle, Ice, Volcano and world transitions. The manifest records the project owner's decision to include it in the public build at C3.3. Independently verifiable permission from the relevant rights holders for the adaptation and public distribution with the game remains pending. The SFX pack records original procedural synthesis. [E8r piano arrangement on NetEase Cloud Music](https://music.163.com/song?id=512983678) · [Audio asset guide](../audio/README.md)
 
 ### Migration from earlier folders
 
@@ -49,7 +55,7 @@ The catalog is `assets/catalog.json` from the repository root. Replace the older
 
 地图几何、机关位置及状态参考[三世界整合版 Demo](../../process/demos/integrated/index.html)。丛林另有[原型关卡设计](../../process/demos/jungle/JUNGLE_LEVEL_DESIGN.md)。界面包与地图沿用同一份[英文关卡表](../ui/game/levels.json)。
 
-以下文件名来自原有资产清单。四张参考原图均未随当前工程交付；加载成品使用各包清单中的 PNG。原图作者和许可在现有项目资料中没有记录。项目的其他来源记录见[致谢文档](../../docs/credits.md)。
+以下四张外部参考图的文件名来自原有资产清单。正式资产包交付的是成品美术，参考原图在交付范围之外。参考图的作者、原始来源链接及许可证仍待核实。 [致谢文档](../../docs/credits.md)
 
 #### 法师
 
@@ -69,9 +75,15 @@ D2 的 i06 左壁以现有冰窟地图与地形层为参考，经 ImageGen 生�
 
 火山参考为 `Volcano.png`，用于火山口、洞厅、熔岩地形和遗迹的造型与配色。
 
+### 界面与生成资源
+
+主页和游戏界面包的 PNG、清单及预览页可追溯至资产包提交 `2679403`。两包的指南记录了文件、尺寸和状态。原始作者、上游来源及许可证仍待确认。 [主页界面指南](../ui/home/README.md) · [游戏界面指南](../ui/game/README.md)
+
+运行时特效包记录了经 ImageGen 生成并拆分为透明 PNG 的画稿。正式版使用派生 WebP 绘制分关背景、主页与 HUD 背景及运行时特效。D5 的元素高光、冰层调色和喷口脉冲由 Canvas 2D 实时绘制。原始 PNG 美术仍作为源素材，静态预览用于查看其初始画面。 [特效制作说明](../effects/runtime/README.md) · [纹理生成](../../scripts/README.md) · [D5 改动](../../process/playtest/readability-polish.md)
+
 ### 音频
 
-原曲《一直很安静》由阿桑（A-Sun）演唱。共享 BGM `BGM_01`（Shared Theme）以 E8r 钢琴版为素材，经 AudioWrench 转换为 Chiptune 风格，用于主菜单、丛林、冰雪、火山及世界转场。项目所有者在 C3.3 确认已获准随游戏正式版公开发布。 [E8r 钢琴版（网易云音乐）](https://music.163.com/song?id=512983678) · [音频资产说明](../audio/README.md)
+原曲《一直很安静》由阿桑（A-Sun）演唱。共享 BGM `BGM_01`（Shared Theme）以 E8r 钢琴版为素材，经 AudioWrench 转换为 Chiptune 风格，用于主菜单、丛林、冰雪、火山及世界转场。清单记录了项目所有者在 C3.3 确认将该音乐纳入公开构建的决定。改编及随游戏公开分发所涉及的权利人授权依据仍待独立核实。音效包记录为原创程序合成。 [E8r 钢琴版（网易云音乐）](https://music.163.com/song?id=512983678) · [音频资产说明](../audio/README.md)
 
 ### 旧项目迁移
 
