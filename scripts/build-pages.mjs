@@ -84,8 +84,9 @@ const gamePackage = catalog.packages.find(pkg => pkg.id === 'game');
 data.levels = await readJson(gamePackage.directory + '/' + gamePackage.levels);
 
 const marker = '<meta name="playtest-api" content="">';
+const statsStylesheet = '<link rel="stylesheet" href="../web-game/game.css">';
 const stats = await read('analytics/stats.html');
-if (!stats.includes(marker)) throw new Error('Missing playtest configuration in analytics/stats.html');
+if (!stats.includes(marker) || !stats.includes(statsStylesheet)) throw new Error('Missing release markup in analytics/stats.html');
 const [review, reviewScript] = localAudio
   ? await Promise.all([read('web-game/cinematic-review.html'), read('web-game/cinematic-review.js')])
   : [];
@@ -110,7 +111,9 @@ function entryPages(version) {
     '" fetchpriority="high">\n' +
     '<title>Elemental Journey</title>\n' + stylesheet + '</head>\n<body>\n' +
     markup + '\n' + sharedRuntime + script('game.js') + script('engine.js') + footer;
-  const pages = [['index.html', shell]];
+  const dashboard = stats.replace(marker, '<meta name="playtest-api" content="' + origin + '">')
+    .replace(statsStylesheet, stylesheet.trimEnd());
+  const pages = [['index.html', shell], ['stats.html', dashboard]];
   if (localAudio) pages.push(['review.html', head +
     '<title>Story preview · Elemental Journey</title>\n' + stylesheet + '</head>\n<body>\n' +
     review + '\n' + sharedRuntime + script('cinematic-review.js') + footer]);
@@ -119,7 +122,6 @@ function entryPages(version) {
 
 const files = new Map([
   ['game.css', css], ['game.js', frontend], ['audio.js', audio], ['cinematics.js', cinematics], ['engine.js', engine],
-  ['stats.html', stats.replace(marker, '<meta name="playtest-api" content="' + origin + '">')],
   ...await Promise.all([
     ...Array.from([...resources, ...audioFiles], async file => ['assets/' + file, await readFile(new URL(file, sourceAssets))]),
     ...Array.from(webTextures, async file => ['textures/' + file, await readFile(new URL('web-game/textures/' + file, root))]),

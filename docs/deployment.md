@@ -30,7 +30,7 @@ The game runs online and offline without analytics configuration. Before enablin
    ```
 
 3. In GitHub **Settings → Secrets and variables → Actions → Variables**, set `PLAYTEST_API_URL` to the deployed Worker origin and run the Pages workflow again. This value appears in public HTML. Keep Cloudflare credentials and API tokens in your account or CI Secrets. Commit only the example configuration. The team deploys the Worker manually, so Pages needs no Cloudflare token.
-4. Open the game in two separate browsers and opt in through **Playtest analytics** in both. Check that the dashboard's online count rises. Close one page, wait 90 seconds and refresh the dashboard. After using the map to pick a room, check that its events appear in the room-selection group. Opting out stops that page's heartbeats and events.
+4. Start the game in two separate browsers. In each, open **Guide** and expand **Playtest analytics** to opt in. Check that the dashboard's online count rises. Close one page, wait 90 seconds and refresh the dashboard. After using the map to pick a room, check that its events appear in the room-selection group. Opting out stops that page's heartbeats and events.
 
 ### Data definitions and retention
 
@@ -77,7 +77,7 @@ The game runs online and offline without analytics configuration. Before enablin
    ```
 
 3. 在 GitHub **Settings → Secrets and variables → Actions → Variables** 中创建 `PLAYTEST_API_URL`，值是部署后的 Worker origin。重新运行 Pages 工作流。该值会写入公开 HTML，可直接查看。Cloudflare 登录凭据和 API token 留在账户或 CI Secrets 内，仓库中仅提交示例配置。当前手动部署 Worker，Pages 工作流不需要 Cloudflare token。
-4. 用两个独立浏览器打开游戏，在「试玩统计」中各自选择参与。打开看板并验证在线会话数上升。关闭其中一页后，等待 90 秒再刷新。使用地图选关后，查看对应事件是否归入「使用选关」。退出同意后，此页面的心跳和事件停止发送。
+4. 用两个独立浏览器开始游戏，分别打开 **Guide**，展开 **Playtest analytics** 并选择参与。打开看板并验证在线会话数上升。关闭其中一页后，等待 90 秒再刷新。使用地图选关后，查看对应事件是否归入「使用选关」。退出同意后，此页面的心跳和事件停止发送。
 
 ### 数据的含义和保留时间
 

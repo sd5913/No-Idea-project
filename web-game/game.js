@@ -584,12 +584,25 @@
       const button = node('button', 'element');
       button.type = 'button';
       button.dataset.element = id;
-      button.append(node('kbd', '', info.key), node('span', '', info.label));
-      attachStates(button, 'game', info.states);
+      button.title = info.label + ' (' + info.key + ')';
+      button.setAttribute('aria-keyshortcuts', info.key);
+      const gem = node('span', 'element-gem');
+      gem.setAttribute('aria-hidden', 'true');
+      pngProperty(gem, '--gem', 'game', info.states.default.file);
+      const key = node('kbd', '', info.key);
+      key.setAttribute('aria-hidden', 'true');
+      button.append(gem, key);
+      button.style.setProperty('--element-color', info.accent);
       button.addEventListener('click', event => { arm(id, event); focusGame(); });
       get('elements').append(button);
       buttons.set(id, button);
     }
+  }
+
+  function updateActiveElement(id) {
+    const info = data.game.manifest.elements.slots[id];
+    get('active-element').textContent = info.label;
+    get('elements').style.setProperty('--active-element-color', info.accent);
   }
 
   function updateRoom(scene) {
@@ -599,6 +612,7 @@
     get('view').dataset.room = room.id;
     get('view').style.setProperty('--accent', background.accent);
     get('view').style.setProperty('--hud-background', 'url("' + webTexture(background.webTexture) + '")');
+    get('view').style.setProperty('--room-art', 'url("' + webTexture(room.texture) + '")');
     get('world-icon').src = imageUrl('game', data.game.manifest.icons[id].file);
     get('scene-region').textContent = worldsById.get(id).name;
     get('scene-title').textContent = room.name;
@@ -608,6 +622,8 @@
   }
 
   function showMap(id) {
+    const theme = data.game.manifest.backgrounds;
+    get('map').style.setProperty('--accent', theme[id ?? worldId(stage())].accent);
     const list = get('map-levels');
     list.replaceChildren();
     get('map-back').hidden = !id;
@@ -629,8 +645,9 @@
         button.addEventListener('click', event => selectLevel(scene.index, event));
       } else {
         button.dataset.world = choice.id;
+        button.style.setProperty('--world-accent', theme[choice.id].accent);
         attachIcon(button, choice.id);
-        button.append(node('span', '', choice.name), node('span', 'map-check', choice.levels.length + ' rooms'));
+        button.append(node('span', 'world-name', choice.name), node('span', 'world-count', choice.levels.length + ' rooms'));
         if (worldId(stage()) === choice.id) button.setAttribute('aria-current', 'true');
         button.addEventListener('click', event => {
           showMap(choice.id);
@@ -742,8 +759,6 @@
     get('element-strip').src = imageUrl('home', home.elementStrip.file);
     attachStates(get('start'), 'home', home.buttons.start.states);
     attachStates(get('home-guide'), 'home', home.buttons.guide.states);
-    pngProperty(get('map'), '--map-row', 'game', game.levelMap.rows.default.file);
-    pngProperty(get('map'), '--map-selected', 'game', game.levelMap.rows.selected.file);
     get('map-back').textContent = game.levelMap.backLabel;
     get('map-back').addEventListener('click', event => {
       showMap();
@@ -761,7 +776,9 @@
     if (document.fullscreenEnabled) {
       const refreshFullscreen = () => {
         const full = !!document.fullscreenElement;
-        fullscreen.textContent = full ? 'Exit fullscreen' : 'Fullscreen';
+        const label = full ? 'Exit fullscreen' : 'Fullscreen';
+        fullscreen.title = label;
+        fullscreen.setAttribute('aria-label', label);
         attachIcon(fullscreen, full ? 'exitFullscreen' : 'fullscreen');
       };
       fullscreen.hidden = false;
@@ -883,7 +900,7 @@
     },
     drawDarkGate,
     spellFlash: drawSpellFlash,
-    drawRoom, drawMage, buildControls, updateRoom, openHint, init,
+    drawRoom, drawMage, buildControls, updateActiveElement, updateRoom, openHint, init,
     openMap: event => { openDialog(mapDialog, event); showMap(); },
     elementLabel: id => data.game.manifest.elements.slots[id].label,
     message: text => notices.get(text) ?? text

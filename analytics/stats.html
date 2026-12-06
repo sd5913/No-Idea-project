@@ -5,26 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="playtest-api" content="">
   <title>试玩统计 · 元素旅途</title>
-  <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #111b21; color: #f1f7f6; }
-    body { margin: 0; }
-    main { max-width: 940px; margin: auto; padding: clamp(20px, 6vw, 56px); }
-    a { color: #a5e9ab; }
-    h1 { margin: 18px 0 4px; font-size: clamp(2rem, 6vw, 3.5rem); }
-    p, dt { color: #b2c4c7; }
-    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin: 24px 0; }
-    dl > div { padding: 14px; border: 1px solid #40565b; border-radius: 8px; background: #1a282f; }
-    dd { margin: 4px 0 0; font-size: 2rem; color: #a5e9ab; font-variant-numeric: tabular-nums; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; min-width: 540px; border-collapse: collapse; }
-    th, td { padding: 10px; border-bottom: 1px solid #40565b; text-align: right; }
-    th:first-child, td:first-child { text-align: left; }
-    button { font: inherit; padding: .4em .7em; }
-  </style>
+  <link rel="stylesheet" href="../web-game/game.css">
 </head>
 <body>
-  <main>
-    <a href="./">返回游戏</a>
+  <main class="stats-page">
+    <a href="index.html">返回游戏</a>
     <h1>试玩统计</h1>
     <p>统计来自主动参与的会话。在线会话按最近 90 秒内的心跳计算，其余指标覆盖最近 7 天。</p>
     <dl>

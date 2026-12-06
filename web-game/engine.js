@@ -2748,12 +2748,20 @@ function travelArt() {
 }
 
 function resizeCanvas() {
+  let displayScale = 1;
   if (webEdition) {
-    VIEW_W = window.innerWidth <= 640 ? 620 : 1120;
-    canvas.style.aspectRatio = `${VIEW_W} / ${VIEW_H}`;
+    const width = sceneView.clientWidth;
+    const height = sceneView.clientHeight;
+    if (!height) return;
+    const fitWidth = Math.round(width / height * VIEW_H);
+    // Keep enough terrain in sight for aiming spells on narrow screens.
+    VIEW_W = clamp(fitWidth, 620, 2000);
+    sceneView.dataset.fit = fitWidth < VIEW_W ? 'tall' : fitWidth > VIEW_W ? 'wide' : 'full';
+    canvas.style.setProperty('--scene-ratio', VIEW_W / VIEW_H);
+    displayScale = Math.min(width / VIEW_W, height / VIEW_H);
     camera = cameraPosition(334);
   }
-  dpr = Math.min(2, Math.max(1, devicePixelRatio || 1));
+  dpr = clamp(displayScale * (devicePixelRatio || 1), 1, 2);
   canvas.width = Math.round(VIEW_W * dpr);
   canvas.height = Math.round(VIEW_H * dpr);
 }
@@ -2990,6 +2998,7 @@ function updateHud() {
   }
   if (seenControls !== controlsVersion) {
     seenControls = controlsVersion;
+    webEdition?.updateActiveElement(activeElement);
     if (equippedCount) equippedCount.textContent = `装备 ${equipped.length} / 2`;
     for (const [id, b] of elementButtons) {
       const selected = id === activeElement;

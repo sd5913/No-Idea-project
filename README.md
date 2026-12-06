@@ -27,7 +27,7 @@ Open the generated `_site/index.html` in your browser and choose **Start**. Keep
 | Cast | Hold E to cast ahead, or press and hold a target on the canvas |
 | Map, retry, and hints | M for the world and room map, R to retry, H for a hint |
 
-Touch controls appear below the scene. Falling or choosing **Retry** resets the current room while keeping rooms cleared and treasures collected in that run. Refreshing the page or choosing **Play again** starts a new run.
+The scene fills the viewport. Choose a spell element from the **Runic Compass** in the lower-right corner. The compass shows the selected element at its centre. On touchscreens, movement and casting buttons sit in the lower corners. Falling or choosing **Retry** resets the current room while keeping rooms cleared and treasures collected in that run. Refreshing the page or choosing **Play again** starts a new run.
 
 ### Platforms and known limitations
 
@@ -82,11 +82,11 @@ node scripts/build-pages.mjs
 | 左右移动 | A / D 或 ← / → |
 | 跳跃 | Space、W 或 ↑ |
 | 沿藤蔓攀爬 | W / ↑ 向上，S / ↓ 向下 |
-| 选元素 | 1 火、2 水、3 土、4 草，也可点击元素栏 |
+| 选元素 | 1 火、2 水、3 土、4 草，也可点击右下角的元素 |
 | 施法 | 长按 E 朝角色面前施法，或直接按住画面中的目标 |
 | 地图、重试、提示 | M 打开两级地图，R 重试当前关，H 查看提示 |
 
-触屏可使用画面下方的移动、跳跃、攀爬和施法按钮。坠落或重试会恢复当前关的机关和起点，并保留本局已完成的关卡和已取得的宝物。刷新页面或点击结算页的 **Play again** 会开始新的一局。
+游戏画面铺满浏览器视口。点击右下角**符文罗盘**上的元素图标即可切换，罗盘中央显示当前元素。触屏设备的移动、跳跃、攀爬和施法按钮悬浮在左右下角。坠落或重试会恢复当前关的机关和起点，并保留本局已完成的关卡和已取得的宝物。刷新页面或点击结算页的 **Play again** 会开始新的一局。
 
 ### 平台与已知限制
 

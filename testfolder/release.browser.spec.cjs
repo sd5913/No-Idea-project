@@ -86,6 +86,10 @@ test('项目子路径统一版本化脚本、样式、预加载、游戏及过�
     expect((await page.request.get(server.url + 'cinematic-review.js')).status()).toBe(404);
     await expect(page.locator('[data-cinematic]')).toHaveCount(0);
     expect(errors).toEqual([]);
+
+    await page.goto(new URL('stats.html', server.url).href);
+    await expect(page.locator('link[rel="stylesheet"]')).toHaveJSProperty('href', url('game.css'));
+    await expect(page.locator('.stats-page')).toBeVisible();
   } finally {
     await page.close();
     await server.close();

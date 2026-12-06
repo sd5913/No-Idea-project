@@ -429,6 +429,11 @@ test('窄屏可触控设置，媒体与存储受限时仍可修改当前偏好�
     await expectMobileHudLayout(page);
 
     await page.setViewportSize({ width: 320, height: 640 });
+    await expect(page.locator('.touch-controls button')).toHaveText(['W', 'A', 'S', 'D']);
+    const elementKeys = page.locator('#elements kbd:visible');
+    await expect(elementKeys).toHaveText(['1', '2', '3', '4']);
+    await page.locator('[data-element="water"]').tap();
+    await expect(page.locator('#active-element')).toHaveText('Water');
     await expectMobileHudLayout(page);
     await expect(page.getByRole('button', { name: 'Fullscreen', exact: true })).toBeVisible();
     const hud = page.getByRole('button', { name: 'Audio Settings', exact: true });

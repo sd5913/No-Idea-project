@@ -201,10 +201,23 @@ test('美术版离线启动，加载三世界关卡并保留机关反应', async
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await skipCinematic(page);
     await expect(page.locator('#scene-title')).toHaveText('Bramble Path');
+    await expect(page.locator('.game-controls, .keyboard-controls')).toHaveCount(0);
+    const { width, height } = page.viewportSize();
+    const canvas = await page.locator('#game').boundingBox();
+    expect(canvas.width).toBeCloseTo(width, 0);
+    expect(canvas.height).toBeCloseTo(height, 0);
+    await expect(page.locator('#elements .element')).toHaveCount(4);
+    await expect(page.locator('#active-element')).toHaveText('Fire');
+    await expect(page.locator('#active-element')).toBeVisible();
     await expect.poll(() => [...requested].some(path => path.endsWith('/textures/jungle/j02.webp'))).toBe(true);
     expect([...requested].some(path => path.endsWith('/textures/jungle/j03.webp'))).toBe(false);
     expect([...requested].some(path => path.endsWith('/sprites/dry-bramble.png'))).toBe(true);
     await page.keyboard.press('4');
+    await expect(page.locator('[data-element="grass"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#active-element')).toHaveText('Grass');
+    const dock = await page.locator('#elements').boundingBox();
+    expect(dock.x).toBeGreaterThan(width / 2);
+    expect(dock.y).toBeGreaterThan(height / 2);
     await page.keyboard.press('1');
     await page.keyboard.press('q');
     await expect(page.locator('[data-element="fire"]')).toHaveAttribute('aria-pressed', 'true');
@@ -222,6 +235,7 @@ test('美术版离线启动，加载三世界关卡并保留机关反应', async
     ]) {
       await page.keyboard.press('m');
       const map = page.locator('#map');
+      await expect(map).toBeInViewport({ ratio: 1 });
       await expect(map.locator('[data-world]')).toHaveCount(3);
       await map.locator(`[data-world="${world}"]`).click();
       await map.locator(`[data-level="${id}"]`).click();
@@ -516,7 +530,9 @@ test.describe('正式版蒸汽井道', () => {
       await page.keyboard.up('d');
       await expect.poll(async () => (await draws()).map(([file]) => file)).toEqual(['i10.webp', 'ice-well.png']);
       const [backdrop, well] = await draws();
-      expect(backdrop.slice(2)).toEqual([0, 859, 528]);
+      const [, , artY, artWidth, artHeight] = backdrop;
+      expect([artY, artHeight]).toEqual([0, 528]);
+      expect(Math.abs(artWidth - 859)).toBeLessThan(1);
       expect(well).toEqual(['ice-well.png', 378, 396, 76, 29]);
       expect([...requested].some(path => path.endsWith('/' + texture))).toBe(true);
       expect([...requested].filter(path => path.includes('/maps/i10/'))).toEqual([]);
@@ -531,9 +547,11 @@ test.describe('正式版蒸汽井道', () => {
       await page.waitForFunction(() => player.y <= 136);
       await expect.poll(async () => (await draws()).filter(([file]) => file === 'steam.webp'))
         .toEqual([['steam.webp', 357.5, 136, 100, 289]]);
-      expect(await page.evaluate(() => [
-        VIEW_W, VIEW_H, player.x >= camera && player.x <= camera + VIEW_W && player.y - BODY >= 0
-      ])).toEqual([1120, 528, true]);
+      expect(await page.evaluate(() => {
+        const { width, height } = canvas.getBoundingClientRect();
+        return Math.abs(width / height - VIEW_W / VIEW_H) < .01 &&
+          player.x >= camera && player.x <= camera + VIEW_W && player.y - BODY >= 0;
+      })).toBe(true);
 
       await page.keyboard.down('a');
       await page.waitForFunction(() => player.x - stage().start === 362);
